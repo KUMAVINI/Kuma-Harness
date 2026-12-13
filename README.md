@@ -38,6 +38,16 @@ Windows에서 로컬 언어 모델로 코드를 읽고, SDXL로 이미지를 만
 
 분할 GGUF는 모든 조각을 같은 폴더에 두세요. 형식 확인을 통과해도 엔진이 지원하지 않는 아키텍처나 양자화 방식은 실행되지 않을 수 있습니다. 컨텍스트는 모델 한도와 실제 메모리에 맞춰 선택하세요.
 
+### 채팅에 스크린샷과 사진 첨부하기
+
+이미지 분석은 아래의 **Strata Qwen4 Vision** 구성이 필요합니다. 기본 설치에서 일반 GGUF만 등록한 경우에는 텍스트만 사용할 수 있습니다.
+
+1. **코드 · 대화**에서 Vision을 준비한 Compact, Balanced 또는 Heretic v3를 선택합니다.
+2. 입력창 아래 **이미지** 버튼을 누르거나 입력창에 파일을 끌어 놓으세요. Windows에서 Win + Shift + S로 캡처한 다음 입력창에서 Ctrl + V를 눌러도 됩니다.
+3. 썸네일의 ×로 잘못 첨부한 사진을 제거합니다. 예를 들어 “이 스크린샷에서 오류 원인을 찾아줘”라고 입력하고 Ctrl + Enter로 전송합니다. 질문을 생략하면 사진 설명을 요청합니다.
+
+한 번에 최대 4장까지 지원합니다. PNG, JPG, BMP, WebP를 읽고 긴 변을 최대 1280픽셀로 줄입니다. 작은 글씨는 필요한 부분만 캡처하세요. 첫 이미지 요청에서 Vision용 엔진을 다시 로드할 수 있습니다. 이미지 자체는 하네스의 대화 기록에 저장하지 않으므로 다음 질문에서 필요하면 다시 첨부하세요. 답변에 포함된 사진 내용과 질문은 대화 기록에 남습니다.
+
 ### 첫 이미지
 
 1. 예를 들어 [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo/tree/main)의 **sd_xl_turbo_1.0_fp16.safetensors**를 받습니다.
@@ -82,6 +92,20 @@ Strata에서 먼저 모델별 실행을 확인한 뒤 각 serve 프로필 JSON�
 - [Compact와 Balanced](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata)는 각각 별도 팩입니다. 기준 balanced.json과 PLE Q4가 있다면 모델 추가에서 같은 구조의 Qwen4-35B-A3B Compact, Balanced, Ultra 팩을 등록할 수 있습니다. PLE Q4 파일은 팩 폴더 또는 런타임 루트에 둡니다.
 - [Heretic v3 UD-IQ4_XS](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF)는 별도 배포 모델입니다. 기존 Compact와 Balanced는 변경되지 않습니다. Strata에서 사용자 GGUF로 준비한 프로필을 heretic.json으로 사용합니다.
 - 256K 설정은 충분한 메모리와 호환 모델이 필요합니다. 한 PC에서의 동작이 모든 PC에서 보장되지는 않습니다.
+
+### Strata Qwen4 Vision 준비
+
+Compact와 Balanced는 [Vision 파일](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/tree/main)에서 **Qwen4-35B-A3B-Vision.strata**를 받아 런타임 루트에 놓습니다. 앱은 이미지가 포함된 요청에서 CPU Vision 설정을 사용합니다. 원본 프로필과 텍스트 전용 모델은 그대로 둡니다.
+
+Heretic v3의 Strata GGUF 프로필은 --native 인수와 호환되는 strata-vision.exe, mmproj-Qwen4-35B-A3B-Vision.gguf가 필요합니다. Strata 엔진 패키지에서 strata-vision.exe를 런타임 루트에 준비하고, 해당 루트에서 다음 명령으로 Vision 파일을 변환할 수 있습니다. Strata Terminal 0.1.79의 변환 도구를 사용해 확인했습니다.
+
+~~~powershell
+.\control\python\python.exe .\control\tools\qwen4_vision_strata_to_gguf.py --strata .\Qwen4-35B-A3B-Vision.strata --out .\mmproj-Qwen4-35B-A3B-Vision.gguf
+~~~
+
+선택 사항으로 런타임 루트의 vision-options.json에 모델별 ram_reserve_mib를 지정할 수 있습니다. 예를 들어 {"balanced":{"ram_reserve_mib":22000}}은 기존 --ram-reserve-mib 값이 있는 Balanced 프로필에서 이미지 전용 예약값만 바꿉니다. Heretic의 --native 프로필에는 vram_reserve_mib와 prefill을 같은 방식으로 지정할 수 있습니다. PC의 가용 메모리에 따라 조정하세요.
+
+RTX 5070 12GB와 RAM 32GB 환경에서 Compact는 한 장, Balanced와 Heretic v3는 두 장의 단색 이미지로 응답을 확인했습니다. 이미지와 256K 장문을 동시에 처리하는 테스트는 진행하지 않았습니다. 재현하려면 해당 프로필을 준비하고 python test_vision.py Compact 또는 python test_vision.py Balanced pair를 실행하세요.
 
 ## 업데이트, 개인 데이터, 삭제
 

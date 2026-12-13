@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Destination = (Join-Path $env:LOCALAPPDATA 'kuma-harness'),
     [switch]$NoShortcut
 )
@@ -29,7 +29,7 @@ foreach ($pkg in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'downloads.j
     if ($LASTEXITCODE -ne 0) { throw 'Extraction failed.' }
 }
 @('python314.zip','.','Lib\site-packages','..\Harness','import site') | Set-Content -LiteralPath (Join-Path $dest 'python\python314._pth') -Encoding ascii
-foreach ($name in 'studio.py','interface.py','monitor.py','library.py','README.md','kuma.ico') {
+foreach ($name in 'studio.py','interface.py','monitor.py','library.py','vision.py','README.md','kuma.ico') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $app -Force
 }
 $python = Join-Path $dest 'python\python.exe'

@@ -471,7 +471,10 @@ def build(w, models, out):
     panel.setMinimumHeight(418)
     composer, cv = frame("composer", 12, 6)
     mid.addWidget(composer)
-    w.input = QPlainTextEdit()
+    from vision import VisionInput
+
+    w.input = VisionInput(w)
+    cv.addWidget(w.input.tray)
     w.input.setObjectName("input")
     w.input.setFixedHeight(74)
     cv.addWidget(w.input)
@@ -485,7 +488,7 @@ def build(w, models, out):
     w.review.setEnabled(False)
     w.terminalButton = btn("", w.terminal, "terminal")
     w.terminalButton.setToolTip("폴더에서 터미널 열기")
-    w.chatTools = [w.attachment, w.edit, w.review, w.terminalButton]
+    w.chatTools = [w.input.attach, w.attachment, w.edit, w.review, w.terminalButton]
     for x in w.chatTools:
         tools.addWidget(x)
     w.randomSeed = btn("무작위 시드", lambda: w.seed.setValue(-1), "star", "soft")

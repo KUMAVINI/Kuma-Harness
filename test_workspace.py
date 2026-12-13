@@ -67,5 +67,16 @@ with tempfile.TemporaryDirectory() as temp:
     w.reuse(w.gallery.item(0))
     assert w.input.toPlainText() == "test prompt" and w.negative.toPlainText() == "abc"
     assert w.sizebox.currentText() == "832 × 1216" and w.seed.value() == 128
+    assert w.sizebox.count() == 21
+    w.sizebox.setCurrentText("1920x1080")
+    w.flip_size()
+    assert w.dimensions() == (1080, 1920)
+    w.sizebox.setCurrentText("1001x768")
+    try:
+        w.dimensions()
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid width accepted")
     w.close()
 print("workspace OK")

@@ -486,15 +486,79 @@ class Studio(QMainWindow):
             QMessageBox.warning(self, "적용 실패", str(e))
 
     def artOptions(self, i):
-        i = bool((self.artModel.currentData() or {}).get("turbo"))
-        self.sizebox.clear()
-        self.sizebox.addItems(
-            ["512 × 512", "768 × 512", "512 × 768"]
-            if i
-            else ["1024 × 1024", "832 × 1216", "1216 × 832", "768 × 768"]
+        turbo = bool((self.artModel.currentData() or {}).get("turbo"))
+        sizes = (
+            [
+                (512, 512),
+                (768, 512),
+                (512, 768),
+                (640, 640),
+                (768, 768),
+                (1024, 576),
+                (576, 1024),
+                (1024, 1024),
+            ]
+            if turbo
+            else [
+                (1024, 1024),
+                (768, 768),
+                (1152, 1152),
+                (1280, 1280),
+                (1536, 1536),
+                (896, 1152),
+                (832, 1216),
+                (768, 1344),
+                (704, 1408),
+                (640, 1536),
+                (960, 1280),
+                (1024, 1536),
+                (1080, 1920),
+                (1152, 896),
+                (1216, 832),
+                (1344, 768),
+                (1408, 704),
+                (1536, 640),
+                (1280, 960),
+                (1536, 1024),
+                (1920, 1080),
+            ]
         )
-        self.negLabel.setVisible(not i)
-        self.negative.setVisible(not i)
+        self.sizebox.clear()
+        self.sizebox.addItems([f"{a} × {b}" for a, b in sizes])
+        self.sizebox.setCurrentIndex(0)
+        self.negLabel.setVisible(not turbo)
+        self.negative.setVisible(not turbo)
+
+    def dimensions(self):
+        match = re.fullmatch(
+            r"\s*(\d{1,5})\s*[xX×*]\s*(\d{1,5})\s*", self.sizebox.currentText()
+        )
+        if not match:
+            raise ValueError("예시  1024 x 1536")
+        width, height = map(int, match.groups())
+        if min(width, height) < 64 or width % 8 or height % 8:
+            raise ValueError("64 이상, 8의 배수로 입력")
+        return width, height
+
+    def describe_size(self):
+        from math import gcd
+
+        try:
+            a, b = self.dimensions()
+            k = gcd(a, b)
+            self.sizeInfo.setText(
+                f"{a // k} : {b // k}   ·   {a * b / 1e6:.2f} MP"
+                + ("   ·   고부하" if a * b > 1600000 else "")
+            )
+        except ValueError as e:
+            self.sizeInfo.setText(str(e))
+
+    def flip_size(self):
+        try:
+            a, b = self.dimensions()
+            self.sizebox.setCurrentText(f"{b} × {a}")
+        except ValueError as e:
+            self.status.setText(str(e))
 
     def openpic(self):
         path = self.lastimg or self.preview
@@ -557,6 +621,7 @@ class Studio(QMainWindow):
             self.negative,
             self.seed,
             self.sizebox,
+            self.flipButton,
             self.translate,
             self.new,
             self.attachment,
@@ -654,6 +719,26 @@ class Studio(QMainWindow):
         if (art and not self.imageEntry) or (not art and not self.model.currentData()):
             manage(self)
             return
+        size = []
+        if art:
+            try:
+                width, height = self.dimensions()
+            except ValueError as e:
+                self.status.setText(str(e))
+                self.sizebox.setFocus()
+                return
+            if width * height > 1600000:
+                if (
+                    QMessageBox.question(
+                        self,
+                        "고해상도 생성",
+                        f"{width} × {height}은 VRAM 부족으로 생성이 느려지거나 실패할 수 있습니다. 계속할까요?",
+                    )
+                    != QMessageBox.Yes
+                ):
+                    return
+            size = [str(width), str(height)]
+            self.sizebox.setCurrentText(f"{width} × {height}")
         self.anime = bool(self.imageEntry and not self.imageEntry["turbo"])
         self.translateKey = (
             "compact"
@@ -678,7 +763,7 @@ class Studio(QMainWindow):
             target=self.work,
             args=(
                 self.model.currentData(),
-                self.sizebox.currentText().split(" × "),
+                size,
                 self.seed.value(),
             ),
             daemon=True,

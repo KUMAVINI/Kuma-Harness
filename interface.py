@@ -449,6 +449,19 @@ def build(w, models, out):
     w.artModel = QComboBox()
     w.artModel.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     w.sizebox = QComboBox()
+    w.sizebox.setEditable(True)
+    w.sizebox.setInsertPolicy(QComboBox.NoInsert)
+    w.sizebox.setCompleter(None)
+    w.sizebox.setMinimumContentsLength(10)
+    w.sizebox.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    w.sizebox.setToolTip(
+        "목록에서 선택하거나 1024 x 1536처럼 입력하세요. 가로와 세로는 8의 배수입니다."
+    )
+    w.sizeInfo = label("")
+    w.sizebox.currentTextChanged.connect(w.describe_size)
+    w.flipButton = btn("⇄", w.flip_size, kind="soft")
+    w.flipButton.setToolTip("가로와 세로 바꾸기")
+    w.flipButton.setFixedWidth(39)
     w.seed = QSpinBox()
     w.seed.setRange(-1, 2147483647)
     w.seed.setValue(-1)
@@ -457,8 +470,16 @@ def build(w, models, out):
     w.negative.setFixedHeight(74)
     w.negative.setObjectName("negative")
     for t, x in [("이미지 모델", w.artModel), ("해상도", w.sizebox), ("시드", w.seed)]:
-        settings.addWidget(label(t))
-        settings.addWidget(x)
+        if x is w.sizebox:
+            settings.addWidget(label("해상도 · 직접 입력 가능"))
+            dims = QHBoxLayout()
+            dims.addWidget(x, 1)
+            dims.addWidget(w.flipButton)
+            settings.addLayout(dims)
+            settings.addWidget(w.sizeInfo)
+        else:
+            settings.addWidget(label(t))
+            settings.addWidget(x)
     w.negLabel = label("제외할 요소")
     settings.addWidget(w.negLabel)
     settings.addWidget(w.negative)
@@ -468,7 +489,7 @@ def build(w, models, out):
     w.translate.setChecked(True)
     settings.addWidget(w.translate)
     settings.addStretch()
-    panel.setMinimumHeight(418)
+    panel.setMinimumHeight(450)
     composer, cv = frame("composer", 12, 6)
     mid.addWidget(composer)
     from vision import VisionInput

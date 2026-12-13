@@ -1,0 +1,8 @@
+*
+!.gitignore
+!README.md
+!studio.py
+!kuma.ico
+!requirements.txt
+!smoke.py
+!verify_ui.py

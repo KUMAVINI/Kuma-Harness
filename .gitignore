@@ -8,6 +8,7 @@
 !verify_ui.py
 !interface.py
 !test_workspace.py
+!test_fixes.py
 !monitor.py
 !test_monitor.py
 !library.py
@@ -17,3 +18,5 @@
 !downloads.json
 !vision.py
 !test_vision.py
+!history_ui.py
+!test_history.py

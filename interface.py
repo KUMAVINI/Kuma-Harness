@@ -183,7 +183,7 @@ class Thread(QScrollArea):
         bar = self.verticalScrollBar()
         bar.setValue(bar.maximum())
 
-    def message(self, user, text, name="Qwen4", live=False):
+    def message(self, user, text, name="Qwen4", live=False, note="", resume=None):
         row, r = frame("", 0, 10, True)
         if user:
             r.addStretch(1)
@@ -222,6 +222,13 @@ class Thread(QScrollArea):
                         c.addLayout(top)
                         c.addWidget(MessageBody(snippet, code=True))
                         v.addWidget(card)
+        if note:
+            end = QHBoxLayout()
+            end.addWidget(label(note))
+            if resume:
+                end.addWidget(btn("이어서 작성", resume, "arrow", "soft"))
+            end.addStretch()
+            v.addLayout(end)
         r.addWidget(bubble, 4 if user else 1)
         self.flow.addWidget(row)
         QTimer.singleShot(20, self, self.bottom)
@@ -244,6 +251,7 @@ def build(w, models, out):
     w.setCentralWidget(outer)
     rail, side = frame("rail", 16, 8)
     rail.setFixedWidth(259)
+    w.rail = rail
     row.addWidget(rail)
     logo = QHBoxLayout()
     logo.setContentsMargins(6, 4, 4, 10)
@@ -269,7 +277,19 @@ def build(w, models, out):
     w.new.setShortcut("Ctrl+N")
     cp.addWidget(w.new)
     w.sessions = btn("  대화 기록", w.restore_chat, "history", "nav")
+    w.sessions.setShortcut("Ctrl+H")
+    w.sessions.setToolTip("대화 검색 · Ctrl+H")
     cp.addWidget(w.sessions)
+    w.recentBox, recent = frame("", 0, 1)
+    recent.addWidget(label("고정 · 최근 대화", "section"))
+    w.quick = []
+    for i in range(3):
+        b = btn(
+            "", lambda i=i: w.switch_chat(w.quick[i].property("key")), kind="recent"
+        )
+        w.quick.append(b)
+        recent.addWidget(b)
+    cp.addWidget(w.recentBox)
     cp.addSpacing(9)
     cp.addWidget(label("PROJECT", "section"))
     w.project = btn("  프로젝트 열기", w.choose, "folder", "nav")
@@ -289,7 +309,18 @@ def build(w, models, out):
     cp.addWidget(w.files, 1)
     w.hint = label("Ctrl + 클릭으로 참조 파일 추가")
     cp.addWidget(w.hint)
-    w.sidepages.addWidget(code)
+    w.files.setMinimumHeight(120)
+    for x in (w.files, w.hint, w.search):
+        x.hide()
+    cp.addStretch(0)
+    cp.setAlignment(Qt.AlignTop)
+    cp.setSizeConstraint(QLayout.SetMinimumSize)
+    scrollCode = QScrollArea()
+    scrollCode.setWidgetResizable(True)
+    scrollCode.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    scrollCode.setFrameShape(QFrame.NoFrame)
+    scrollCode.setWidget(code)
+    w.sidepages.addWidget(scrollCode)
     art, gp = frame()
     gp.addWidget(label("최근 이미지", "section"))
     w.gallery = QListWidget()
@@ -384,6 +415,7 @@ def build(w, models, out):
     hero.addSpacing(18)
     actions = QHBoxLayout()
     actions.setSpacing(12)
+    w.starters = []
     for glyph, title, desc, col, prompt in [
         (
             "code",
@@ -425,7 +457,8 @@ def build(w, models, out):
         colbox.addStretch()
         colbox.addWidget(label(title, "cardtitle"))
         colbox.addWidget(label(desc, "muted"))
-        card.clicked.connect(lambda _, p=prompt: w.prefill(p))
+        w.starters.append(prompt)
+        card.clicked.connect(lambda _, p=prompt: w.quick_start(p))
         actions.addWidget(card, 1)
     hero.addLayout(actions)
     hero.addStretch(4)
@@ -485,11 +518,37 @@ def build(w, models, out):
     settings.addWidget(w.negative)
     w.artModel.currentIndexChanged.connect(w.artOptions)
 
+    w.editBox, eb = frame("", 0, 7)
+    eb.addWidget(label("이미지 기반 수정 · 선택 사항"))
+    w.baseDetail, bd = frame("", 0, 7)
+    thumb = QHBoxLayout()
+    w.baseThumb = QLabel()
+    thumb.addWidget(w.baseThumb, 1)
+    drop = btn("×", w.clear_base, kind="tiny")
+    drop.setToolTip("기준 이미지 해제")
+    thumb.addWidget(drop, 0, Qt.AlignTop)
+    bd.addLayout(thumb)
+    w.strengthInfo = label("")
+    bd.addWidget(w.strengthInfo)
+    w.strength = QSlider(Qt.Horizontal)
+    w.strength.setRange(10, 95)
+    w.strength.setSingleStep(5)
+    w.strength.setPageStep(10)
+    w.strength.setToolTip("낮추면 원본에 가깝고, 높이면 설명에 맞춰 크게 바뀝니다.")
+    w.strength.valueChanged.connect(w.describe_strength)
+    w.strength.setValue(55)
+    bd.addWidget(w.strength)
+    w.baseDetail.hide()
+    eb.addWidget(w.baseDetail)
+    eb.addWidget(btn("보이는 이미지 수정", w.base_from_canvas, "image", "soft"))
+    eb.addWidget(btn("파일에서 선택", w.choose_base, "folder", "soft"))
+    settings.insertWidget(settings.indexOf(w.artModel) + 1, w.editBox)
+
     w.translate = QCheckBox("한국어 자동 번역")
     w.translate.setChecked(True)
     settings.addWidget(w.translate)
     settings.addStretch()
-    panel.setMinimumHeight(450)
+    settings.setSizeConstraint(QLayout.SetMinimumSize)
     composer, cv = frame("composer", 12, 6)
     mid.addWidget(composer)
     from vision import VisionInput
@@ -526,6 +585,9 @@ def build(w, models, out):
     w.status = label("준비됨")
     w.status.setWordWrap(True)
     foot.addWidget(w.status, 1)
+    w.logButton = btn("로그 열기", w.open_log, kind="tiny")
+    w.logButton.hide()
+    foot.addWidget(w.logButton)
     w.progress = QProgressBar()
     w.progress.setFixedSize(105, 5)
     w.progress.setTextVisible(False)
@@ -553,6 +615,10 @@ QMainWindow,QDialog,QMessageBox,#window {background:#191b21}
 #badge,#language {font-family:"Consolas";font-size:13px;font-weight:700;color:#e9b783}
 #badge {border-radius:5px;background:#372e29;padding:5px 8px}
 QPushButton {border:none;border-radius:8px;padding:8px 10px;color:#c9ced9}
+QPushButton#recent {text-align:left;padding:6px 7px;font-size:13px;color:#ccd1df}
+#conversations::item {padding:8px;border-radius:8px;color:#c8cfdf}
+#conversations::item:selected {background:#47362b;color:#ffcf9b}
+#conversations::item:hover {background:#33323a}
 QPushButton#nav {text-align:left;padding:11px 10px}
 QPushButton#soft,QPushButton#card,#settings {background:#23262f;border:1px solid #343844}
 #settings,#card {border-radius:14px}
@@ -579,6 +645,9 @@ QTreeWidget::item:selected,QListWidget::item:selected {background:#42372e;color:
 QScrollBar:vertical {width:8px;background:transparent}
 QScrollBar::handle:vertical {background:#4e5260;border-radius:4px;min-height:32px}
 QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0}
+QSlider::groove:horizontal {height:4px;background:#383d49;border-radius:2px}
+QSlider::sub-page:horizontal {background:#ffb473;border-radius:2px}
+QSlider::handle:horizontal {width:14px;height:14px;margin:-5px 0;background:#ffd19f;border-radius:7px}
 QProgressBar {background:#323641;border-radius:2px}
 QProgressBar::chunk {background:#ffb473}
 QCheckBox::indicator {width:15px;height:15px;border:1px solid #757d90;background:#191b21;border-radius:4px}

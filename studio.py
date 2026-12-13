@@ -1,4 +1,6 @@
 import sys, os, json, time, subprocess as sp, threading, urllib.request as url, urllib.error, difflib, shutil, traceback
+import hashlib, http.client, socket
+from contextlib import contextmanager
 from pathlib import Path
 import re
 from PySide6.QtCore import QSize
@@ -92,11 +94,45 @@ def image_args(prompt, size, seed, file, anime=False, negative=""):
     ]
 
 
+def decode_text(data):
+    """Return text and the encoding needed to write it back unchanged."""
+    if b"\0" not in data:
+        for encoding in (
+            "utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8",
+            "cp949",
+        ):
+            try:
+                return data.decode(encoding), encoding
+            except UnicodeDecodeError:
+                pass
+    raise ValueError(
+        "글자를 읽을 수 없는 파일입니다. UTF-8 또는 CP949(EUC-KR)로 저장한 텍스트 파일을 선택하세요."
+    )
+
+
+def refusal(status, body):
+    """Turn an error from the local server into something actionable."""
+    text = body.decode("utf8", "replace").strip()
+    try:
+        error = json.loads(text)
+        error = error.get("error", error)
+        text = str(error.get("message", error) if isinstance(error, dict) else error)
+    except (ValueError, AttributeError):
+        pass
+    if re.search(r"context|too long|too many tokens", text, re.I):
+        return "입력이 모델 컨텍스트보다 깁니다. 첨부 파일을 줄이거나 새 대화를 시작하세요."
+    return f"모델이 요청을 처리하지 못했습니다 ({status}). {text}"
+
+
+CONTINUE = "끊긴 부분부터 이어서 작성해 줘. 앞 내용은 반복하지 마."
+
+
 class Bus(QObject):
     event = Signal(str, str)
 
 
-from vision import parts, visual_profile
+from history_ui import Chats, HistoryDialog
+from vision import parts, visual_profile, read_image
 from library import Catalog, manage
 from interface import build, STYLE, icon
 
@@ -124,6 +160,12 @@ class Studio(QMainWindow):
         self.patch = None
         self.lastimg = None
         self.preview = None
+        self.base = None
+        self.baseSource = ""
+        self.reply = ""
+        self.sock = None
+        self.soft = self.cut = self.resumed = False
+        self.errorLog = None
         self.saved = APP / "session.json"
         self.catalog = Catalog(APP, ROOT, MODELS)
         build(self, MODELS, OUT)
@@ -131,12 +173,12 @@ class Studio(QMainWindow):
         self.catalog.fill(self)
         self.drafts = ["", ""]
         self.mode(0)
-        if self.saved.exists():
-            try:
-                self.history = json.loads(self.saved.read_text("utf8"))
-                assert isinstance(self.history, list)
-            except Exception:
-                self.history = []
+        self.book = Chats(self.saved)
+        self.history = self.book.load()
+        problems = [x for x in (self.catalog.problem, self.book.problem) if x]
+        if problems:
+            self.status.setText("  ".join(problems))
+        self.refresh_recent()
         self.render_chat()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -169,7 +211,7 @@ class Studio(QMainWindow):
         for n, w in enumerate(self.nav):
             w.setChecked(i == n)
         self.title.setText(["코드 · 대화", "이미지 스튜디오"][i])
-        self.go.setText(["  보내기", "  생성하기"][i])
+        self.refresh_go()
         for widget in self.chatTools + [self.model, self.badge, self.undoButton]:
             widget.setVisible(not i)
         self.openImage.setVisible(bool(i))
@@ -180,7 +222,7 @@ class Studio(QMainWindow):
         self.input.setPlaceholderText(
             [
                 "메시지 입력 · 이미지는 Ctrl + V 또는 여기에 놓기",
-                "예: A small ceramic fox in a moonlit forest, soft light",
+                "예: A small ceramic fox in a moonlit forest, soft light\n수정할 이미지는 Ctrl + V 또는 여기에 놓기",
             ][i]
         )
         self.copy.setVisible(not i)
@@ -190,22 +232,75 @@ class Studio(QMainWindow):
         if i:
             self.showpic()
 
+    def refresh_recent(self):
+        rows = [
+            x
+            for x in self.book.rows()
+            if not x["trash"] and x["id"] != self.book.current
+        ]
+        if self.folder:
+            rows = rows[:1]
+        for i, b in enumerate(self.quick):
+            b.setVisible(i < len(rows))
+            if i < len(rows):
+                row = rows[i]
+                b.setProperty("key", row["id"])
+                b.setText(
+                    b.fontMetrics().elidedText(
+                        ("★  " if row["pinned"] else "  ") + row["title"],
+                        Qt.ElideRight,
+                        188,
+                    )
+                )
+                b.setToolTip(row["title"])
+        self.recentBox.setVisible(bool(rows))
+
     def save(self):
-        tmp = self.saved.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.history, ensure_ascii=False), "utf8")
-        tmp.replace(self.saved)
+        if self.saved != self.book.session:
+            self.book = Chats(self.saved)
+        self.book.commit(self.history)
+        self.refresh_recent()
+
+    def switch_chat(self, key=None):
+        if self.busy or key and key == self.book.current:
+            return
+        if (
+            self.input.images
+            or self.patch
+            or (self.input.toPlainText().strip() and not self.book.current)
+        ):
+            if (
+                QMessageBox.question(
+                    self,
+                    "대화 전환",
+                    "아직 전송하지 않은 입력이나 적용하지 않은 변경안이 있습니다. 비우고 이동할까요?",
+                )
+                != QMessageBox.Yes
+            ):
+                return False
+        try:
+            messages = self.book.read(key) if key else []
+            self.book.legacy(self.history)
+            if self.book.current:
+                self.book.drafts[self.book.current] = self.input.toPlainText()
+            self.book.commit(messages, opened=key)
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(self, "대화 전환 실패", str(e))
+            return False
+        self.history = messages
+        self.render_chat()
+        self.detach()
+        self.input.setPlainText(self.book.drafts.get(key, ""))
+        self.input.clear_images()
+        self.refresh_recent()
+        self.status.setText(
+            "기록을 열었습니다. 필요한 파일은 다시 선택하세요." if key else "새 대화"
+        )
+        self.input.setFocus()
+        return True
 
     def reset(self):
-        if self.history and self.saved.exists():
-            archive = self.saved.parent / "chats"
-            archive.mkdir(exist_ok=True)
-            shutil.copyfile(self.saved, archive / f"{time.time_ns()}.json")
-        self.history = []
-        self.render_chat()
-        self.save()
-        self.detach()
-        self.input.clear()
-        self.input.clear_images()
+        return self.switch_chat()
 
     def detach(self):
         self.files.clearSelection()
@@ -219,11 +314,15 @@ class Studio(QMainWindow):
         d = QFileDialog.getExistingDirectory(self, "프로젝트 선택")
         if not d:
             return
-        self.reset()
+        if self.reset() is False:
+            return
         self.undo_entry = None
         self.undoButton.setEnabled(False)
         self.search.clear()
         self.folder = Path(d).resolve()
+        for widget in (self.files, self.hint, self.search):
+            widget.show()
+        self.refresh_recent()
         self.project.setText(self.folder.name[:19] + "  ▾")
         self.files.clear()
         count = 0
@@ -253,6 +352,28 @@ class Studio(QMainWindow):
     def prefill(self, prompt):
         self.input.setPlainText(prompt)
         self.input.setFocus()
+
+    def quick_start(self, prompt):
+        """Fill in a starter prompt, keeping typed text and asking for a file."""
+        typed = self.input.toPlainText().strip()
+        for known in self.starters:
+            typed = typed.removeprefix(known).strip()
+        if not self.folder and not self.input.images:
+            self.input.clear()
+            self.choose()
+        self.prefill(prompt + ("\n\n" + typed if typed else ""))
+        if not self.file and not self.input.images:
+            self.ask_file()
+
+    def ask_file(self):
+        self.rail.show()
+        if self.folder:
+            self.files.setFocus()
+            self.status.setText("왼쪽 목록에서 파일을 선택한 뒤 보내세요.")
+        else:
+            self.status.setText(
+                "프로젝트를 열어 파일을 선택하거나 입력창에 코드를 붙여 넣으세요."
+            )
 
     def filter_files(self, q):
         for i in range(self.files.topLevelItemCount()):
@@ -298,43 +419,31 @@ class Studio(QMainWindow):
         self.text.setVisible(bool(self.history))
         self.text.clear()
         for m in self.history:
+            note = m.get("note", "")
             self.text.message(
-                m["role"] == "user", m["content"], m.get("display", "Qwen4")
+                m["role"] == "user",
+                m["content"],
+                m.get("display", "Qwen4"),
+                note=note,
+                resume=self.resume if note and m is self.history[-1] else None,
             )
 
+    def resume(self):
+        self.start(CONTINUE)
+
     def restore_chat(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("대화 기록")
-        dialog.resize(590, 430)
-        v = QVBoxLayout(dialog)
-        items = QListWidget()
-        v.addWidget(items)
-        for path in sorted((self.saved.parent / "chats").glob("*.json"), reverse=True):
-            try:
-                hist = json.loads(path.read_text("utf8"))
-                stamp = time.strftime(
-                    "%m.%d  %H:%M", time.localtime(path.stat().st_mtime)
-                )
-                item = QListWidgetItem(
-                    stamp + "    " + hist[0]["content"].replace("\n", " ")[:45]
-                )
-                item.setData(Qt.UserRole, hist)
-                items.addItem(item)
-            except (ValueError, KeyError, IndexError, OSError, TypeError):
-                continue
-        if not items.count():
-            self.status.setText("새 대화를 시작하면 이전 대화가 기록에 보관됩니다.")
+        if self.busy:
             return
-        btn = QPushButton("선택한 대화 이어가기")
-        btn.clicked.connect(dialog.accept)
-        v.addWidget(btn)
-        items.setCurrentRow(0)
-        items.itemDoubleClicked.connect(dialog.accept)
+        try:
+            self.book.legacy(self.history)
+        except OSError as e:
+            QMessageBox.warning(self, "기록 저장 실패", str(e))
+            return
+        dialog = HistoryDialog(self)
         if dialog.exec():
-            self.reset()
-            self.history = items.currentItem().data(Qt.UserRole)
-            self.save()
-            self.render_chat()
+            self.switch_chat(dialog.row()["id"])
+        self.refresh_recent()
+        dialog.deleteLater()
 
     def refresh_gallery(self):
         self.gallery.clear()
@@ -377,10 +486,19 @@ class Studio(QMainWindow):
             self.prefill(prompt)
             self.lastimg = f
             self.showpic()
-            self.status.setText(
-                "생성 설정을 불러왔습니다. 변형하려면 시드를 무작위로 바꾸세요."
-            )
-        except (ValueError, OSError):
+            message = "생성 설정을 불러왔습니다. 변형하려면 시드를 무작위로 바꾸세요."
+            self.clear_base()
+            editfile = f.with_suffix(".edit")
+            if editfile.exists():
+                edit = json.loads(editfile.read_text("utf8"))
+                self.strength.setValue(round(float(edit["strength"]) * 100))
+                source = str(edit.get("source", ""))
+                if source and Path(source).is_file() and self.set_base(source):
+                    self.sizebox.setCurrentText(size)
+                else:
+                    message = "설정을 불러왔지만 기준 이미지를 찾지 못했습니다. 다시 선택하세요."
+            self.status.setText(message)
+        except (ValueError, OSError, KeyError, TypeError):
             self.status.setText("이미지 설정을 읽을 수 없습니다.")
 
     def undo_edit(self):
@@ -427,7 +545,7 @@ class Studio(QMainWindow):
         box.setPlainText(
             "\n".join(
                 difflib.unified_diff(
-                    old.decode("utf-8-sig").splitlines(),
+                    decode_text(old)[0].splitlines(),
                     new.splitlines(),
                     "원본",
                     "변경안",
@@ -463,19 +581,21 @@ class Studio(QMainWindow):
                 or p.read_bytes() != old
             ):
                 raise ValueError("원본이 바뀌었습니다. 다시 요청하세요.")
-            backup = OUT / (str(time.time_ns()) + "-" + p.name + ".bak")
-            backup.write_bytes(old)
             data = new.replace("\r\n", "\n")
             if b"\r\n" in old:
                 data = data.replace("\n", "\r\n")
+            try:
+                data = data.encode(decode_text(old)[1])
+            except UnicodeEncodeError as e:
+                raise ValueError(
+                    f"변경안의 '{e.object[e.start]}' 문자는 원본 인코딩(CP949)으로 저장할 수 없습니다. 원본을 UTF-8로 바꾼 뒤 다시 요청하세요."
+                ) from e
+            backup = OUT / (str(time.time_ns()) + "-" + p.name + ".bak")
+            backup.write_bytes(old)
             import tempfile
 
             with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
-                f.write(
-                    data.encode(
-                        "utf-8-sig" if old.startswith(b"\xef\xbb\xbf") else "utf8"
-                    )
-                )
+                f.write(data)
             shutil.copymode(p, f.name)
             os.replace(f.name, p)
             self.undo_entry = (p, old, p.read_bytes())
@@ -528,6 +648,86 @@ class Studio(QMainWindow):
         self.sizebox.setCurrentIndex(0)
         self.negLabel.setVisible(not turbo)
         self.negative.setVisible(not turbo)
+        self.editBox.setVisible(not turbo)
+        if self.editing_image():
+            self.fit_size()
+        self.refresh_go()
+
+    def editing_image(self):
+        entry = self.artModel.currentData()
+        return bool(self.base is not None and entry and not entry.get("turbo"))
+
+    def refresh_go(self):
+        art = self.pages.currentIndex()
+        self.go.setText(
+            ("  수정하기" if self.editing_image() else "  생성하기")
+            if art
+            else "  보내기"
+        )
+
+    def choose_base(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "수정할 이미지 선택", "", "이미지 (*.png *.jpg *.jpeg *.webp *.bmp)"
+        )
+        if path:
+            self.set_base(path)
+
+    def base_from_canvas(self):
+        path = self.lastimg or self.preview
+        if path:
+            self.set_base(path)
+        else:
+            self.status.setText("먼저 이미지를 만들거나 최근 이미지에서 선택하세요.")
+
+    def set_base(self, source):
+        """Use a file or clipboard image as the starting point for an edit."""
+        entry = self.artModel.currentData()
+        if self.busy:
+            return False
+        if not entry or entry.get("turbo"):
+            self.status.setText(
+                "이미지 기반 수정은 WAI 같은 일반 SDXL 모델을 선택해야 쓸 수 있습니다."
+            )
+            return False
+        try:
+            self.base = read_image(source, 2048)
+        except (ValueError, OSError) as e:
+            self.status.setText(str(e))
+            return False
+        is_file = isinstance(source, (str, Path))
+        self.baseSource = str(Path(source).resolve()) if is_file else ""
+        self.baseThumb.setPixmap(
+            QPixmap.fromImage(self.base).scaled(
+                150, 110, Qt.KeepAspectRatio, Qt.SmoothTransformation
+            )
+        )
+        self.baseThumb.setToolTip(self.baseSource or "클립보드 이미지")
+        self.baseDetail.show()
+        self.fit_size()
+        self.refresh_go()
+        self.status.setText("기준 이미지 준비됨 · 완성된 모습 전체를 설명해 주세요.")
+        return True
+
+    def clear_base(self):
+        self.base = None
+        self.baseSource = ""
+        self.baseThumb.clear()
+        self.baseDetail.hide()
+        self.refresh_go()
+
+    def fit_size(self):
+        """Match the output to the source ratio, near SDXL's one megapixel."""
+        a, b = self.base.width(), self.base.height()
+        if a % 8 or b % 8 or not 400000 <= a * b <= 1600000:
+            scale = (1024 * 1024 / (a * b)) ** 0.5
+            a, b = [min(2048, max(512, round(x * scale / 64) * 64)) for x in (a, b)]
+        self.sizebox.setCurrentText(f"{a} × {b}")
+
+    def describe_strength(self, value):
+        level = (
+            "원본 유지" if value < 40 else "적당히 변경" if value < 65 else "크게 변경"
+        )
+        self.strengthInfo.setText(f"변경 강도  {value}%   ·   {level}")
 
     def dimensions(self):
         match = re.fullmatch(
@@ -611,6 +811,7 @@ class Studio(QMainWindow):
             self.input.attach,
             self.randomSeed,
             self.sessions,
+            self.recentBox,
             self.gallery,
             self.search,
             self.suggest,
@@ -622,6 +823,7 @@ class Studio(QMainWindow):
             self.seed,
             self.sizebox,
             self.flipButton,
+            self.editBox,
             self.translate,
             self.new,
             self.attachment,
@@ -656,8 +858,18 @@ class Studio(QMainWindow):
         self.status.setText("앱에서 실행한 모델을 종료했습니다.")
 
     def interrupt(self):
+        sock = self.sock
+        self.soft = bool(sock) and not self.cancel.is_set()
         self.cancel.set()
         self.stage = "중지 중"
+        if self.soft:
+            # Closing the request stops generation; the model stays loaded.
+            # Pressing stop again falls through and ends the server.
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            return
         stop(self.task)
         self.release()
 
@@ -665,19 +877,66 @@ class Studio(QMainWindow):
         if self.cancel.is_set():
             raise InterruptedError("중지됨")
 
-    def start(self):
-        prompt = self.input.toPlainText().strip()
+    @contextmanager
+    def post(self, payload, timeout):
+        """Send a chat request over a socket that interrupt() can close."""
+        self.errorLog = APP / "model.log"
+        conn = http.client.HTTPConnection(
+            BASE.removeprefix("http://"), timeout=timeout
+        )
+        r = None
+        try:
+            conn.connect()
+            self.sock = conn.sock
+            self.check()
+            conn.request(
+                "POST",
+                "/v1/chat/completions",
+                json.dumps(payload).encode(),
+                {"Content-Type": "application/json"},
+            )
+            r = conn.getresponse()
+            if r.status != 200:
+                raise RuntimeError(refusal(r.status, r.read(65536)))
+            yield r
+        except InterruptedError:
+            raise
+        except (OSError, http.client.HTTPException) as e:
+            self.check()
+            raise RuntimeError(
+                "모델 서버와 연결이 끊겼습니다. 로그에서 원인을 확인하세요."
+            ) from e
+        finally:
+            self.sock = None
+            if r:
+                r.close()
+            conn.close()
+
+    def open_log(self):
+        if self.errorLog:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.errorLog)))
+
+    def start(self, resume=""):
+        prompt = resume or self.input.toPlainText().strip()
         if self.busy:
             return
         art = self.pages.currentIndex()
-        if not art and self.input.images:
+        if (
+            not art
+            and prompt in self.starters
+            and not self.file
+            and not self.input.images
+        ):
+            self.ask_file()
+            return
+        if not art and not resume and self.input.images:
             if not self.input.allowed():
                 return
             if not prompt:
                 prompt = "첨부한 이미지를 한국어로 설명해 주세요."
         if not prompt:
             return
-        editing = self.edit.isChecked() and not art
+        editing = self.edit.isChecked() and not art and not resume
         data = None
         try:
             if editing and not self.file:
@@ -689,7 +948,7 @@ class Studio(QMainWindow):
                 ):
                     raise ValueError("프로젝트 안의 400KB 이하 파일을 선택하세요.")
                 data = self.file.read_bytes()
-                data.decode("utf-8-sig")
+                decode_text(data)
         except Exception as e:
             self.status.setText(str(e))
             return
@@ -710,7 +969,10 @@ class Studio(QMainWindow):
                             "프로젝트 파일을 합계 400KB 이내로 선택하세요."
                         )
                     self.notes.append(
-                        (str(ref.relative_to(self.folder)), ref.read_text("utf-8-sig"))
+                        (
+                            str(ref.relative_to(self.folder)),
+                            decode_text(ref.read_bytes())[0].replace("\r\n", "\n"),
+                        )
                     )
             except (OSError, ValueError) as e:
                 self.status.setText(str(e))
@@ -747,7 +1009,14 @@ class Studio(QMainWindow):
         )
         self.neg = self.negative.toPlainText()
         self.autoTranslate = self.translate.isChecked()
-        self.pictures = tuple(self.input.images) if not art else ()
+        self.pictures = tuple(self.input.images) if not art and not resume else ()
+        self.source = None
+        if art and self.editing_image():
+            self.source = (self.base, self.baseSource, self.strength.value() / 100)
+        self.resumed = bool(resume)
+        self.soft = self.cut = False
+        self.errorLog = None
+        self.logButton.hide()
         self.pending = (self.file, data, editing, prompt, art)
         self.patch = None
         self.review.setEnabled(False)
@@ -789,6 +1058,7 @@ class Studio(QMainWindow):
             pos = command.index("--profile") + 1
             command[pos] = str(visual_profile(Path(command[pos]), ROOT, APP, key))
         self.check()
+        self.errorLog = APP / "model.log"
         with open(APP / "model.log", "wb") as log:
             self.server = sp.Popen(
                 command,
@@ -801,7 +1071,7 @@ class Studio(QMainWindow):
         for i in range(240):
             self.check()
             if self.server.poll() != None:
-                raise RuntimeError("모델 시작 실패 · Harness/model.log 확인")
+                raise RuntimeError("모델을 시작하지 못했습니다. 로그에서 원인을 확인하세요.")
             if models():
                 self.active = key
                 self.has_vision = vision
@@ -828,7 +1098,12 @@ class Studio(QMainWindow):
                         messages=[
                             {
                                 "role": "system",
-                                "content": "Translate the visual prompt into concise comma-separated English visual tags for SDXL. Only output the translated prompt. Preserve details.",
+                                "content": "Translate the visual prompt into concise comma-separated English visual tags for SDXL. Only output the translated prompt. Preserve details."
+                                + (
+                                    " If it is phrased as an edit request, output tags describing the finished image, not commands."
+                                    if self.source
+                                    else ""
+                                ),
                             },
                             {"role": "user", "content": prompt},
                         ],
@@ -836,12 +1111,7 @@ class Studio(QMainWindow):
                         temperature=0.1,
                         stream=False,
                     )
-                    req = url.Request(
-                        BASE + "/v1/chat/completions",
-                        json.dumps(payload).encode(),
-                        {"Content-Type": "application/json"},
-                    )
-                    with HTTP.open(req, timeout=300) as r:
+                    with self.post(payload, 300) as r:
                         prompt = json.load(r)["choices"][0]["message"][
                             "content"
                         ].strip()
@@ -859,31 +1129,59 @@ class Studio(QMainWindow):
                     seed = secrets.randbelow(2147483647)
                 out = OUT / f"{time.strftime('%Y%m%d-%H%M%S')}-{seed}.png"
                 self.check()
-                emit("stage", "로컬 이미지 생성")
+                emit("stage", "이미지 수정" if self.source else "로컬 이미지 생성")
+                self.errorLog = APP / "image.log"
                 with open(APP / "image.log", "wb") as log:
                     params = image_args(prompt, size, seed, out, self.anime, self.neg)
                     params[2] = self.imageEntry["path"]
                     if self.imageEntry.get("id"):
                         params[4] = prompt
-                    self.task = sp.Popen(
-                        params,
-                        cwd=ROOT / "Image",
-                        stdout=log,
-                        stderr=sp.STDOUT,
-                        creationflags=sp.CREATE_NO_WINDOW,
-                    )
-                    while self.task.poll() is None:
-                        if self.cancel.wait(0.35):
-                            stop(self.task)
-                            self.check()
+                    init = APP / "init-image.png"
+                    try:
+                        if self.source:
+                            # Fill the output frame and trim the overflow evenly.
+                            w, h = map(int, size)
+                            img = self.source[0].scaled(
+                                w,
+                                h,
+                                Qt.KeepAspectRatioByExpanding,
+                                Qt.SmoothTransformation,
+                            )
+                            img = img.copy(
+                                (img.width() - w) // 2, (img.height() - h) // 2, w, h
+                            )
+                            if not img.save(str(init), "PNG"):
+                                raise OSError("기준 이미지를 준비하지 못했습니다.")
+                            params += ["-i", str(init), "--strength", str(self.source[2])]
+                        self.task = sp.Popen(
+                            params,
+                            cwd=ROOT / "Image",
+                            stdout=log,
+                            stderr=sp.STDOUT,
+                            creationflags=sp.CREATE_NO_WINDOW,
+                        )
+                        while self.task.poll() is None:
+                            if self.cancel.wait(0.35):
+                                stop(self.task)
+                                self.check()
+                    finally:
+                        init.unlink(missing_ok=True)
                 self.check()
                 if self.task.returncode or not out.is_file():
-                    raise RuntimeError("생성 실패 · Harness/image.log 확인")
+                    raise RuntimeError("이미지를 만들지 못했습니다. 로그에서 원인을 확인하세요.")
                 out.with_suffix(".txt").write_text(
                     f"{prompt}\nSeed {seed}\n{size}\nAnime={self.anime}\nNegative={self.neg if self.anime else ''}",
                     "utf8",
                 )
                 out.with_suffix(".model").write_text(self.imageEntry["name"], "utf8")
+                if self.source:
+                    out.with_suffix(".edit").write_text(
+                        json.dumps(
+                            {"source": self.source[1], "strength": self.source[2]},
+                            ensure_ascii=False,
+                        ),
+                        "utf8",
+                    )
                 emit("image", str(out))
                 return
             emit("stage", "언어 모델 준비")
@@ -898,7 +1196,7 @@ class Studio(QMainWindow):
                     "\n\nPrimary file: "
                     + str(file.relative_to(self.folder))
                     + ":\n"
-                    + data.decode("utf-8-sig")
+                    + decode_text(data)[0]
                 )
                 for name, source in self.notes:
                     msg += "\n\nRead-only reference: " + name + "\n" + source
@@ -921,38 +1219,46 @@ class Studio(QMainWindow):
                 ),
             )
             emit("stage", "입력 읽는 중")
-            req = url.Request(
-                BASE + "/v1/chat/completions",
-                json.dumps(payload).encode(),
-                {"Content-Type": "application/json"},
-            )
-            with HTTP.open(req, timeout=3600) as r:
+            ended = False
+            with self.post(payload, 3600) as r:
                 for line in r:
                     self.check()
                     if not line.startswith(b"data:"):
                         continue
                     s = line[5:].strip()
                     if s == b"[DONE]":
+                        ended = True
                         break
                     obj = json.loads(s)
                     if "error" in obj:
-                        raise RuntimeError(str(obj["error"]))
+                        raise RuntimeError(refusal("응답 오류", s))
                     for choice in obj.get("choices", []):
                         chunk = choice.get("delta", {}).get("content")
                         if chunk:
                             emit("token", chunk)
-                        if choice.get("finish_reason") == "length" and editing:
-                            raise RuntimeError(
-                                "출력 길이 초과 · 부분 수정은 적용할 수 없습니다."
-                            )
+                        if choice.get("finish_reason"):
+                            ended = True
+                        if choice.get("finish_reason") == "length":
+                            self.cut = True
+                            if editing:
+                                raise RuntimeError(
+                                    "출력 길이 초과 · 부분 수정은 적용할 수 없습니다."
+                                )
             self.check()
+            if not ended:
+                raise RuntimeError(
+                    "모델 서버와 연결이 끊겼습니다. 로그에서 원인을 확인하세요."
+                )
             emit("done", "")
         except Exception as e:
             if self.cancel.is_set():
-                stop(self.server)
+                if not self.soft:
+                    stop(self.server)
                 stop(self.task)
+                emit("error", "중지됨")
+                return
             (APP / "error.log").write_text(traceback.format_exc(), "utf8")
-            emit("error", "중지됨" if self.cancel.is_set() else str(e)[:145])
+            emit("error", str(e)[:200])
 
     def receive(self, kind, s):
         if kind == "stage":
@@ -966,10 +1272,22 @@ class Studio(QMainWindow):
         self.lock(False)
         p, old, editing, prompt, art = self.pending
         if kind == "error":
-            self.pictures = ()
-            self.status.setText(s)
-            if not art:
+            stopped = self.cancel.is_set()
+            if not art and self.reply:
+                self.record(
+                    prompt,
+                    "중지한 답변입니다." if stopped else "오류로 중단된 답변입니다.",
+                    keep=editing,
+                )
+            elif not art:
                 self.render_chat()
+            self.pictures = ()
+            self.status.setText(
+                s + " · 모델은 메모리에 유지됩니다." if stopped and self.soft else s
+            )
+            self.logButton.setVisible(
+                bool(not stopped and self.errorLog and self.errorLog.is_file())
+            )
             return
         if kind == "image":
             self.refresh_gallery()
@@ -981,23 +1299,11 @@ class Studio(QMainWindow):
             self.render_chat()
             self.status.setText("빈 응답 · 모델 로그를 확인하세요.")
             return
-        self.history.extend(
-            [
-                dict(role="user", content=self.display_prompt(prompt)),
-                dict(
-                    role="assistant",
-                    content=self.reply,
-                    display=self.model.currentText(),
-                ),
-            ]
-        )
-        self.pictures = ()
-        self.input.clear_images()
-        self.save()
-        self.input.clear()
-        self.render_chat()
+        self.record(prompt, "길이 제한으로 잘린 답변입니다." if self.cut else "")
         self.status.setText(
-            f"완료   ·   {time.monotonic() - self.started:.1f}초   ·   최근 8회 대화 사용"
+            "답변이 길이 제한으로 잘렸습니다. 이어서 작성을 누르세요."
+            if self.cut
+            else f"완료   ·   {time.monotonic() - self.started:.1f}초   ·   최근 8회 대화 사용"
         )
         if editing:
             import re
@@ -1012,6 +1318,26 @@ class Studio(QMainWindow):
                 self.status.setText("변경점 검토 후 적용하세요.")
             else:
                 self.status.setText("완전한 코드 블록을 찾지 못해 적용을 보류했습니다.")
+
+    def record(self, prompt, note="", keep=False):
+        """Save the turn, including a reply that ended early."""
+        answer = dict(
+            role="assistant", content=self.reply, display=self.model.currentText()
+        )
+        if note:
+            answer["note"] = note
+        self.history.extend(
+            [dict(role="user", content=self.display_prompt(prompt)), answer]
+        )
+        self.pictures = ()
+        try:
+            self.save()
+        except OSError as e:
+            QMessageBox.warning(self, "대화 저장 실패", str(e))
+        if not keep and not self.resumed:
+            self.input.clear_images()
+            self.input.clear()
+        self.render_chat()
 
     def closeEvent(self, e):
         if self.busy:
@@ -1033,9 +1359,52 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+
+    channel = "kuma-harness-" + hashlib.sha256(str(APP).encode()).hexdigest()[:16]
     lockfile = QLockFile(str(APP / "kuma.lock"))
+    lockfile.setStaleLockTime(0)
     if not lockfile.tryLock(100):
+        import ctypes
+
+        # Let the running copy take focus, then ask it to show its window.
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+        client = QLocalSocket()
+        client.connectToServer(channel)
+        if client.waitForConnected(2000):
+            client.disconnectFromServer()
+        else:
+            QMessageBox.information(
+                None,
+                "kuma-harness",
+                "kuma-harness가 이미 실행 중이지만 응답하지 않습니다. 잠시 후 다시 시도하세요.",
+            )
         sys.exit(0)
-    win = Studio()
+    try:
+        win = Studio()
+    except Exception as e:
+        (APP / "error.log").write_text(traceback.format_exc(), "utf8")
+        QMessageBox.critical(
+            None,
+            "kuma-harness를 시작하지 못했습니다",
+            f"{e}\n\n자세한 내용: {APP / 'error.log'}",
+        )
+        lockfile.unlock()
+        sys.exit(1)
+
+    def surface():
+        while listener.hasPendingConnections():
+            listener.nextPendingConnection().deleteLater()
+        win.setWindowState(win.windowState() & ~Qt.WindowMinimized)
+        win.show()
+        win.raise_()
+        win.activateWindow()
+
+    listener = QLocalServer()
+    listener.setSocketOptions(QLocalServer.UserAccessOption)
+    listener.newConnection.connect(surface)
+    listener.listen(channel)
     win.show()
-    sys.exit(app.exec())
+    code = app.exec()
+    lockfile.unlock()
+    sys.exit(code)

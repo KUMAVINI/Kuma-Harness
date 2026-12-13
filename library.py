@@ -1,6 +1,6 @@
 """User-selected model paths. Only local data files are accepted."""
 
-import json, re, struct, uuid
+import json, re, struct, time, uuid
 from pathlib import Path
 from compression import zstd
 from PySide6.QtWidgets import *
@@ -153,10 +153,43 @@ class Catalog:
             if (root / "Image" / file).is_file()
         }
         self.items = {}
+        self.problem = ""
         if self.path.exists():
-            for entry in json.loads(self.path.read_text("utf8")):
-                if re.fullmatch("[a-f0-9]{32}", entry["id"]):
+            try:
+                entries = json.loads(self.path.read_text("utf-8-sig"))
+                if not isinstance(entries, list):
+                    raise ValueError
+            except ValueError:
+                entries = []
+                self.set_aside("모델 목록이 손상되어")
+            for entry in entries:
+                if self.usable(entry):
                     self.items[entry["id"]] = entry
+            if len(self.items) < len(entries):
+                self.set_aside("모델 목록 일부를 읽지 못해")
+
+    @staticmethod
+    def usable(e):
+        return (
+            isinstance(e, dict)
+            and all(isinstance(e.get(k), str) for k in ("id", "kind", "path", "name"))
+            and re.fullmatch("[a-f0-9]{32}", e["id"]) is not None
+            and (
+                (e["kind"] == "gguf" and isinstance(e.get("context"), int))
+                or (e["kind"] == "strata" and isinstance(e.get("ple"), str))
+                or (e["kind"] == "image" and isinstance(e.get("turbo"), bool))
+            )
+        )
+
+    def set_aside(self, reason):
+        """Keep a copy of an unreadable list before anything overwrites it."""
+        backup = self.path.with_name(f"models-{time.time_ns()}.bak")
+        try:
+            backup.write_bytes(self.path.read_bytes())
+            self.save()
+            self.problem = f"{reason} {backup.name}으로 보관했습니다. 빠진 모델은 다시 추가하세요."
+        except OSError:
+            self.problem = f"{reason} 일부 모델이 보이지 않을 수 있습니다."
 
     def save(self):
         tmp = self.path.with_suffix(".tmp")

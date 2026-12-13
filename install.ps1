@@ -10,7 +10,14 @@ $marker = Join-Path $dest '.kuma-install'
 if ((Test-Path $dest) -and !(Test-Path $marker) -and (Get-ChildItem -LiteralPath $dest -Force | Select-Object -First 1)) {
     throw 'Please select an empty install directory.'
 }
-if (Test-Path (Join-Path $app 'kuma.lock')) { throw 'Close kuma-harness before updating.' }
+$lock = Join-Path $app 'kuma.lock'
+if (Test-Path -LiteralPath $lock) {
+    # The first line is the owner's process id. A crash can leave the file behind.
+    $owner = (Get-Content -LiteralPath $lock -TotalCount 1) -as [int]
+    $running = if ($owner) { Get-Process -Id $owner -ErrorAction SilentlyContinue }
+    if ($running -and $running.ProcessName -like 'python*') { throw 'Close kuma-harness before updating.' }
+    Remove-Item -LiteralPath $lock -Force
+}
 New-Item -ItemType Directory -Force -Path $app | Out-Null
 Set-Content -LiteralPath $marker -Value 'kuma-harness' -Encoding ascii
 $cache = Join-Path $dest 'cache'
@@ -29,7 +36,7 @@ foreach ($pkg in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'downloads.j
     if ($LASTEXITCODE -ne 0) { throw 'Extraction failed.' }
 }
 @('python314.zip','.','Lib\site-packages','..\Harness','import site') | Set-Content -LiteralPath (Join-Path $dest 'python\python314._pth') -Encoding ascii
-foreach ($name in 'studio.py','interface.py','monitor.py','library.py','vision.py','README.md','kuma.ico') {
+foreach ($name in 'studio.py','interface.py','monitor.py','library.py','vision.py','history_ui.py','README.md','kuma.ico') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $app -Force
 }
 $python = Join-Path $dest 'python\python.exe'

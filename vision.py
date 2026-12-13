@@ -3,7 +3,7 @@
 import base64, json
 from pathlib import Path
 from PySide6.QtCore import QBuffer, QIODevice, Qt
-from PySide6.QtGui import QImageReader, QPixmap, QImage
+from PySide6.QtGui import QImageReader, QPixmap, QImage, QPainter
 from PySide6.QtWidgets import QPlainTextEdit, QFileDialog
 from interface import btn, label, frame
 
@@ -73,6 +73,35 @@ def parts(text, images):
     ] + [{"type": "text", "text": text}]
 
 
+def read_image(source, limit):
+    """Load a file or clipboard image as opaque RGB, no side longer than limit."""
+    if isinstance(source, (QImage, QPixmap)):
+        img = source.toImage() if isinstance(source, QPixmap) else source
+    else:
+        path = Path(source)
+        if (
+            path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+            or not path.is_file()
+        ):
+            raise ValueError("PNG, JPG, BMP, WebP 파일을 선택하세요.")
+        reader = QImageReader(str(path))
+        reader.setAutoTransform(True)
+        dims = reader.size()
+        if not dims.isValid() or dims.width() * dims.height() > 50000000:
+            raise ValueError("이미지 크기나 형식을 확인하세요.")
+        img = reader.read()
+    if img.isNull():
+        raise ValueError("이미지 파일을 열 수 없습니다.")
+    if max(img.width(), img.height()) > limit:
+        img = img.scaled(limit, limit, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    clean = QImage(img.size(), QImage.Format_RGB32)
+    clean.fill(Qt.white)
+    painter = QPainter(clean)
+    painter.drawImage(clean.rect(), img)
+    painter.end()
+    return clean
+
+
 class VisionInput(QPlainTextEdit):
     def __init__(self, window):
         super().__init__()
@@ -117,40 +146,15 @@ class VisionInput(QPlainTextEdit):
         self.setFocus()
 
     def add(self, source):
+        if self.w.pages.currentIndex():
+            self.w.set_base(source)
+            return False  # One source image per edit; ignore the rest of a drop.
         if not self.allowed():
             return False
         try:
             if len(self.images) >= 4:
                 raise ValueError("한 번에 최대 4장까지 첨부할 수 있습니다.")
-            if isinstance(source, (QImage, QPixmap)):
-                img = source.toImage() if isinstance(source, QPixmap) else source
-            else:
-                path = Path(source)
-                if (
-                    path.suffix.lower()
-                    not in {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
-                    or not path.is_file()
-                ):
-                    raise ValueError("PNG, JPG, BMP, WebP 파일을 선택하세요.")
-                reader = QImageReader(str(path))
-                reader.setAutoTransform(True)
-                dims = reader.size()
-                if not dims.isValid() or dims.width() * dims.height() > 50000000:
-                    raise ValueError("이미지 크기나 형식을 확인하세요.")
-                img = reader.read()
-            if img.isNull():
-                raise ValueError("이미지 파일을 열 수 없습니다.")
-            if max(img.width(), img.height()) > 1280:
-                img = img.scaled(
-                    1280, 1280, Qt.KeepAspectRatio, Qt.SmoothTransformation
-                )
-            clean = QImage(img.size(), QImage.Format_RGB32)
-            clean.fill(Qt.white)
-            from PySide6.QtGui import QPainter
-
-            painter = QPainter(clean)
-            painter.drawImage(clean.rect(), img)
-            painter.end()
+            clean = read_image(source, 1280)
             buffer = QBuffer()
             buffer.open(QIODevice.WriteOnly)
             if not clean.save(buffer, "PNG"):

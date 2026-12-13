@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
     urls.setUrls([QUrl.fromLocalFile(str(file))])
     w.input.insertFromMimeData(urls)
     assert len(w.input.images) == 1
-    w.input.remove(0)
+    w.input.remove(w.input.images, 0)
     assert not w.input.images
     app.clipboard().setImage(img)
     w.input.paste()

@@ -1,12 +1,17 @@
-"""Qwen4 visual attachments. Retain encoded images only until the request ends."""
+"""Chat attachments: images for one question, text files until they are removed."""
 
 import base64, json
 from pathlib import Path
 from lang import tr
 from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QImageReader, QPixmap, QImage, QPainter
-from PySide6.QtWidgets import QPlainTextEdit, QFileDialog
+from PySide6.QtWidgets import QFileDialog, QFrame, QPlainTextEdit, QScrollArea
+from file_tools import decode_text
 from interface import btn, label, frame
+
+PICTURES = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+DOCUMENTS = set(".pdf .doc .docx .xls .xlsx .ppt .pptx .hwp .hwpx".split())
+MAX_TEXT = 400_000
 
 
 def visual_profile(cfg, root, app, key):
@@ -82,10 +87,7 @@ def read_image(source, limit):
         img = source.toImage() if isinstance(source, QPixmap) else source
     else:
         path = Path(source)
-        if (
-            path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
-            or not path.is_file()
-        ):
+        if path.suffix.lower() not in PICTURES or not path.is_file():
             raise ValueError(tr("PNG, JPG, BMP, WebP 파일을 선택하세요."))
         reader = QImageReader(str(path))
         reader.setAutoTransform(True)
@@ -110,10 +112,24 @@ class VisionInput(QPlainTextEdit):
         super().__init__()
         self.w = window
         self.images = []
-        self.tray, self.row = frame("", 0, 6, True)
+        self.docs = []  # (path, text) of files outside the project list
+        self.tray, column = frame("", 0, 4)
+        strip, self.row = frame("", 0, 6, True)
+        self.strip = QScrollArea()
+        self.strip.setWidgetResizable(True)
+        self.strip.setFrameShape(QFrame.NoFrame)
+        self.strip.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.strip.setFixedHeight(56)
+        self.strip.setWidget(strip)
+        column.addWidget(self.strip)
+        self.notice = label("", "notice")
+        self.notice.setWordWrap(True)
+        column.addWidget(self.notice)
         self.tray.hide()
-        self.attach = btn(tr(" 이미지"), self.choose, "image", "soft")
-        self.attach.setToolTip(tr("이미지 첨부 · Ctrl+V 또는 파일을 입력창에 놓으세요"))
+        self.attach = btn(tr(" 첨부"), self.choose, "plus", "soft")
+        self.attach.setToolTip(
+            tr("이미지나 텍스트 파일 첨부 · 창에 끌어 놓거나 Ctrl+V로도 됩니다")
+        )
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
 
@@ -128,28 +144,88 @@ class VisionInput(QPlainTextEdit):
         )
 
     def allowed(self):
-        if self.w.busy or self.w.pages.currentIndex():
+        """Whether images can be sent now; says why not."""
+        if self.w.pages.currentIndex():
+            return False
+        if self.w.busy:
+            self.refresh(tr("작업이 끝난 뒤 첨부하세요."))
             return False
         if not self.supported():
-            self.w.status.setText(
+            self.refresh(
                 tr("이미지 입력은 Vision이 설치된 Qwen4 Strata 모델을 선택하세요.")
             )
             return False
         return True
 
     def choose(self):
-        if not self.allowed():
+        if self.w.pages.currentIndex():
+            self.w.choose_base()
             return
         paths, _ = QFileDialog.getOpenFileNames(
             self.w,
-            tr("이미지 첨부"),
+            tr("파일 첨부"),
             "",
-            tr("이미지 (*.png *.jpg *.jpeg *.webp *.bmp)"),
+            tr("모든 파일 (*)") + ";;" + tr("이미지 (*.png *.jpg *.jpeg *.webp *.bmp)"),
         )
-        for p in paths:
-            if not self.add(p):
-                break
+        self.add_paths(paths)
         self.setFocus()
+
+    def add_paths(self, paths):
+        """Attach each file it can, and say what was left out."""
+        paths = [Path(p) for p in paths]
+        if not paths:
+            return
+        if self.w.busy:
+            self.refresh(tr("작업이 끝난 뒤 첨부하세요."))
+            return
+        if self.w.pages.currentIndex():
+            picture = next((p for p in paths if p.suffix.lower() in PICTURES), None)
+            if picture:
+                self.refresh()
+                self.w.set_base(picture)  # One source image per edit.
+            else:
+                self.refresh(
+                    tr(
+                        "이미지 스튜디오에는 PNG, JPG, BMP, WebP 이미지만 놓을 수 있습니다."
+                    )
+                )
+            return
+        problems = []
+        for p in paths:
+            if p.is_dir():
+                if len(paths) == 1:
+                    self.w.open_project(p)
+                    return
+                problems.append(tr("{0} · 폴더는 하나만 따로 놓으세요.", p.name))
+            elif p.suffix.lower() in PICTURES:
+                if not self.add(p):
+                    problems.append(p.name + " · " + self.notice.text())
+            else:
+                try:
+                    self.add_file(p)
+                except (ValueError, OSError) as e:
+                    problems.append(f"{p.name} · {e}")
+        self.refresh("\n".join(dict.fromkeys(problems)))
+
+    def add_file(self, path):
+        """Select a project file in the list; keep any other file as a reference."""
+        path = path.resolve(strict=True)
+        if self.w.select_file(path):
+            return
+        if path.suffix.lower() in DOCUMENTS:
+            raise ValueError(
+                tr(
+                    "PDF와 오피스 문서는 읽을 수 없습니다. 텍스트 파일로 저장하거나 화면을 캡처해 첨부하세요."
+                )
+            )
+        others = [d for d in self.docs if d[0] != path]
+        if path.stat().st_size + sum(len(x.encode()) for _, x in others) > MAX_TEXT:
+            raise ValueError(tr("첨부 파일은 합계 400KB까지입니다."))
+        text = decode_text(path.read_bytes())[0].replace("\r\n", "\n")
+        self.docs = others + [(path, text)]
+        self.w.status.setText(
+            tr("파일 첨부됨 · ×를 누를 때까지 질문마다 함께 보냅니다.")
+        )
 
     def add(self, source):
         if self.w.pages.currentIndex():
@@ -172,23 +248,34 @@ class VisionInput(QPlainTextEdit):
             )
             return True
         except (ValueError, OSError) as ex:
-            self.w.status.setText(str(ex))
+            self.refresh(str(ex))
             return False
 
-    def remove(self, index):
-        self.images.pop(index)
+    def remove(self, items, index):
+        items.pop(index)
         self.refresh()
-        self.w.status.setText(
-            tr("이미지 {0}장 첨부", len(self.images))
-            if self.images
-            else tr("이미지 첨부 해제")
-        )
+        self.w.status.setText(tr("첨부를 해제했습니다."))
 
     def clear_images(self):
         self.images.clear()
         self.refresh()
 
-    def refresh(self):
+    def detach_all(self):
+        self.docs.clear()
+        self.clear_images()
+
+    def chip(self, shown, items, index, *buttons):
+        card, r = frame("chip", 5, 3, True)
+        r.addWidget(shown)
+        for button in buttons:
+            r.addWidget(button)
+        x = btn("×", lambda: self.remove(items, index), kind="tiny")
+        x.setToolTip(tr("첨부 해제"))
+        x.setAccessibleName(tr("첨부 해제"))
+        r.addWidget(x)
+        self.row.addWidget(card)
+
+    def refresh(self, problem=""):
         while self.row.count():
             item = self.row.takeAt(0)
             if item.widget():
@@ -199,37 +286,56 @@ class VisionInput(QPlainTextEdit):
             img.loadFromData(raw)
             thumbnail = label("")
             thumbnail.setPixmap(
-                img.scaled(66, 50, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                img.scaled(62, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             )
             thumbnail.setToolTip(f"{img.width()} × {img.height()}")
-            self.row.addWidget(thumbnail)
-            x = btn("×", lambda i=i: self.remove(i), kind="tiny")
-            x.setToolTip(tr("첨부 해제"))
-            self.row.addWidget(x)
+            self.chip(thumbnail, self.images, i)
+        for i, (path, _) in enumerate(self.docs):
+            name = path.name
+            shown = label(name if len(name) < 25 else name[:13] + "…" + name[-9:])
+            shown.setToolTip(str(path))
+            edit = btn(
+                tr("수정"), lambda path=path: self.w.edit_attached(path), kind="tiny"
+            )
+            edit.setToolTip(tr("이 파일의 폴더를 프로젝트로 열어 수정안 만들기"))
+            self.chip(shown, self.docs, i, edit)
         self.row.addStretch()
-        self.tray.setVisible(bool(self.images) and self.w.pages.currentIndex() == 0)
+        filled = bool(self.images or self.docs) and not self.w.pages.currentIndex()
+        self.strip.setVisible(filled)
+        self.notice.setText(problem)
+        self.notice.setVisible(bool(problem))
+        self.tray.setVisible(filled or bool(problem))
+
+    @staticmethod
+    def droppable(data):
+        return data.hasImage() or any(u.isLocalFile() for u in data.urls())
 
     def canInsertFromMimeData(self, data):
         return data.hasImage() or data.hasUrls() or super().canInsertFromMimeData(data)
 
     def insertFromMimeData(self, data):
-        if data.hasUrls() and any(u.isLocalFile() for u in data.urls()):
-            for u in data.urls():
-                if u.isLocalFile() and not self.add(u.toLocalFile()):
-                    break
+        paths = [u.toLocalFile() for u in data.urls() if u.isLocalFile()]
+        if paths:
+            self.add_paths(paths)
         elif data.hasImage():
             self.add(data.imageData())
         else:
             super().insertFromMimeData(data)
 
     def dragEnterEvent(self, event):
-        if event.mimeData().hasImage() or event.mimeData().hasUrls():
+        if self.droppable(event.mimeData()):
             event.acceptProposedAction()
+            self.w.mark_drop(True)
         else:
             super().dragEnterEvent(event)
 
+    def dragLeaveEvent(self, event):
+        self.w.mark_drop(False)
+        super().dragLeaveEvent(event)
+
     def dropEvent(self, event):
-        if event.mimeData().hasImage() or event.mimeData().hasUrls():
+        self.w.mark_drop(False)
+        if self.droppable(event.mimeData()):
             self.insertFromMimeData(event.mimeData())
             event.setDropAction(Qt.CopyAction)
             event.accept()

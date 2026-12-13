@@ -5,7 +5,17 @@ from pathlib import Path
 import re
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QTextCharFormat, QTextDocument, QImageReader
-from PySide6.QtCore import QFile, QSize, Qt, QTimer, Signal, QObject, QUrl, QLockFile
+from PySide6.QtCore import (
+    QFile,
+    QItemSelectionModel,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+    QObject,
+    QUrl,
+    QLockFile,
+)
 from PySide6.QtGui import (
     QFont,
     QPixmap,
@@ -19,7 +29,7 @@ from PySide6.QtWidgets import *
 
 from lang import tr, translate_dialogs
 
-APP = Path(__file__).resolve().parent
+HERE = APP = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("KUMA_STRATA_ROOT", APP.parent)).resolve()
 OUT = ROOT / "Outputs"
 OUT.mkdir(exist_ok=True)
@@ -96,6 +106,24 @@ def image_args(prompt, size, seed, file, anime=False, negative=""):
     ]
 
 
+def krea_args(prompt, seed, reference, file):
+    """Edit an image by instruction. The output takes the reference's size."""
+    values = {k: ROOT / "Image/krea2" / f for k, f in KREA_FILES.items()}
+    values.update(reference_path=reference, output_path=file, seed=seed)
+    args = [
+        str(ROOT / "Image/sd-cli.exe"),
+        "-M",
+        "dgl",
+        "--script",
+        str(HERE / "krea_edit.dgl"),
+        "--dgl-input",
+        "prompt=" + prompt,
+    ]
+    for name, value in values.items():
+        args += ["--dgl-arg", f"{name}={value}".replace("\\", "/")]
+    return args
+
+
 def refusal(status, body):
     """Turn an error from the local server into something actionable."""
     text = body.decode("utf8", "replace").strip()
@@ -136,6 +164,13 @@ BLENDER_SYSTEM = (
 )
 
 
+# Krea 2 misreads some Korean words, so its instructions are translated as sentences.
+KREA_TRANSLATE = (
+    "Translate this image editing instruction into clear, natural English. "
+    "Keep it an instruction, and keep every detail, including what must stay unchanged. "
+    "Copy text inside quotation marks exactly, without translating it. "
+    "Do not carry out or answer the instruction. Only output the translation."
+)
 CONTINUE = tr("끊긴 부분부터 이어서 작성해 줘. 앞 내용은 반복하지 마.")
 
 
@@ -145,7 +180,7 @@ class Bus(QObject):
 
 from history_ui import Chats, HistoryDialog, read_json, rename_chat, write_json
 from vision import parts, visual_profile, read_image
-from library import Catalog, manage
+from library import KREA_FILES, Catalog, manage
 from file_tools import FileServer, decode_text, source_files
 from mcp_tools import Calls, Hub, ToolError, blender_listening
 from mcp_ui import BLENDER_READS, McpDialog, describe, needs_permission
@@ -163,7 +198,8 @@ class Studio(QMainWindow):
         self.active = ""
         self.has_vision = False
         self.restart = False
-        self.pictures = ()
+        self.pictures = self.docs = ()
+        self.setAcceptDrops(True)
         self.bus = Bus()
         self.bus.event.connect(self.receive)
         self.cancel = threading.Event()
@@ -272,19 +308,13 @@ class Studio(QMainWindow):
         self.refresh_go()
         for widget in self.chatTools + [self.model, self.badge, self.undoButton]:
             widget.setVisible(not i)
+        self.attachment.setVisible(bool(self.file) and not i)
         self.openImage.setVisible(bool(i))
         self.randomSeed.setVisible(bool(i))
         if i and not self.lastimg and self.gallery.count():
             self.preview = Path(self.gallery.item(0).data(Qt.UserRole))
 
-        self.input.setPlaceholderText(
-            [
-                tr("메시지 입력 · 이미지는 Ctrl + V 또는 여기에 놓기"),
-                tr(
-                    "예: A small ceramic fox in a moonlit forest, soft light\n수정할 이미지는 Ctrl + V 또는 여기에 놓기"
-                ),
-            ][i]
-        )
+        self.suggest_text()
         self.copy.setVisible(not i)
         self.new.setVisible(not i)
         self.model.setEnabled(not i)
@@ -354,7 +384,7 @@ class Studio(QMainWindow):
         self.render_chat()
         self.detach()
         self.input.setPlainText(self.book.drafts.get(key, ""))
-        self.input.clear_images()
+        self.input.detach_all()
         self.refresh_recent()
         self.status.setText(
             tr("기록을 열었습니다. 필요한 파일은 다시 선택하세요.")
@@ -371,14 +401,16 @@ class Studio(QMainWindow):
         self.files.clearSelection()
         self.file = None
         self.edit.setChecked(False)
-        self.attachment.setText(tr("첨부 없음"))
+        self.attachment.hide()
         self.patch = None
         self.review.setEnabled(False)
 
     def choose(self):
         d = QFileDialog.getExistingDirectory(self, tr("프로젝트 선택"))
-        if not d:
-            return
+        if d:
+            self.open_project(d)
+
+    def open_project(self, d):
         if (
             self.patch
             and QMessageBox.question(
@@ -388,7 +420,7 @@ class Studio(QMainWindow):
             )
             != QMessageBox.Yes
         ):
-            return
+            return False
         self.detach()
         self.undo_entry = None
         self.undoButton.setEnabled(False)
@@ -419,6 +451,67 @@ class Studio(QMainWindow):
             if self.history
             else tr("프로젝트를 열었습니다 · 파일 {0:,}개", len(found))
         )
+        return True
+
+    def select_file(self, path):
+        """Select a file in the project list, next to those already selected."""
+        if not self.folder or not path.is_relative_to(self.folder):
+            return False
+        name = str(path.relative_to(self.folder))
+        for i in range(self.files.topLevelItemCount()):
+            item = self.files.topLevelItem(i)
+            if item.text(0) == name:
+                item.setHidden(False)
+                self.files.setCurrentItem(item, 0, QItemSelectionModel.Select)
+                self.pick()
+                self.status.setText(tr("프로젝트 파일을 선택했습니다 · {0}", name))
+                return True
+        return False
+
+    def edit_attached(self, path):
+        """Open an attached file's folder so a change to it can be proposed."""
+        if self.busy or (
+            QMessageBox.question(
+                self,
+                tr("첨부 파일 수정"),
+                tr(
+                    "{0}\n\n이 폴더를 프로젝트로 열고 {1}의 수정안을 만들까요? 원본은 검토 후 적용할 때만 바뀝니다.",
+                    path.parent,
+                    path.name,
+                ),
+            )
+            != QMessageBox.Yes
+        ):
+            return
+        if not self.open_project(path.parent):
+            return
+        if not self.select_file(path):
+            self.status.setText(tr("이 파일 형식은 수정안을 만들 수 없습니다."))
+            return
+        self.input.docs = [d for d in self.input.docs if d[0] != path]
+        self.input.refresh()
+        self.edit.setChecked(True)
+        self.status.setText(tr("바꿀 내용을 적어 보내면 수정안을 만듭니다."))
+        self.input.setFocus()
+
+    def mark_drop(self, on):
+        self.composer.setProperty("drop", "true" if on else "false")
+        self.composer.style().polish(self.composer)
+
+    def dragEnterEvent(self, event):
+        if self.input.droppable(event.mimeData()):
+            event.acceptProposedAction()
+            self.mark_drop(True)
+
+    def dragLeaveEvent(self, event):
+        self.mark_drop(False)
+
+    def dropEvent(self, event):
+        self.mark_drop(False)
+        if self.input.droppable(event.mimeData()):
+            event.setDropAction(Qt.CopyAction)
+            event.accept()
+            self.input.insertFromMimeData(event.mimeData())
 
     def prefill(self, prompt):
         self.input.setPlainText(prompt)
@@ -429,10 +522,11 @@ class Studio(QMainWindow):
         typed = self.input.toPlainText().strip()
         for known in self.starters:
             typed = typed.removeprefix(known).strip()
-        if not self.folder and not self.input.images:
+        attached = self.input.images or self.input.docs
+        if not self.folder and not attached:
             self.choose()
         self.prefill(prompt + ("\n\n" + typed if typed else ""))
-        if not self.file and not self.input.images:
+        if not self.file and not attached:
             self.ask_file()
 
     def ask_file(self):
@@ -476,10 +570,9 @@ class Studio(QMainWindow):
             self.patch = None
             self.review.setEnabled(False)
         self.attachment.setText(
-            tr("{0}개 · {1}  ×", len(paths), self.file.name[:15])
-            if paths
-            else tr("첨부 없음")
+            tr("{0}개 · {1}  ×", len(paths), self.file.name[:15]) if paths else ""
         )
+        self.attachment.setVisible(bool(paths) and not self.pages.currentIndex())
         self.attachment.setToolTip("\n".join(map(str, paths)))
         self.hint.setText(
             tr("수정 대상 · ") + self.file.name[:18]
@@ -966,6 +1059,7 @@ class Studio(QMainWindow):
 
     def artOptions(self, i):
         turbo = bool((self.artModel.currentData() or {}).get("turbo"))
+        krea = self.krea()
         sizes = (
             [
                 (512, 512),
@@ -1002,15 +1096,53 @@ class Studio(QMainWindow):
                 (1920, 1080),
             ]
         )
+        if krea:
+            sizes = [(a, b) for a, b in sizes if not (a % 16 or b % 16)]
         self.sizebox.clear()
         self.sizebox.addItems([f"{a} × {b}" for a, b in sizes])
         self.sizebox.setCurrentIndex(0)
-        self.negLabel.setVisible(not turbo)
-        self.negative.setVisible(not turbo)
-        self.editBox.setVisible(not turbo)
+        self.negLabel.setVisible(not turbo and not krea)
+        self.negative.setVisible(not turbo and not krea)
+        self.editBox.setVisible(self.editor() >= 0)
+        self.baseDetail.setVisible(self.editing_image())
+        self.editLabel.setText(
+            tr("수정할 이미지 · 필수") if krea else tr("이미지 기반 수정 · 선택 사항")
+        )
+        for widget in (self.strength, self.strengthInfo):
+            widget.setVisible(not krea)
+        self.suggest_text()
         if self.editing_image():
             self.fit_size()
         self.refresh_go()
+
+    def krea(self):
+        return bool((self.artModel.currentData() or {}).get("krea"))
+
+    def suggest_text(self):
+        """Say what to type for the current page and image model."""
+        if not self.pages.currentIndex():
+            text = tr("메시지 입력 · 파일과 이미지는 Ctrl + V 또는 창에 끌어 놓기")
+        elif self.krea():
+            text = tr(
+                "예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.\n수정할 이미지는 Ctrl + V 또는 여기에 놓기"
+            )
+        else:
+            text = tr(
+                "예: A small ceramic fox in a moonlit forest, soft light\n수정할 이미지는 Ctrl + V 또는 여기에 놓기"
+            )
+        self.input.setPlaceholderText(text)
+
+    def editor(self):
+        """Index of a model that can edit images: the current one, Krea 2, or SDXL."""
+        entries = [
+            self.artModel.itemData(i) or {} for i in range(self.artModel.count())
+        ]
+        able = [i for i, e in enumerate(entries) if e and not e.get("turbo")]
+        if self.artModel.currentIndex() in able:
+            return self.artModel.currentIndex()
+        return next(
+            (i for i in able if entries[i].get("krea")), able[0] if able else -1
+        )
 
     def editing_image(self):
         entry = self.artModel.currentData()
@@ -1019,7 +1151,11 @@ class Studio(QMainWindow):
     def refresh_go(self):
         art = self.pages.currentIndex()
         self.go.setText(
-            (tr("  수정하기") if self.editing_image() else tr("  생성하기"))
+            (
+                tr("  수정하기")
+                if self.editing_image() or self.krea()
+                else tr("  생성하기")
+            )
             if art
             else tr("  보내기")
         )
@@ -1045,21 +1181,24 @@ class Studio(QMainWindow):
 
     def set_base(self, source):
         """Use a file or clipboard image as the starting point for an edit."""
-        entry = self.artModel.currentData()
         if self.busy:
             return False
-        if not entry or entry.get("turbo"):
+        if self.editor() < 0:
             self.status.setText(
                 tr(
-                    "이미지 기반 수정은 WAI 같은 일반 SDXL 모델을 선택해야 쓸 수 있습니다."
+                    "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2 Edit에서 쓸 수 있습니다."
                 )
             )
             return False
         try:
-            self.base = read_image(source, 2048)
+            image = read_image(source, 2048)
         except (ValueError, OSError) as e:
             self.status.setText(str(e))
             return False
+        switched = self.editor() != self.artModel.currentIndex()
+        if switched:
+            self.artModel.setCurrentIndex(self.editor())
+        self.base = image
         is_file = isinstance(source, (str, Path))
         self.baseSource = str(Path(source).resolve()) if is_file else ""
         self.baseThumb.setPixmap(
@@ -1072,7 +1211,16 @@ class Studio(QMainWindow):
         self.fit_size()
         self.refresh_go()
         self.status.setText(
-            tr("기준 이미지 준비됨 · 완성된 모습 전체를 설명해 주세요.")
+            (
+                tr("{0} 모델로 바꿨습니다. ", self.artModel.currentText())
+                if switched
+                else ""
+            )
+            + (
+                tr("이미지 준비됨 · 바꿀 부분과 그대로 둘 부분을 말해 주세요.")
+                if self.krea()
+                else tr("기준 이미지 준비됨 · 완성된 모습 전체를 설명해 주세요.")
+            )
         )
         return True
 
@@ -1086,7 +1234,8 @@ class Studio(QMainWindow):
     def fit_size(self):
         """Match the output to the source ratio, near SDXL's one megapixel."""
         a, b = self.base.width(), self.base.height()
-        if a % 8 or b % 8 or not 400000 <= a * b <= 1600000:
+        step = 16 if self.krea() else 8
+        if a % step or b % step or not 400000 <= a * b <= 1600000:
             scale = (1024 * 1024 / (a * b)) ** 0.5
             a, b = [min(2048, max(512, round(x * scale / 64) * 64)) for x in (a, b)]
         self.sizebox.setCurrentText(f"{a} × {b}")
@@ -1108,8 +1257,9 @@ class Studio(QMainWindow):
         if not match:
             raise ValueError(tr("예시  1024 x 1536"))
         width, height = map(int, match.groups())
-        if min(width, height) < 64 or width % 8 or height % 8:
-            raise ValueError(tr("64 이상, 8의 배수로 입력"))
+        step = 16 if self.krea() else 8
+        if min(width, height) < 64 or width % step or height % step:
+            raise ValueError(tr("64 이상, {0}의 배수로 입력", step))
         return width, height
 
     def describe_size(self):
@@ -1320,6 +1470,7 @@ class Studio(QMainWindow):
             and prompt in self.starters
             and not self.file
             and not self.input.images
+            and not self.input.docs
         ):
             self.ask_file()
             return
@@ -1328,13 +1479,19 @@ class Studio(QMainWindow):
                 return
             if not prompt:
                 prompt = tr("첨부한 이미지를 한국어로 설명해 주세요.")
+        if not art and not resume and not prompt and self.input.docs:
+            prompt = tr("첨부한 파일을 한국어로 설명해 주세요.")
         if not prompt:
             return
         editing = self.edit.isChecked() and not art and not resume
         data = None
         try:
             if editing and not self.file:
-                raise ValueError(tr("수정할 파일을 선택하세요."))
+                raise ValueError(
+                    tr("첨부한 파일을 고치려면 파일 이름 옆의 수정을 누르세요.")
+                    if self.input.docs
+                    else tr("수정할 파일을 선택하세요.")
+                )
             if self.file and not art:
                 if (
                     not self.file.resolve().is_relative_to(self.folder)
@@ -1376,6 +1533,11 @@ class Studio(QMainWindow):
             manage(self)
             return
         size = []
+        if art and self.krea() and self.base is None:
+            self.status.setText(
+                tr("수정할 이미지를 먼저 선택하거나 입력창에 붙여 넣으세요.")
+            )
+            return
         if art:
             try:
                 width, height = self.dimensions()
@@ -1399,7 +1561,9 @@ class Studio(QMainWindow):
                     return
             size = [str(width), str(height)]
             self.sizebox.setCurrentText(f"{width} × {height}")
-        self.anime = bool(self.imageEntry and not self.imageEntry["turbo"])
+        self.anime = bool(
+            self.imageEntry and not self.imageEntry["turbo"] and not self.krea()
+        )
         self.translateKey = (
             "compact"
             if "compact" in self.catalog.base.values()
@@ -1407,6 +1571,7 @@ class Studio(QMainWindow):
         )
         self.neg = self.negative.toPlainText()
         self.autoTranslate = self.translate.isChecked()
+        self.docs = () if art else tuple(self.input.docs)
         self.pictures = tuple(self.input.images) if not art and not resume else ()
         self.source = None
         if art and self.editing_image():
@@ -1443,8 +1608,14 @@ class Studio(QMainWindow):
 
     def display_prompt(self, prompt):
         return (
-            tr("[이미지 {0}장]  ", len(self.pictures)) if self.pictures else ""
-        ) + prompt
+            (tr("[이미지 {0}장]  ", len(self.pictures)) if self.pictures else "")
+            + (
+                f"[{', '.join(p.name for p, _ in self.docs)}]  "
+                if self.docs and not self.resumed
+                else ""
+            )
+            + prompt
+        )
 
     def boot(self, key, vision=False):
         if self.active != key or (vision and not self.has_vision):
@@ -1504,7 +1675,9 @@ class Studio(QMainWindow):
                         messages=[
                             {
                                 "role": "system",
-                                "content": "Translate the visual prompt into concise comma-separated English visual tags for SDXL. Only output the translated prompt. Preserve details."
+                                "content": KREA_TRANSLATE
+                                if self.imageEntry.get("krea")
+                                else "Translate the visual prompt into concise comma-separated English visual tags for SDXL. Only output the translated prompt. Preserve details."
                                 + (
                                     " If it is phrased as an edit request, output tags describing the finished image, not commands."
                                     if self.source
@@ -1561,12 +1734,15 @@ class Studio(QMainWindow):
                             )
                             if not img.save(str(init), "PNG"):
                                 raise OSError(tr("기준 이미지를 준비하지 못했습니다."))
-                            params += [
-                                "-i",
-                                str(init),
-                                "--strength",
-                                str(self.source[2]),
-                            ]
+                            if self.imageEntry.get("krea"):
+                                params = krea_args(prompt, seed, init, out)
+                            else:
+                                params += [
+                                    "-i",
+                                    str(init),
+                                    "--strength",
+                                    str(self.source[2]),
+                                ]
                         self.task = sp.Popen(
                             params,
                             cwd=ROOT / "Image",
@@ -1659,6 +1835,8 @@ class Studio(QMainWindow):
                     system += (
                         " Modify only the primary file; reference files are read-only."
                     )
+            for path, source in self.docs:
+                msg += "\n\nAttached file: " + path.name + "\n" + source
             messages = (
                 [dict(role="system", content=system)]
                 + [

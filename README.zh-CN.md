@@ -38,6 +38,7 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 |---|---|---|
 | 对话和编程 | GGUF 格式的语言模型 | 建议先使用 8,192 个 token。 |
 | 插画 | .safetensors 格式的完整 SDXL 检查点 | 普通 SDXL 用 24 步，Turbo 用 4 步。 |
+| 图像修改 | Krea 2 Turbo 和编辑 LoRA | [需另外放入五个文件](#用文字指令修改图像krea-2)。仅限非商业用途。 |
 | 已有的 Strata 环境 | Qwen4-35B-A3B .strata 包、PLE Q4 和基准配置 | 请先阅读下文的 Strata 可选设置。 |
 
 ### 第一次对话
@@ -48,12 +49,19 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 
 分卷 GGUF 的所有文件须放在同一文件夹。即使通过格式检查，如果引擎不支持该架构或量化方式，模型仍可能无法运行。请根据模型上限和实际内存选择上下文大小。
 
-### 附加截图和照片
+### 附加文件和图像
 
-图像理解需要下文的 **Strata Qwen4 Vision** 配置。在基本安装中添加的普通 GGUF 模型只支持文本。
+点击输入框下方的**附件**，把文件拖到窗口任意位置，或用 Ctrl + V 粘贴。
+
+- **文本文件**（代码、CSV、日志、Markdown 等）可用于所有对话模型。在点击 × 之前，它们会一直保留并随每次提问发送。点击文件名旁的**修改**，可将其所在文件夹作为项目打开并生成修改方案。
+- 拖入**文件夹**会将其作为项目打开。
+- 无法读取 **PDF 和 Office 文档**。请另存为文本，或附加截图。
+- 无法附加的文件会在输入框上方显示原因。
+
+图像的要求不同。理解图像需要下文的 **Strata Qwen4 Vision** 配置。在基本安装中添加的普通 GGUF 模型只支持文本。
 
 1. 在**代码 · 对话**中选择已配置 Vision 的 Compact、Balanced 或 Heretic v3。
-2. 点击输入框下方的**图像**，把文件拖到输入框，或用 Ctrl + V 粘贴截图。
+2. 用上述方式附加图像，或用 Ctrl + V 粘贴截图。
 3. 点击缩略图上的 × 可移除图像。输入问题后按 Ctrl + Enter 发送。不输入问题时，应用会请求描述图像。
 
 一次最多可附加四张 PNG、JPG、BMP 或 WebP 图像。长边会缩小到最多 1280 像素，因此文字较小时请只截取需要的部分。首次图像请求可能会重新加载引擎。图像本身不会保存到对话记录，后续问题需要时请重新附加。问题和回答会保存。
@@ -71,14 +79,36 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 
 ### 修改已有图像
 
-此功能适用于 WAI Illustrious 等**普通 SDXL** 模型。使用 Turbo 时不显示。
+此功能适用于 WAI Illustrious 等**普通 SDXL** 模型。如果当前选择的是 Turbo，选择图像后应用会自动切换到可修改图像的模型。
 
-1. 点击**修改当前图像**或**选择文件**。也可以把图像粘贴或拖到输入框。
+1. 点击**修改当前图像**或**选择文件**。也可以粘贴图像或将其拖到窗口中。
 2. 请描述**完成后的整个画面**，而不只是要修改的部分。例如：`1girl, blue hair, school uniform, night city`
 3. 调整**修改强度**。数值越低越接近原图，默认值为 55%。
 4. 点击**修改**。结果保存为新文件，不会改动原图。
 
 应用会按原图比例自动选择分辨率。若改用其他比例，图像会以中心为准裁剪。此功能会重绘整张图，不能只修改指定区域。
+
+### 用文字指令修改图像（Krea 2）
+
+**Krea 2 Edit** 只修改您要求的部分，其余保持不变。它由 Krea 2 Turbo 和社区制作的编辑 LoRA 组合而成，属于非官方方式，效果可能不如专门的编辑模型稳定。
+
+> **仅限非商业用途：** 编辑 LoRA 仅对个人和非商业用途免费，商业使用需要获得作者许可。请查看 [LoRA 许可证](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md)和 [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf)。请勿用它制作真实人物的色情或欺骗性图像。
+
+1. 在安装目录的 **Image** 文件夹中新建 **krea2** 文件夹（默认位置为 `%LOCALAPPDATA%\kuma-harness\Image\krea2`），放入以下五个文件，共约 11 GB。请勿更改文件名。
+
+| 文件 | 大小 | 下载位置 |
+|---|---|---|
+| krea2_turbo-Q4_K_M.gguf | 7.0 GB | [vantagewithai/Krea-2-Turbo-GGUF](https://huggingface.co/vantagewithai/Krea-2-Turbo-GGUF/tree/main) |
+| krea2_general_edit_v2_r64.safetensors | 0.4 GB | [conradlocke/krea2-identity-edit](https://huggingface.co/conradlocke/krea2-identity-edit/tree/main) |
+| Qwen3VL-4B-Instruct-Q4_K_M.gguf | 2.3 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
+| mmproj-Qwen3VL-4B-Instruct-F16.gguf | 0.8 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
+| wan_2.1_vae.safetensors | 0.2 GB | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/main/split_files/vae) |
+
+2. 重新启动应用后，图像工作室的模型列表中会出现 **Krea 2 Edit**。如果缺少文件，**添加模型**窗口会显示文件名。
+3. 选择图像，然后说明要修改和保留的部分。例如：`给狐狸围上红色围巾，其余保持不变。`
+4. 点击**修改**。结果保存为新文件。
+
+使用中文或韩语时，请保持**提示词自动译成英文**开启。不翻译时，简单的韩语要求可以理解，但有些词会被误解。在测试中，更换背景和颜色、添加和移除物体、在牌子上添加英文文字均能正常完成。在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，修改一张 1024 × 1024 的图像需要 54 到 72 秒，包含翻译时为 98 秒，并会占用几乎全部显存。请先关闭游戏等使用 GPU 的程序。宽和高都必须是 16 的倍数。
 
 ## 3. 文件权限与程序连接
 
@@ -122,7 +152,7 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 - 打开**修改建议**可请求修改一个主文件，其他文件仅供参考。在**审查改动**中检查删除和新增的行。由于会替换整个文件，请确认长文件没有遗漏内容。
 - 批准修改后，原文件会备份到 Outputs。如果仍在同一项目中且文件此后没有变化，可用**撤销**恢复。终端命令由您自行运行。
 - 点击**停止**会保留已生成的内容，模型也会留在内存中。如果没有停止，再点击一次可关闭模型。停止或被截断的回答可用**继续**接着生成。
-- 关闭应用时会保存未发送的文字，下次启动时恢复。附加的图像和未应用的修改不会保存。
+- 关闭应用时会保存未发送的文字，下次启动时恢复。附加的文件、图像和未应用的修改不会保存。
 - 按 **Ctrl + N** 开始新对话。在**对话记录**中可打开、删除、恢复或永久删除以前的对话。侧边栏中的最近对话可用垃圾桶按钮直接删除，右键点击可置顶或重命名。重新打开对话后请再次选择附件。
 
 ## 5. 设置与性能分析

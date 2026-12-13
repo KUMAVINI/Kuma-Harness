@@ -38,6 +38,7 @@ Download models from publishers you trust, check their license and terms, and ke
 |---|---|---|
 | Chat and coding | Language model in GGUF format | Start with 8,192 tokens. |
 | Illustration | Full SDXL checkpoint in .safetensors format | Use 24 steps for regular SDXL or 4 for Turbo. |
+| Image editing | Krea 2 Turbo with an editing LoRA | [Five files, set up separately](#edit-an-image-by-instruction-krea-2). Non-commercial use only. |
 | Existing Strata setup | Qwen4-35B-A3B .strata pack, PLE Q4 and a base profile | Read the optional Strata section first. |
 
 ### First chat
@@ -48,12 +49,19 @@ Download models from publishers you trust, check their license and terms, and ke
 
 Keep all parts of a split GGUF in the same folder. A file can pass the format check and still fail if the engine doesn't support its architecture or quantization. Choose a context size that fits both the model's limit and your memory.
 
-### Attach screenshots and photos
+### Attach files and images
 
-Image understanding needs the **Strata Qwen4 Vision** setup described below. Regular GGUF models added to a basic installation are text only.
+Click **Attach** below the input box, drop files anywhere on the window, or paste them with Ctrl + V.
+
+- **Text files** such as code, CSV, logs and Markdown work with every chat model. They stay attached and are sent with each question until you press ×. Press **Edit** next to a file name to open its folder as a project and propose changes to it.
+- **Folders** open as a project when you drop them.
+- **PDF and Office documents** can't be read. Save them as text or attach a screenshot.
+- If something can't be attached, the reason appears above the input box.
+
+Images work differently. Understanding them needs the **Strata Qwen4 Vision** setup described below. Regular GGUF models added to a basic installation are text only.
 
 1. In **Code · Chat**, select Compact, Balanced or Heretic v3 with Vision set up.
-2. Click **Image** below the input box, drop a file on the input box, or paste a screenshot with Ctrl + V.
+2. Attach an image as described above, or paste a screenshot with Ctrl + V.
 3. Remove an image with the × on its thumbnail. Type a question and press Ctrl + Enter. If you leave the question empty, the app asks for a description.
 
 You can attach up to four PNG, JPG, BMP or WebP images at once. The longest side is reduced to 1280 pixels, so crop screenshots with small text. The first image request may reload the engine. Images are not saved in the chat history, so attach them again if a later question needs them. Your questions and the answers are saved.
@@ -71,14 +79,36 @@ A chat message never starts image generation by itself. **Translate prompt to En
 
 ### Edit an existing image
 
-This works with **regular SDXL** models such as WAI Illustrious. The controls are hidden for Turbo.
+This works with **regular SDXL** models such as WAI Illustrious. If Turbo is selected, the app switches to a model that can edit when you choose an image.
 
-1. Click **Edit shown image** or **Choose file**. You can also paste or drop an image on the input box.
+1. Click **Edit shown image** or **Choose file**. You can also paste an image or drop it on the window.
 2. Describe the **whole finished picture**, not only the change. Example: `1girl, blue hair, school uniform, night city`
 3. Set the **change strength**. Lower values stay closer to the original. The default is 55%.
 4. Click **Edit**. The result is saved as a new file and the original is unchanged.
 
 The app picks a resolution that matches the original's aspect ratio. If you choose another ratio, the image is cropped around its center. The whole picture is redrawn, so this cannot change only a selected area.
+
+### Edit an image by instruction (Krea 2)
+
+**Krea 2 Edit** changes what you ask for and keeps the rest of the picture. This is an unofficial combination of Krea 2 Turbo and a community editing LoRA, so results are less predictable than with a model made for editing.
+
+> **Non-commercial use only:** the editing LoRA is free for personal and non-commercial use. Commercial use needs a license from its author. See the [LoRA license](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md) and the [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf). Do not use it to make sexual or deceptive images of real people.
+
+1. Create a **krea2** folder inside the **Image** folder of your install (by default `%LOCALAPPDATA%\kuma-harness\Image\krea2`) and put these five files in it, about 11 GB in total. Keep the file names.
+
+| File | Size | Download from |
+|---|---|---|
+| krea2_turbo-Q4_K_M.gguf | 7.0 GB | [vantagewithai/Krea-2-Turbo-GGUF](https://huggingface.co/vantagewithai/Krea-2-Turbo-GGUF/tree/main) |
+| krea2_general_edit_v2_r64.safetensors | 0.4 GB | [conradlocke/krea2-identity-edit](https://huggingface.co/conradlocke/krea2-identity-edit/tree/main) |
+| Qwen3VL-4B-Instruct-Q4_K_M.gguf | 2.3 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
+| mmproj-Qwen3VL-4B-Instruct-F16.gguf | 0.8 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
+| wan_2.1_vae.safetensors | 0.2 GB | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/main/split_files/vae) |
+
+2. Restart the app. **Krea 2 Edit** appears in the Image Studio model list. If a file is missing, **Add model** shows its name.
+3. Choose an image, then say what to change and what to keep. Example: `Put a red scarf around the fox's neck. Keep everything else unchanged.`
+4. Click **Edit**. The result is saved as a new file.
+
+Leave **automatic translation** on for Korean or Chinese requests. Without it, Krea 2 understood simple requests but misread some words. Changing backgrounds and colors, adding and removing objects, and adding English text to a sign worked in our tests. On an RTX 5070 12 GB with 32 GB of RAM, a 1024 × 1024 edit took 54 to 72 seconds, or 98 seconds with translation, and used almost all of the GPU memory. Close games and other GPU programs first. Both sides of the resolution must be multiples of 16.
 
 ## 3. File access and connected programs
 
@@ -122,7 +152,7 @@ Click **Add server** and enter a command or paste an mcpServers JSON block. Only
 - Turn on **Edit file** to request a revision of one primary file. Other files are used as references. Check removed and added lines in **Review**. The whole file is replaced, so make sure nothing is missing from long files.
 - When you approve an edit, the original is backed up to Outputs. **Undo** works in the same project if the file hasn't changed since. You run terminal commands yourself.
 - **Stop** keeps the partial answer and leaves the model loaded. If it doesn't stop, click again to end the model. Use **Continue** to resume a stopped or cut-off answer.
-- Unsent text is saved when you close the app and restored next time. Attached images and unapplied edits are not.
+- Unsent text is saved when you close the app and restored next time. Attached files, attached images and unapplied edits are not.
 - Press **Ctrl + N** for a new chat. Open, delete, restore or permanently delete older chats in **Chat history**. In the sidebar, use the bin button to delete a recent chat, or right-click it to pin or rename it. Select attachments again after reopening a chat.
 
 ## 5. Settings and performance

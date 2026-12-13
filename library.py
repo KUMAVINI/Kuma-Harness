@@ -9,6 +9,17 @@ from PySide6.QtCore import Qt
 from interface import Combo, btn, label
 
 
+# Krea 2 image editing needs all of these in Image/krea2.
+KREA = "Krea 2 Edit"
+KREA_FILES = {
+    "model_path": "krea2_turbo-Q4_K_M.gguf",
+    "text_path": "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+    "vision_path": "mmproj-Qwen3VL-4B-Instruct-F16.gguf",
+    "vae_path": "wan_2.1_vae.safetensors",
+    "lora_path": "krea2_general_edit_v2_r64.safetensors",
+}
+
+
 def gguf(p):
     with p.open("rb") as f:
         if f.read(4) != b"GGUF":
@@ -161,6 +172,12 @@ class Catalog:
             ]
             if (root / "Image" / file).is_file()
         }
+        krea = root / "Image/krea2"
+        self.krea_missing = [f for f in KREA_FILES.values() if not (krea / f).is_file()]
+        if not self.krea_missing:
+            self.images[KREA] = str(krea / KREA_FILES["model_path"])
+        elif len(self.krea_missing) == len(KREA_FILES):
+            self.krea_missing = []  # Not set up at all, so there is nothing to report.
         self.items = {}
         self.problem = ""
         if self.path.exists():
@@ -221,7 +238,15 @@ class Catalog:
         for k, v in self.base.items():
             w.model.addItem(k, v)
         for k, v in self.images.items():
-            w.artModel.addItem(k, {"path": v, "turbo": k == "SDXL Turbo", "name": k})
+            w.artModel.addItem(
+                k,
+                {
+                    "path": v,
+                    "turbo": k == "SDXL Turbo",
+                    "krea": k == KREA,
+                    "name": k,
+                },
+            )
         for e in self.items.values():
             if e["kind"] == "image":
                 w.artModel.addItem(e["name"], e)
@@ -296,7 +321,18 @@ def manage(w):
         }[key]
         items.addItem(name + "    /    " + detail + tr("    ·    기본"))
     for name in catalog.images:
-        items.addItem(name + tr("    /    SDXL    ·    기본"))
+        items.addItem(
+            name
+            + (
+                tr("    /    말로 이미지 수정    ·    기본")
+                if name == KREA
+                else tr("    /    SDXL    ·    기본")
+            )
+        )
+    if catalog.krea_missing:
+        items.addItem(
+            tr("{0} · 파일이 더 필요합니다: {1}", KREA, ", ".join(catalog.krea_missing))
+        )
     for e in catalog.items.values():
         it = QListWidgetItem(e["name"] + "    /    " + e["kind"])
         it.setData(Qt.UserRole, e)

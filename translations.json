@@ -15,10 +15,6 @@
   "en": "Stopping",
   "zh": "正在停止"
  },
- "첨부 없음": {
-  "en": "No files",
-  "zh": "无附件"
- },
  "프로젝트 선택": {
   "en": "Choose project",
   "zh": "选择项目"
@@ -219,10 +215,6 @@
   "en": "Create an image or select a recent one first.",
   "zh": "请先生成图像或选择最近的图像。"
  },
- "이미지 기반 수정은 WAI 같은 일반 SDXL 모델을 선택해야 쓸 수 있습니다.": {
-  "en": "Editing an image needs a regular SDXL model such as WAI.",
-  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型。"
- },
  "클립보드 이미지": {
   "en": "Clipboard image",
   "zh": "剪贴板图像"
@@ -238,10 +230,6 @@
  "예시  1024 x 1536": {
   "en": "e.g. 1024 x 1536",
   "zh": "例如 1024 x 1536"
- },
- "64 이상, 8의 배수로 입력": {
-  "en": "Multiples of 8, at least 64",
-  "zh": "不小于 64 的 8 的倍数"
  },
  "중지됨": {
   "en": "Stopped",
@@ -314,10 +302,6 @@
  "이미지 스튜디오": {
   "en": "Image Studio",
   "zh": "图像工作室"
- },
- "메시지 입력 · 이미지는 Ctrl + V 또는 여기에 놓기": {
-  "en": "Type a message · Paste (Ctrl + V) or drop images here",
-  "zh": "输入消息 · 图像可用 Ctrl + V 粘贴或拖到此处"
  },
  "예: A small ceramic fox in a moonlit forest, soft light\n수정할 이미지는 Ctrl + V 또는 여기에 놓기": {
   "en": "e.g. A small ceramic fox in a moonlit forest, soft light\nPaste (Ctrl + V) or drop an image here to edit it",
@@ -1243,14 +1227,6 @@
   "en": "Image",
   "zh": "图像"
  },
- "이미지 첨부 · Ctrl+V 또는 파일을 입력창에 놓으세요": {
-  "en": "Attach images · Ctrl+V or drop files on the input box",
-  "zh": "附加图像 · Ctrl+V 或将文件拖到输入框"
- },
- "이미지 첨부": {
-  "en": "Attach images",
-  "zh": "附加图像"
- },
  "GGUF용 strata-vision.exe와 Qwen4 mmproj 파일이 필요합니다.": {
   "en": "strata-vision.exe and the Qwen4 mmproj file are needed for GGUF.",
   "zh": "GGUF 需要 strata-vision.exe 和 Qwen4 mmproj 文件。"
@@ -1274,14 +1250,6 @@
  "이미지 {0}장 첨부 · 이번 질문에만 전송": {
   "en": "Images attached: {0} · Sent with this question only",
   "zh": "已附加 {0} 张图像 · 仅随本次问题发送"
- },
- "이미지 {0}장 첨부": {
-  "en": "Images attached: {0}",
-  "zh": "已附加 {0} 张图像"
- },
- "이미지 첨부 해제": {
-  "en": "Image removed",
-  "zh": "已移除图像"
  },
  "첨부 해제": {
   "en": "Remove",
@@ -1894,5 +1862,125 @@
  "언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?": {
   "en": "The language changes after a restart. Restart now?",
   "zh": "重新启动后语言才会更改。现在重新启动吗？"
+ },
+ "64 이상, {0}의 배수로 입력": {
+  "en": "Multiples of {0}, at least 64",
+  "zh": "不小于 64 的 {0} 的倍数"
+ },
+ "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2 Edit에서 쓸 수 있습니다.": {
+  "en": "Image editing needs a regular SDXL model such as WAI, or Krea 2 Edit.",
+  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型或 Krea 2 Edit。"
+ },
+ "/    말로 이미지 수정    ·    기본": {
+  "en": "/    Edit images by instruction    ·    Built-in",
+  "zh": "/    用文字修改图像    ·    默认"
+ },
+ "{0} · 파일이 더 필요합니다: {1}": {
+  "en": "{0} · Missing files: {1}",
+  "zh": "{0} · 缺少文件：{1}"
+ },
+ "수정할 이미지 · 필수": {
+  "en": "Image to edit · Required",
+  "zh": "要修改的图像 · 必选"
+ },
+ "예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.\n수정할 이미지는 Ctrl + V 또는 여기에 놓기": {
+  "en": "Example: Change the background to a snowy forest. Keep the rest unchanged.\nPaste an image to edit with Ctrl + V, or drop it here",
+  "zh": "例如：把背景换成下雪的森林，其余保持不变。\n用 Ctrl + V 粘贴或拖入要修改的图像"
+ },
+ "이미지 준비됨 · 바꿀 부분과 그대로 둘 부분을 말해 주세요.": {
+  "en": "Image ready · Say what to change and what to keep.",
+  "zh": "图像已就绪 · 请说明要修改和保留的部分。"
+ },
+ "수정할 이미지를 먼저 선택하거나 입력창에 붙여 넣으세요.": {
+  "en": "First choose an image to edit, or paste it into the input box.",
+  "zh": "请先选择要修改的图像，或将其粘贴到输入框。"
+ },
+ "첨부": {
+  "en": "Attach",
+  "zh": "附件"
+ },
+ "이미지나 텍스트 파일 첨부 · 창에 끌어 놓거나 Ctrl+V로도 됩니다": {
+  "en": "Attach images or text files · You can also drop them on the window or press Ctrl+V",
+  "zh": "附加图像或文本文件 · 也可拖到窗口或按 Ctrl+V"
+ },
+ "작업이 끝난 뒤 첨부하세요.": {
+  "en": "Attach files after the current task finishes.",
+  "zh": "请在当前任务完成后再附加文件。"
+ },
+ "파일 첨부": {
+  "en": "Attach files",
+  "zh": "附加文件"
+ },
+ "모든 파일 (*)": {
+  "en": "All files (*)",
+  "zh": "所有文件 (*)"
+ },
+ "이미지 스튜디오에는 PNG, JPG, BMP, WebP 이미지만 놓을 수 있습니다.": {
+  "en": "Image Studio accepts PNG, JPG, BMP and WebP images only.",
+  "zh": "图像工作室仅支持 PNG、JPG、BMP 和 WebP 图像。"
+ },
+ "{0} · 폴더는 하나만 따로 놓으세요.": {
+  "en": "{0} · Drop one folder at a time, on its own.",
+  "zh": "{0} · 请单独拖入一个文件夹。"
+ },
+ "PDF와 오피스 문서는 읽을 수 없습니다. 텍스트 파일로 저장하거나 화면을 캡처해 첨부하세요.": {
+  "en": "PDF and Office documents can't be read. Save as a text file, or attach a screenshot.",
+  "zh": "无法读取 PDF 和 Office 文档。请另存为文本文件，或附加截图。"
+ },
+ "첨부 파일은 합계 400KB까지입니다.": {
+  "en": "Attached files can total up to 400 KB.",
+  "zh": "附加文件合计不得超过 400 KB。"
+ },
+ "파일 첨부됨 · ×를 누를 때까지 질문마다 함께 보냅니다.": {
+  "en": "File attached · Sent with every question until you press ×.",
+  "zh": "文件已附加 · 在点击 × 之前会随每次提问发送。"
+ },
+ "첨부를 해제했습니다.": {
+  "en": "Attachment removed.",
+  "zh": "已移除附件。"
+ },
+ "수정": {
+  "en": "Edit",
+  "zh": "修改"
+ },
+ "이 파일의 폴더를 프로젝트로 열어 수정안 만들기": {
+  "en": "Open this file's folder as a project and propose changes",
+  "zh": "将此文件所在文件夹作为项目打开并生成修改方案"
+ },
+ "프로젝트 파일을 선택했습니다 · {0}": {
+  "en": "Project file selected · {0}",
+  "zh": "已选择项目文件 · {0}"
+ },
+ "첨부 파일 수정": {
+  "en": "Edit attached file",
+  "zh": "修改附加文件"
+ },
+ "{0}\n\n이 폴더를 프로젝트로 열고 {1}의 수정안을 만들까요? 원본은 검토 후 적용할 때만 바뀝니다.": {
+  "en": "{0}\n\nOpen this folder as a project and propose changes to {1}? The original changes only after you review and apply them.",
+  "zh": "{0}\n\n要将此文件夹作为项目打开，并为 {1} 生成修改方案吗？只有在您审阅并应用后才会更改原文件。"
+ },
+ "이 파일 형식은 수정안을 만들 수 없습니다.": {
+  "en": "Changes can't be proposed for this file type.",
+  "zh": "无法为此文件类型生成修改方案。"
+ },
+ "바꿀 내용을 적어 보내면 수정안을 만듭니다.": {
+  "en": "Describe the change and send it to get a proposal.",
+  "zh": "描述要修改的内容并发送，即可生成修改方案。"
+ },
+ "첨부한 파일을 한국어로 설명해 주세요.": {
+  "en": "Describe the attached file in English.",
+  "zh": "请用中文说明附加的文件。"
+ },
+ "첨부한 파일을 고치려면 파일 이름 옆의 수정을 누르세요.": {
+  "en": "To change an attached file, press Edit next to its name.",
+  "zh": "若要修改附加文件，请点击文件名旁的“修改”。"
+ },
+ "{0} 모델로 바꿨습니다.": {
+  "en": "Switched to {0}.",
+  "zh": "已切换到 {0}。"
+ },
+ "메시지 입력 · 파일과 이미지는 Ctrl + V 또는 창에 끌어 놓기": {
+  "en": "Type a message · Paste (Ctrl + V) or drop files and images anywhere",
+  "zh": "输入消息 · 可用 Ctrl + V 粘贴或拖入文件和图像"
  }
 }

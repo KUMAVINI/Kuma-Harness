@@ -20,10 +20,12 @@
 !file_tools.py
 !lang.py
 !translations.json
+!krea_edit.dgl
 !test_lang.py
 !docs/
 !docs/**
 !test_files.py
+!test_attach.py
 !monitor.py
 !test_monitor.py
 !library.py

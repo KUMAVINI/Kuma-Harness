@@ -725,6 +725,9 @@ def build(w, models, out):
     w.negative = QPlainTextEdit("low quality, blurry, watermark, text, bad anatomy")
     w.negative.setFixedHeight(74)
     w.negative.setObjectName("negative")
+    # Let files dropped here reach the window instead of becoming text.
+    w.negative.setAcceptDrops(False)
+    w.search.setAcceptDrops(False)
     for t, x in [
         (tr("이미지 모델"), w.artModel),
         (tr("해상도"), w.sizebox),
@@ -746,7 +749,8 @@ def build(w, models, out):
     w.artModel.currentIndexChanged.connect(w.artOptions)
 
     w.editBox, eb = frame("", 0, 7)
-    eb.addWidget(label(tr("이미지 기반 수정 · 선택 사항")))
+    w.editLabel = label(tr("이미지 기반 수정 · 선택 사항"))
+    eb.addWidget(w.editLabel)
     w.baseDetail, bd = frame("", 0, 7)
     thumb = QHBoxLayout()
     w.baseThumb = QLabel()
@@ -777,6 +781,7 @@ def build(w, models, out):
     settings.addStretch()
     settings.setSizeConstraint(QLayout.SetMinimumSize)
     composer, cv = frame("composer", 12, 6)
+    w.composer = composer
     mid.addWidget(composer)
     from vision import VisionInput
 
@@ -787,8 +792,10 @@ def build(w, models, out):
     cv.addWidget(w.input)
     tools = QHBoxLayout()
     tools.setSpacing(7)
-    w.attachment = btn(tr("첨부 없음"), w.detach, "folder", "soft")
+    w.attachment = btn("", w.detach, "folder", "soft")
     w.attachment.setMaximumWidth(180)
+    w.attachment.hide()
+    tools.addWidget(w.input.attach)
     w.edit = QCheckBox(tr("수정안"))
     w.edit.setToolTip(tr("선택한 기본 파일의 변경안 만들기"))
     w.toolsBox = QCheckBox(tr("도구"))
@@ -801,7 +808,6 @@ def build(w, models, out):
     w.terminalButton = btn("", w.terminal, "terminal")
     w.terminalButton.setToolTip(tr("폴더에서 터미널 열기"))
     w.chatTools = [
-        w.input.attach,
         w.attachment,
         w.edit,
         w.toolsBox,
@@ -884,6 +890,9 @@ QTreeWidget::item,QListWidget::item {padding:6px;border-radius:6px}
 QTreeWidget::item:hover,QListWidget::item:hover {background:#2a2f39}
 QTreeWidget::item:selected,QListWidget::item:selected {background:#42372e;color:#ffcc9e}
 #composer {background:#242731;border:1px solid #414553;border-radius:18px}
+#composer[drop="true"] {background:#30281f;border:1px solid #ffb36d}
+#chip {background:#30343f;border-radius:9px}
+#notice {font-size:13px;color:#ffc48f}
 #input {font-size:15px;border:0;padding:4px;selection-background-color:#654531}
 #snippet {background:#101218;border:1px solid #30333d;border-radius:12px}
 #source {font-family:Consolas,"Malgun Gothic";color:#bce7db;font-size:14px;border:none}

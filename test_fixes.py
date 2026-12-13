@@ -1,8 +1,10 @@
 """Check recovery, stop/resume and image editing against a fake local server."""
+
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
+import io
 import json
 import os
 import tempfile
@@ -186,8 +188,14 @@ with tempfile.TemporaryDirectory() as temp:
     photo.save(str(root / "photo.jpg"))
     w.mode(1)
     w.artModel.setCurrentText("Turbo")
-    assert w.editBox.isHidden() and not w.set_base(photo)
+    assert not w.editBox.isHidden() and not w.editing_image()
+    assert w.set_base(photo) and w.artModel.currentText() == "WAI"
+    assert "WAI" in w.status.text()
+    w.artModel.setCurrentText("Turbo")
+    assert w.baseDetail.isHidden() and "생성" in w.go.text()
     w.artModel.setCurrentText("WAI")
+    assert not w.baseDetail.isHidden()
+    w.clear_base()
     w.input.add(photo)
     assert w.baseSource == "" and w.set_base(root / "photo.jpg")
     width, height = w.dimensions()
@@ -201,6 +209,13 @@ with tempfile.TemporaryDirectory() as temp:
 
         def __init__(self, args, **k):
             runs.append(args)
+            if "dgl" in args:
+                values = dict(x.split("=", 1) for x in args if "=" in x)
+                img = QImage(values["reference_path"])
+                assert (img.width(), img.height()) == w.dimensions()
+                assert Path(args[args.index("--script") + 1]).is_file()
+                photo.save(values["output_path"])
+                return
             if "-i" in args:
                 img = QImage(args[args.index("-i") + 1])
                 assert (img.width(), img.height()) == (width, height)
@@ -225,5 +240,64 @@ with tempfile.TemporaryDirectory() as temp:
         w.clear_base()
         ask(w, "1girl")
         assert "-i" not in runs[-1] and "생성" in w.go.text()
+
+        # Krea 2 edits by instruction: image required, no strength.
+        w.artModel.addItem(
+            "Krea 2 Edit",
+            {"turbo": False, "krea": True, "name": "Krea 2 Edit", "path": "k"},
+        )
+        w.artModel.setCurrentText("Krea 2 Edit")
+        assert w.negative.isHidden() and not w.translate.isHidden()
+        assert w.strength.isHidden() and not w.editBox.isHidden()
+        assert "배경" in w.input.placeholderText() and "수정" in w.go.text()
+        sizes = [w.sizebox.itemText(i) for i in range(w.sizebox.count())]
+        assert "1080 × 1920" not in sizes and "1024 × 1024" in sizes
+        count, sent = len(runs), len(requests)
+        ask(w, "배경을 바꿔줘")
+        assert len(runs) == count and "먼저 선택" in w.status.text()
+        odd = photo.scaled(1000, 1000)
+        assert w.set_base(odd) and w.dimensions() == (1024, 1024)
+        w.sizebox.setCurrentText("1000x1000")
+        ask(w, "배경을 바꿔줘")
+        assert len(runs) == count and "16" in w.status.text()
+        assert w.set_base(root / "photo.jpg")
+        instruction = '간판에 "A=1"이라고 써줘\n나머지는 그대로 둬'
+        w.translate.setChecked(False)
+        ask(w, instruction)
+        assert "prompt=" + instruction in runs[-1] and len(requests) == sent
+        w.translate.setChecked(True)
+        english = 'Write "A=1" on the sign.'
+        answer = {"choices": [{"message": {"content": english}}]}
+        with patch.object(
+            w, "post", return_value=io.BytesIO(json.dumps(answer).encode())
+        ) as post:
+            ask(w, instruction)
+        told = post.call_args[0][0]["messages"][0]["content"]
+        assert "instruction" in told and "tags" not in told
+        assert "prompt=" + english in runs[-1]
+        assert not (root / "init-image.png").exists()
+        w.clear_base()
+        w.artModel.setCurrentText("WAI")
+        assert not w.strength.isHidden()
+        item = next(
+            w.gallery.item(i)
+            for i in range(w.gallery.count())
+            if Path(w.gallery.item(i).data(Qt.UserRole)) == w.lastimg
+        )
+        w.reuse(item)
+        assert w.krea() and w.baseSource.endswith("photo.jpg")
+        assert w.input.toPlainText() == english
     w.close()
+
+    # Krea 2 is offered only when every file is there, and a gap is named.
+    folder = root / "Image/krea2"
+    folder.mkdir(parents=True)
+    assert not studio.Catalog(root, root, {}).krea_missing
+    names = list(studio.KREA_FILES.values())
+    for name in names[1:]:
+        (folder / name).touch()
+    partial = studio.Catalog(root, root, {})
+    assert partial.krea_missing == names[:1] and "Krea 2 Edit" not in partial.images
+    (folder / names[0]).touch()
+    assert "Krea 2 Edit" in studio.Catalog(root, root, {}).images
 print("fixes OK")

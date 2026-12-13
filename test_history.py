@@ -1,4 +1,7 @@
 """Use synthetic data to verify old and new session handling."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import os
 

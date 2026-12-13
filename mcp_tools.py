@@ -1,5 +1,6 @@
 """Connect to local MCP servers over stdio and offer their tools to a chat model."""
 
+from lang import tr
 import collections
 import glob
 import hashlib
@@ -74,7 +75,9 @@ class Server:
         if self.spec.get("preset") == "blender":
             python = blender_python(self.root)
             if not python.is_file():
-                raise ToolError("Blender 연결 도구가 설치되지 않았습니다. 설치를 먼저 누르세요.")
+                raise ToolError(
+                    tr("Blender 연결 도구가 설치되지 않았습니다. 설치를 먼저 누르세요.")
+                )
             return [str(python), "-m", "blender_mcp"], {
                 "DISABLE_TELEMETRY": "true",
                 "BLENDER_MCP_SAFE_MODE": "1" if self.spec.get("safe", True) else "0",
@@ -83,7 +86,9 @@ class Server:
             }
         found = shutil.which(self.spec["command"])
         if not found:
-            raise ToolError(f"실행 파일을 찾을 수 없습니다. {self.spec['command']}")
+            raise ToolError(
+                tr("실행 파일을 찾을 수 없습니다. {0}", self.spec["command"])
+            )
         return [found, *self.spec.get("args", [])], self.spec.get("env", {})
 
     def start(self, cancel=None):
@@ -138,9 +143,7 @@ class Server:
                 raise ToolError(f"{self.spec['name']}: {e}") from e
 
     def alive(self):
-        return bool(
-            self.state == "on" and self.process and self.process.poll() is None
-        )
+        return bool(self.state == "on" and self.process and self.process.poll() is None)
 
     def stop(self):
         process, self.process = self.process, None
@@ -180,7 +183,7 @@ class Server:
                 process.stdin.write(json.dumps(message).encode() + b"\n")
                 process.stdin.flush()
         except (OSError, ValueError, AttributeError) as e:
-            raise ToolError("도구 서버가 종료되었습니다.") from e
+            raise ToolError(tr("도구 서버가 종료되었습니다.")) from e
 
     def request(self, method, params, timeout, cancel=None):
         key = next(self.ids)
@@ -205,12 +208,12 @@ class Server:
                             }
                         )
                     if stopped:
-                        raise InterruptedError("중지됨")
-                    raise ToolError("응답 시간이 초과되었습니다.")
+                        raise InterruptedError(tr("중지됨"))
+                    raise ToolError(tr("응답 시간이 초과되었습니다."))
         finally:
             self.waiting.pop(key, None)
         if answer is None:
-            raise ToolError("도구 서버가 종료되었습니다. 로그를 확인하세요.")
+            raise ToolError(tr("도구 서버가 종료되었습니다. 로그를 확인하세요."))
         if "error" in answer:
             raise ToolError(str(answer["error"].get("message", answer["error"])))
         return answer.get("result") or {}
@@ -232,7 +235,7 @@ class Server:
         if not text and result.get("structuredContent"):
             text = json.dumps(result["structuredContent"], ensure_ascii=False)
         if len(text) > RESULT_LIMIT:
-            text = text[:RESULT_LIMIT] + "\n[결과가 길어 여기까지만 전달]"
+            text = text[:RESULT_LIMIT] + tr("\n[결과가 길어 여기까지만 전달]")
         return text, images, not result.get("isError")
 
 
@@ -247,22 +250,22 @@ def read_config(text):
     try:
         data = json.loads(text)
     except ValueError as e:
-        raise ValueError("JSON 형식이 올바르지 않습니다.") from e
+        raise ValueError(tr("JSON 형식이 올바르지 않습니다.")) from e
     if not isinstance(data, dict):
-        raise ValueError("mcpServers 설정을 붙여 넣으세요.")
+        raise ValueError(tr("mcpServers 설정을 붙여 넣으세요."))
     servers = data.get("mcpServers", data)
     if isinstance(servers, dict) and "command" in servers:
         servers = {"server": servers}
     if not isinstance(servers, dict) or not servers:
-        raise ValueError("mcpServers 설정을 붙여 넣으세요.")
+        raise ValueError(tr("mcpServers 설정을 붙여 넣으세요."))
     found = []
     for name, item in servers.items():
         if isinstance(item, dict) and item.get("url"):
             raise ValueError(
-                f"{name}: 주소(url)로 연결하는 서버는 아직 지원하지 않습니다."
+                tr("{0}: 주소(url)로 연결하는 서버는 아직 지원하지 않습니다.", name)
             )
         if not isinstance(item, dict) or not isinstance(item.get("command"), str):
-            raise ValueError(f"{name}: 실행 명령(command)이 없습니다.")
+            raise ValueError(tr("{0}: 실행 명령(command)이 없습니다.", name))
         spec = new_spec(name, item["command"])
         spec["args"] = [str(x) for x in item.get("args", [])]
         spec["env"] = {str(k): str(v) for k, v in item.get("env", {}).items()}
@@ -313,7 +316,7 @@ class Hub:
         except FileNotFoundError:
             pass
         except (OSError, ValueError):
-            self.problem = "도구 연결 설정을 읽지 못했습니다. 다시 추가하세요."
+            self.problem = tr("도구 연결 설정을 읽지 못했습니다. 다시 추가하세요.")
             try:
                 shutil.copyfile(
                     self.path, self.path.with_name(f"mcp-{time.time_ns()}.bak")
@@ -508,7 +511,10 @@ def run_step(command, env, timeout, log):
     with open(log, "a", encoding="utf8") as f:
         f.write(output + "\n")
     if done.returncode:
-        raise ToolError("설치하지 못했습니다. " + (output.strip().splitlines() or [""])[-1][:200])
+        raise ToolError(
+            tr("설치하지 못했습니다. ")
+            + (output.strip().splitlines() or [""])[-1][:200]
+        )
     return output
 
 
@@ -579,22 +585,32 @@ def install_blender(root, app, progress):
     if not blender_ready(root):
         uv = home / "uv" / "uv.exe"
         if not uv.is_file():
-            progress("설치 도구를 받는 중")
+            progress(tr("설치 도구를 받는 중"))
             with urllib.request.urlopen(UV_URL, timeout=60) as r:
                 data = r.read()
             if hashlib.sha256(data).hexdigest() != UV_SHA256:
-                raise ToolError("내려받은 파일이 올바르지 않아 설치를 중단했습니다.")
+                raise ToolError(
+                    tr("내려받은 파일이 올바르지 않아 설치를 중단했습니다.")
+                )
             uv.parent.mkdir(exist_ok=True)
             uv.write_bytes(zipfile.ZipFile(io.BytesIO(data)).read("uv.exe"))
-        progress("실행 환경을 준비하는 중")
+        progress(tr("실행 환경을 준비하는 중"))
         place = home / "blender"
         run_step(
-            [str(uv), "venv", "--clear", "--managed-python", "--python", "3.13", str(place)],
+            [
+                str(uv),
+                "venv",
+                "--clear",
+                "--managed-python",
+                "--python",
+                "3.13",
+                str(place),
+            ],
             env,
             900,
             log,
         )
-        progress("Blender 연결 도구를 설치하는 중")
+        progress(tr("Blender 연결 도구를 설치하는 중"))
         run_step(
             [
                 str(uv),
@@ -613,12 +629,16 @@ def install_blender(root, app, progress):
             log,
         )
         (place / "kuma-version.txt").write_text(BLENDER_PACKAGE, "utf8")
-    progress("Blender 애드온을 설치하는 중")
-    output = run_step([str(blender_python(root)), "-c", ADDON_SCRIPT, BLENDER_GUARD], env, 400, log)
+    progress(tr("Blender 애드온을 설치하는 중"))
+    output = run_step(
+        [str(blender_python(root)), "-c", ADDON_SCRIPT, BLENDER_GUARD], env, 400, log
+    )
     line = next((x for x in output.splitlines() if x.startswith("KUMA ")), None)
     if not line:
-        raise ToolError("애드온 설치 결과를 확인하지 못했습니다.")
+        raise ToolError(tr("애드온 설치 결과를 확인하지 못했습니다."))
     result = json.loads(line[5:])
     if not result["installed"]:
-        raise ToolError("애드온을 설치하지 못했습니다. " + " ".join(result["lines"]))
+        raise ToolError(
+            tr("애드온을 설치하지 못했습니다. ") + " ".join(result["lines"])
+        )
     return result

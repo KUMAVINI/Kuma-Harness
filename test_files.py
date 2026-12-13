@@ -1,4 +1,7 @@
 """Check that file tools stay inside allowed folders and permissions."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import json
 import os

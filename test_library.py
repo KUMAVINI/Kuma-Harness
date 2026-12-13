@@ -1,4 +1,7 @@
 """Integration test for a local GGUF or SDXL file; runs real inference."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import sys, os, tempfile
 from pathlib import Path

@@ -1,3 +1,6 @@
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 from studio import *
 
 app = QApplication([])

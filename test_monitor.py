@@ -1,5 +1,8 @@
 import os
 
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
+import os
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from studio import QApplication, Studio, STYLE, QTimer, Qt
 from monitor import drive_number, Sampler, interval

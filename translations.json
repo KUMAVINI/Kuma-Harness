@@ -1,0 +1,1898 @@
+{
+ "끊긴 부분부터 이어서 작성해 줘. 앞 내용은 반복하지 마.": {
+  "en": "Continue from where the answer was cut off. Do not repeat the earlier part.",
+  "zh": "请从中断的地方继续写，不要重复前面的内容。"
+ },
+ "모델이 요청을 처리하지 못했습니다 ({0}). {1}": {
+  "en": "The model couldn't process the request ({0}). {1}",
+  "zh": "模型无法处理该请求（{0}）。{1}"
+ },
+ "입력이 모델 컨텍스트보다 깁니다. 첨부 파일을 줄이거나 새 대화를 시작하세요.": {
+  "en": "The input is longer than the model's context. Attach less or start a new chat.",
+  "zh": "输入超出了模型的上下文。请减少附件或开始新对话。"
+ },
+ "중지 중": {
+  "en": "Stopping",
+  "zh": "正在停止"
+ },
+ "첨부 없음": {
+  "en": "No files",
+  "zh": "无附件"
+ },
+ "프로젝트 선택": {
+  "en": "Choose project",
+  "zh": "选择项目"
+ },
+ "완료": {
+  "en": "Done",
+  "zh": "完成"
+ },
+ "이름 변경": {
+  "en": "Rename",
+  "zh": "重命名"
+ },
+ "삭제": {
+  "en": "Delete",
+  "zh": "删除"
+ },
+ "이미지를 Windows 휴지통으로 옮겼습니다.": {
+  "en": "Moved the image to the Windows Recycle Bin.",
+  "zh": "已将图像移到 Windows 回收站。"
+ },
+ "생성 설정을 불러왔습니다. 변형하려면 시드를 무작위로 바꾸세요.": {
+  "en": "Loaded the settings. Randomize the seed to get a variation.",
+  "zh": "已加载生成设置。若要生成变体，请随机更换种子。"
+ },
+ "원본 백업 후 적용": {
+  "en": "Back up and apply",
+  "zh": "备份原文件并应用"
+ },
+ "수정할 이미지 선택": {
+  "en": "Choose an image to edit",
+  "zh": "选择要修改的图像"
+ },
+ "이미지 (*.png *.jpg *.jpeg *.webp *.bmp)": {
+  "en": "Images (*.png *.jpg *.jpeg *.webp *.bmp)",
+  "zh": "图像 (*.png *.jpg *.jpeg *.webp *.bmp)"
+ },
+ "기준 이미지 준비됨 · 완성된 모습 전체를 설명해 주세요.": {
+  "en": "Base image ready · Describe the whole finished picture.",
+  "zh": "基准图像已就绪 · 请描述完成后的整个画面。"
+ },
+ "원본 유지": {
+  "en": "Close to original",
+  "zh": "接近原图"
+ },
+ "변경 강도  {0}%   ·   {1}": {
+  "en": "Change strength  {0}%   ·   {1}",
+  "zh": "修改强度  {0}%   ·   {1}"
+ },
+ "입력 읽는 중": {
+  "en": "Reading input",
+  "zh": "正在读取输入"
+ },
+ "{0}   ·   {1}초": {
+  "en": "{0}   ·   {1} s",
+  "zh": "{0}   ·   {1} 秒"
+ },
+ "준비 중": {
+  "en": "Preparing",
+  "zh": "准备中"
+ },
+ "앱에서 실행한 모델을 종료했습니다.": {
+  "en": "Stopped the model started by the app.",
+  "zh": "已关闭由应用启动的模型。"
+ },
+ "모델 준비 시간 초과": {
+  "en": "The model took too long to start.",
+  "zh": "模型启动超时。"
+ },
+ "답변 작성 중": {
+  "en": "Writing answer",
+  "zh": "正在生成回答"
+ },
+ "미등록": {
+  "en": "Not registered",
+  "zh": "未注册"
+ },
+ "모델 추가에서 파일을 선택하세요.": {
+  "en": "Choose a file in Add model.",
+  "zh": "请在“添加模型”中选择文件。"
+ },
+ "기록을 열었습니다. 필요한 파일은 다시 선택하세요.": {
+  "en": "Opened the chat. Select any files you need again.",
+  "zh": "已打开对话。需要的文件请重新选择。"
+ },
+ "새 대화": {
+  "en": "New chat",
+  "zh": "新对话"
+ },
+ "파일 검색 · 앞 {0:,}개만": {
+  "en": "Search files · first {0:,} only",
+  "zh": "搜索文件 · 仅前 {0:,} 个"
+ },
+ "파일 {0:,}개 검색": {
+  "en": "Search {0:,} files",
+  "zh": "搜索 {0:,} 个文件"
+ },
+ "파일이 많아 앞에서부터 {0:,}개만 표시합니다. 나머지는 하위 폴더를 프로젝트로 열어 선택하세요.": {
+  "en": "Only the first {0:,} files are shown. Open a subfolder as the project to see the rest.",
+  "zh": "文件较多，仅显示前 {0:,} 个。其余文件请将子文件夹作为项目打开后选择。"
+ },
+ "왼쪽 목록에서 파일을 선택한 뒤 보내세요.": {
+  "en": "Select files in the list on the left, then send.",
+  "zh": "请在左侧列表中选择文件后发送。"
+ },
+ "프로젝트를 열어 파일을 선택하거나 입력창에 코드를 붙여 넣으세요.": {
+  "en": "Open a project and select files, or paste code into the input box.",
+  "zh": "请打开项目并选择文件，或将代码粘贴到输入框。"
+ },
+ "{0}개 · {1}  ×": {
+  "en": "{0} · {1}  ×",
+  "zh": "{0} 个 · {1}  ×"
+ },
+ "Ctrl + 클릭으로 참조 파일 추가": {
+  "en": "Ctrl + click to add reference files",
+  "zh": "Ctrl + 点击可添加参考文件"
+ },
+ "프로젝트를 열거나 프로그램을 연결하면 도구를 쓸 수 있습니다.": {
+  "en": "Open a project or connect a program to use tools.",
+  "zh": "打开项目或连接程序后即可使用工具。"
+ },
+ "도구 사용 · {0}": {
+  "en": "Tools on · {0}",
+  "zh": "使用工具 · {0}"
+ },
+ "▸ 작업 전 장면 백업 · {0}": {
+  "en": "▸ Scene backed up · {0}",
+  "zh": "▸ 已备份修改前的场景 · {0}"
+ },
+ "▸ 장면을 백업하지 못했습니다.": {
+  "en": "▸ Couldn't back up the scene.",
+  "zh": "▸ 无法备份场景。"
+ },
+ "실행 확인을 기다리는 중": {
+  "en": "Waiting for your approval",
+  "zh": "等待您确认执行"
+ },
+ "[이미지 {0}장]": {
+  "en": "[Images: {0}]",
+  "zh": "[图像 {0} 张]"
+ },
+ "Blender가 종료되었거나 연결이 끊겼습니다. 도구와 권한에서 Blender를 다시 연 뒤 요청하세요. 작업 전 장면은 결과 폴더에 백업되어 있습니다.": {
+  "en": "Blender closed or the connection was lost. Open Blender again from Tools and permissions, then retry. A copy of the scene from before the changes is in the results folder.",
+  "zh": "Blender 已关闭或连接中断。请在“工具与权限”中重新打开 Blender 后再试。修改前的场景已备份在结果文件夹中。"
+ },
+ "'{0}' 대화를 휴지통으로 옮겼습니다. 대화 기록의 휴지통에서 복원할 수 있습니다.": {
+  "en": "Moved '{0}' to the trash. You can restore it from the trash in Chat history.",
+  "zh": "已将“{0}”移到回收站。可在对话记录的回收站中恢复。"
+ },
+ "고정 해제": {
+  "en": "Unpin",
+  "zh": "取消置顶"
+ },
+ "고정": {
+  "en": "Pin",
+  "zh": "置顶"
+ },
+ "삭제 · Windows 휴지통에서 복원할 수 있습니다": {
+  "en": "Delete · You can restore it from the Windows Recycle Bin",
+  "zh": "删除 · 可从 Windows 回收站恢复"
+ },
+ "이미지 삭제": {
+  "en": "Delete image",
+  "zh": "删除图像"
+ },
+ "보기만 합니다. 작성 중인 설명과 설정은 그대로입니다.": {
+  "en": "View only. Your current prompt and settings are unchanged.",
+  "zh": "仅查看。当前的提示词和设置保持不变。"
+ },
+ "이미지를 휴지통으로 옮기지 못했습니다. 다른 프로그램에서 열려 있는지 확인하세요.": {
+  "en": "Couldn't move the image to the Recycle Bin. Check whether another program has it open.",
+  "zh": "无法将图像移到回收站。请检查是否被其他程序打开。"
+ },
+ "이미지 미리보기": {
+  "en": "Image preview",
+  "zh": "图像预览"
+ },
+ "최근 이미지에서 먼저 선택하세요.": {
+  "en": "Select a recent image first.",
+  "zh": "请先选择一张最近的图像。"
+ },
+ "마지막 적용을 취소했습니다.": {
+  "en": "Reverted the last applied edit.",
+  "zh": "已撤销上次应用的修改。"
+ },
+ "먼저 프로젝트 폴더를 선택하세요.": {
+  "en": "Choose a project folder first.",
+  "zh": "请先选择项目文件夹。"
+ },
+ "적용 완료 · 원본은 Outputs 폴더에 보관했습니다.": {
+  "en": "Applied · The original is in the Outputs folder.",
+  "zh": "已应用 · 原文件保存在 Outputs 文件夹中。"
+ },
+ "보내기": {
+  "en": "Send",
+  "zh": "发送"
+ },
+ "먼저 이미지를 만들거나 최근 이미지에서 선택하세요.": {
+  "en": "Create an image or select a recent one first.",
+  "zh": "请先生成图像或选择最近的图像。"
+ },
+ "이미지 기반 수정은 WAI 같은 일반 SDXL 모델을 선택해야 쓸 수 있습니다.": {
+  "en": "Editing an image needs a regular SDXL model such as WAI.",
+  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型。"
+ },
+ "클립보드 이미지": {
+  "en": "Clipboard image",
+  "zh": "剪贴板图像"
+ },
+ "적당히 변경": {
+  "en": "Moderate change",
+  "zh": "适度修改"
+ },
+ "크게 변경": {
+  "en": "Large change",
+  "zh": "大幅修改"
+ },
+ "예시  1024 x 1536": {
+  "en": "e.g. 1024 x 1536",
+  "zh": "例如 1024 x 1536"
+ },
+ "64 이상, 8의 배수로 입력": {
+  "en": "Multiples of 8, at least 64",
+  "zh": "不小于 64 的 8 的倍数"
+ },
+ "중지됨": {
+  "en": "Stopped",
+  "zh": "已停止"
+ },
+ "첨부한 이미지를 한국어로 설명해 주세요.": {
+  "en": "Describe the attached image in English.",
+  "zh": "请用中文描述附加的图像。"
+ },
+ "8080 포트를 쓰는 기존 서버를 먼저 종료하세요.": {
+  "en": "Close the server that is using port 8080 first.",
+  "zh": "请先关闭占用 8080 端口的服务器。"
+ },
+ "언어 모델 준비": {
+  "en": "Preparing language model",
+  "zh": "正在准备语言模型"
+ },
+ "모델 서버와 연결이 끊겼습니다. 로그에서 원인을 확인하세요.": {
+  "en": "Lost the connection to the model server. Check the log for the cause.",
+  "zh": "与模型服务器的连接已中断。请在日志中查看原因。"
+ },
+ "빈 응답 · 모델 로그를 확인하세요.": {
+  "en": "Empty answer · Check the model log.",
+  "zh": "回答为空 · 请查看模型日志。"
+ },
+ "길이 제한으로 잘린 답변입니다.": {
+  "en": "This answer was cut off by the length limit.",
+  "zh": "该回答因长度限制被截断。"
+ },
+ "답변이 길이 제한으로 잘렸습니다. 이어서 작성을 누르세요.": {
+  "en": "The answer reached the length limit. Click Continue to resume.",
+  "zh": "回答因长度限制被截断。点击“继续”可接着生成。"
+ },
+ "완료   ·   {0:.1f}초   ·   최근 8회 대화 사용": {
+  "en": "Done   ·   {0:.1f} s   ·   Uses the last 8 exchanges",
+  "zh": "完成   ·   {0:.1f} 秒   ·   使用最近 8 轮对话"
+ },
+ "kuma-harness가 이미 실행 중이지만 응답하지 않습니다. 잠시 후 다시 시도하세요.": {
+  "en": "kuma-harness is already running but not responding. Try again in a moment.",
+  "zh": "kuma-harness 已在运行但没有响应。请稍后再试。"
+ },
+ "kuma-harness를 시작하지 못했습니다": {
+  "en": "kuma-harness couldn't start",
+  "zh": "无法启动 kuma-harness"
+ },
+ "{0}\n\n자세한 내용: {1}": {
+  "en": "{0}\n\nDetails: {1}",
+  "zh": "{0}\n\n详细信息：{1}"
+ },
+ "지난번에 쓰던 글을 복원했습니다.": {
+  "en": "Restored your unsent text.",
+  "zh": "已恢复上次未发送的文字。"
+ },
+ "별도 모델 · Heretic v3 UD-IQ4_XS GGUF": {
+  "en": "Separate model · Heretic v3 UD-IQ4_XS GGUF",
+  "zh": "独立模型 · Heretic v3 UD-IQ4_XS GGUF"
+ },
+ "Strata Compact · 원본": {
+  "en": "Strata Compact · Original",
+  "zh": "Strata Compact · 原版"
+ },
+ "Strata Balanced · 원본": {
+  "en": "Strata Balanced · Original",
+  "zh": "Strata Balanced · 原版"
+ },
+ "코드 · 대화": {
+  "en": "Code · Chat",
+  "zh": "代码 · 对话"
+ },
+ "이미지 스튜디오": {
+  "en": "Image Studio",
+  "zh": "图像工作室"
+ },
+ "메시지 입력 · 이미지는 Ctrl + V 또는 여기에 놓기": {
+  "en": "Type a message · Paste (Ctrl + V) or drop images here",
+  "zh": "输入消息 · 图像可用 Ctrl + V 粘贴或拖到此处"
+ },
+ "예: A small ceramic fox in a moonlit forest, soft light\n수정할 이미지는 Ctrl + V 또는 여기에 놓기": {
+  "en": "e.g. A small ceramic fox in a moonlit forest, soft light\nPaste (Ctrl + V) or drop an image here to edit it",
+  "zh": "例如：A small ceramic fox in a moonlit forest, soft light\n要修改的图像可用 Ctrl + V 粘贴或拖到此处"
+ },
+ "대화 전환": {
+  "en": "Switch chat",
+  "zh": "切换对话"
+ },
+ "아직 전송하지 않은 입력이나 적용하지 않은 변경안이 있습니다. 비우고 이동할까요?": {
+  "en": "You have unsent text or an unapplied edit. Discard it and switch?",
+  "zh": "有未发送的内容或未应用的修改。要清除并切换吗？"
+ },
+ "대화 전환 실패": {
+  "en": "Couldn't switch chats",
+  "zh": "切换对话失败"
+ },
+ "프로젝트 열기": {
+  "en": "Open project",
+  "zh": "打开项目"
+ },
+ "아직 적용하지 않은 수정안이 있습니다. 버리고 프로젝트를 열까요?": {
+  "en": "You have an unapplied edit. Discard it and open the project?",
+  "zh": "有未应用的修改。要放弃并打开项目吗？"
+ },
+ "프로젝트를 열었습니다. 대화는 그대로 이어집니다.": {
+  "en": "Project opened. Your chat continues.",
+  "zh": "已打开项目。当前对话会继续。"
+ },
+ "프로젝트를 열었습니다 · 파일 {0:,}개": {
+  "en": "Project opened · Files: {0:,}",
+  "zh": "已打开项目 · 文件 {0:,} 个"
+ },
+ "수정 대상 ·": {
+  "en": "Edit target ·",
+  "zh": "修改对象 ·"
+ },
+ "도구 실행 · {0}": {
+  "en": "Running tool · {0}",
+  "zh": "正在运行工具 · {0}"
+ },
+ "오류": {
+  "en": "Error",
+  "zh": "错误"
+ },
+ "거부": {
+  "en": "Decline",
+  "zh": "拒绝"
+ },
+ "삭제 실패": {
+  "en": "Couldn't delete",
+  "zh": "删除失败"
+ },
+ "기록 저장 실패": {
+  "en": "Couldn't save the chat history",
+  "zh": "保存记录失败"
+ },
+ "이 이미지의 모델이 등록되어 있지 않습니다.": {
+  "en": "The model used for this image isn't registered.",
+  "zh": "生成该图像的模型未注册。"
+ },
+ "설정을 불러왔지만 기준 이미지를 찾지 못했습니다. 다시 선택하세요.": {
+  "en": "Loaded the settings, but the base image wasn't found. Choose it again.",
+  "zh": "已加载设置，但找不到基准图像。请重新选择。"
+ },
+ "이미지 설정을 읽을 수 없습니다.": {
+  "en": "Couldn't read the image settings.",
+  "zh": "无法读取图像设置。"
+ },
+ "적용 후 파일이 변경되어 취소할 수 없습니다.": {
+  "en": "The file changed after the edit, so it can't be undone.",
+  "zh": "应用后文件又有改动，无法撤销。"
+ },
+ "원본": {
+  "en": "Original",
+  "zh": "原文件"
+ },
+ "변경안": {
+  "en": "Suggested",
+  "zh": "修改建议"
+ },
+ "원본이 바뀌었습니다. 다시 요청하세요.": {
+  "en": "The original file changed. Request the edit again.",
+  "zh": "原文件已改变。请重新请求修改。"
+ },
+ "적용 실패": {
+  "en": "Couldn't apply",
+  "zh": "应用失败"
+ },
+ "수정하기": {
+  "en": "Edit",
+  "zh": "修改"
+ },
+ "생성하기": {
+  "en": "Generate",
+  "zh": "生成"
+ },
+ "수정할 파일을 선택하세요.": {
+  "en": "Choose a file to edit.",
+  "zh": "请选择要修改的文件。"
+ },
+ "이 모델에는 이미지 입력이 설정되지 않았습니다.": {
+  "en": "Image input isn't set up for this model.",
+  "zh": "该模型未配置图像输入。"
+ },
+ "모델을 시작하지 못했습니다. 로그에서 원인을 확인하세요.": {
+  "en": "The model couldn't start. Check the log for the cause.",
+  "zh": "无法启动模型。请在日志中查看原因。"
+ },
+ "GPU 정리 · 이미지 모델 준비": {
+  "en": "Freeing the GPU · Preparing image model",
+  "zh": "正在释放显存 · 准备图像模型"
+ },
+ "도구 연결 중": {
+  "en": "Connecting tools",
+  "zh": "正在连接工具"
+ },
+ "도구를 {0}번 연속 사용해 여기서 멈췄습니다.": {
+  "en": "Paused here after {0} tool rounds in a row.",
+  "zh": "已连续使用工具 {0} 次，在此暂停。"
+ },
+ "저장됨  ·": {
+  "en": "Saved  ·",
+  "zh": "已保存  ·"
+ },
+ "변경점 검토 후 적용하세요.": {
+  "en": "Review the changes, then apply them.",
+  "zh": "请审查改动后再应用。"
+ },
+ "완전한 코드 블록을 찾지 못해 적용을 보류했습니다.": {
+  "en": "No complete code block was found, so nothing can be applied.",
+  "zh": "未找到完整的代码块，暂不应用。"
+ },
+ "대화 저장 실패": {
+  "en": "Couldn't save the chat",
+  "zh": "保存对话失败"
+ },
+ "적용하지 않은 수정안이 있습니다. 닫으면 사라집니다.": {
+  "en": "You have an unapplied edit. It will be lost if you close the app.",
+  "zh": "有未应用的修改，关闭后会丢失。"
+ },
+ "파일": {
+  "en": "Files",
+  "zh": "文件"
+ },
+ "{0}에서 {1}을(를) 실행할까요?": {
+  "en": "Run {1} in {0}?",
+  "zh": "要在 {0} 中运行 {1} 吗？"
+ },
+ "장면 백업 중": {
+  "en": "Backing up the scene",
+  "zh": "正在备份场景"
+ },
+ "변경안의 '{0}' 문자는 원본 인코딩(CP949)으로 저장할 수 없습니다. 원본을 UTF-8로 바꾼 뒤 다시 요청하세요.": {
+  "en": "The character '{0}' in the edit can't be saved in the original encoding (CP949). Convert the file to UTF-8 and try again.",
+  "zh": "修改内容中的字符“{0}”无法以原编码（CP949）保存。请将原文件转换为 UTF-8 后重试。"
+ },
+ "·   고부하": {
+  "en": "·   Heavy",
+  "zh": "·   高负载"
+ },
+ "입력 처리  {0:,} / {1:,} 토큰": {
+  "en": "Processing input  {0:,} / {1:,} tokens",
+  "zh": "处理输入  {0:,} / {1:,} token"
+ },
+ "프로젝트 안의 400KB 이하 파일을 선택하세요.": {
+  "en": "Choose files inside the project, up to 400 KB.",
+  "zh": "请选择项目内不超过 400 KB 的文件。"
+ },
+ "고해상도 생성": {
+  "en": "High resolution",
+  "zh": "高分辨率生成"
+ },
+ "{0} × {1}은 VRAM 부족으로 생성이 느려지거나 실패할 수 있습니다. 계속할까요?": {
+  "en": "{0} × {1} may be slow or fail if there isn't enough VRAM. Continue?",
+  "zh": "{0} × {1} 可能因显存不足而变慢或失败。要继续吗？"
+ },
+ "영문 프롬프트 작성": {
+  "en": "Writing the prompt in English",
+  "zh": "正在编写英文提示词"
+ },
+ "기존 Strata 서버를 먼저 종료하세요.": {
+  "en": "Close the running Strata server first.",
+  "zh": "请先关闭正在运行的 Strata 服务器。"
+ },
+ "이미지 수정": {
+  "en": "Editing image",
+  "zh": "正在修改图像"
+ },
+ "로컬 이미지 생성": {
+  "en": "Generating image",
+  "zh": "正在本地生成图像"
+ },
+ "이미지를 만들지 못했습니다. 로그에서 원인을 확인하세요.": {
+  "en": "Couldn't create the image. Check the log for the cause.",
+  "zh": "无法生成图像。请在日志中查看原因。"
+ },
+ "Blender가 실행 중이 아닙니다. 도구와 권한에서 Blender 열기를 누르세요.": {
+  "en": "Blender isn't running. Click Open Blender in Tools and permissions.",
+  "zh": "Blender 未运行。请在“工具与权限”中点击“打开 Blender”。"
+ },
+ "도구 호출이 길이 제한으로 잘렸습니다. 작업을 더 작게 나눠 요청하세요.": {
+  "en": "The tool call was cut off by the length limit. Ask for a smaller step.",
+  "zh": "工具调用因长度限制被截断。请将任务拆小后再请求。"
+ },
+ "중지한 답변입니다.": {
+  "en": "You stopped this answer.",
+  "zh": "该回答已被停止。"
+ },
+ "오류로 중단된 답변입니다.": {
+  "en": "This answer ended with an error.",
+  "zh": "该回答因错误中断。"
+ },
+ "· 모델은 메모리에 유지됩니다.": {
+  "en": "· The model stays loaded.",
+  "zh": "· 模型仍保留在内存中。"
+ },
+ "도구 작업이 중단되었습니다.": {
+  "en": "The tool work was interrupted.",
+  "zh": "工具操作已中断。"
+ },
+ "도구 작업을 마쳤습니다.": {
+  "en": "The tool work is done.",
+  "zh": "工具操作已完成。"
+ },
+ "이미지를 만들고 있습니다.": {
+  "en": "An image is being created.",
+  "zh": "正在生成图像。"
+ },
+ "답변을 작성하고 있습니다. 지금까지 받은 부분은 저장됩니다.": {
+  "en": "An answer is being written. The part received so far will be saved.",
+  "zh": "正在生成回答。已收到的部分会保存。"
+ },
+ "kuma-harness 종료": {
+  "en": "Close kuma-harness",
+  "zh": "关闭 kuma-harness"
+ },
+ "중지": {
+  "en": "Stop",
+  "zh": "停止"
+ },
+ "중지했습니다. 이미 시작한 작업은 프로그램에서 끝까지 실행될 수 있습니다.": {
+  "en": "Stopped. An action that already started may still finish in the program.",
+  "zh": "已停止。已开始的操作可能仍会在程序中执行完毕。"
+ },
+ "프로젝트 파일을 합계 400KB 이내로 선택하세요.": {
+  "en": "Choose project files of up to 400 KB in total.",
+  "zh": "请选择总计不超过 400 KB 的项目文件。"
+ },
+ "한국어 자동 번역을 끄거나 로컬 언어 모델을 추가하세요.": {
+  "en": "Turn off prompt translation or add a local language model.",
+  "zh": "请关闭自动翻译或添加本地语言模型。"
+ },
+ "영문 변환에 실패했습니다.": {
+  "en": "Couldn't translate the prompt into English.",
+  "zh": "转换为英文失败。"
+ },
+ "사용할 수 있는 도구가 없습니다.": {
+  "en": "No tools are available.",
+  "zh": "没有可用的工具。"
+ },
+ "연결 실패 ·": {
+  "en": "Connection failed ·",
+  "zh": "连接失败 ·"
+ },
+ "응답 오류": {
+  "en": "Response error",
+  "zh": "响应错误"
+ },
+ "도구 호출 작성 중": {
+  "en": "Writing tool call",
+  "zh": "正在编写工具调用"
+ },
+ "종료할까요?": {
+  "en": "Close anyway?",
+  "zh": "要关闭吗？"
+ },
+ "파일을 읽을까요?": {
+  "en": "Read this file?",
+  "zh": "要读取文件吗？"
+ },
+ "파일을 수정할까요?": {
+  "en": "Edit this file?",
+  "zh": "要修改文件吗？"
+ },
+ "새 파일을 만들까요?": {
+  "en": "Create a new file?",
+  "zh": "要创建新文件吗？"
+ },
+ "도구 연결에서 도구를 켜세요.": {
+  "en": "Turn on tools in Tools and permissions.",
+  "zh": "请在“工具与权限”中开启工具。"
+ },
+ "출력 길이 초과 · 부분 수정은 적용할 수 없습니다.": {
+  "en": "The output was too long · A partial edit can't be applied.",
+  "zh": "输出过长 · 无法应用不完整的修改。"
+ },
+ "기준 이미지를 준비하지 못했습니다.": {
+  "en": "Couldn't prepare the base image.",
+  "zh": "无法准备基准图像。"
+ },
+ "복사": {
+  "en": "Copy",
+  "zh": "复制"
+ },
+ "대화 기록": {
+  "en": "Chat history",
+  "zh": "对话记录"
+ },
+ "대화 검색 · Ctrl+H": {
+  "en": "Search chats · Ctrl+H",
+  "zh": "搜索对话 · Ctrl+H"
+ },
+ "프로젝트 열기 · Ctrl+O": {
+  "en": "Open project · Ctrl+O",
+  "zh": "打开项目 · Ctrl+O"
+ },
+ "파일 검색": {
+  "en": "Search files",
+  "zh": "搜索文件"
+ },
+ "설정 불러오기": {
+  "en": "Load settings",
+  "zh": "加载设置"
+ },
+ "이 이미지의 설명, 시드, 해상도를 불러옵니다. 작성 중인 설명은 바뀝니다. · 더블클릭": {
+  "en": "Loads this image's prompt, seed and resolution. Replaces your current prompt. · Double-click",
+  "zh": "加载该图像的提示词、种子和分辨率，会替换当前提示词。 · 双击"
+ },
+ "도구와 권한": {
+  "en": "Tools and permissions",
+  "zh": "工具与权限"
+ },
+ "파일 권한과 Blender 같은 프로그램 연결 (MCP)": {
+  "en": "File access and connections to programs such as Blender (MCP)",
+  "zh": "文件权限及 Blender 等程序的连接 (MCP)"
+ },
+ "결과 폴더": {
+  "en": "Results",
+  "zh": "结果文件夹"
+ },
+ "GPU 비우기": {
+  "en": "Free GPU",
+  "zh": "释放显存"
+ },
+ "앱이 실행한 모델을 종료해 GPU 메모리를 비웁니다": {
+  "en": "Stops the model started by the app to free GPU memory",
+  "zh": "关闭由应用启动的模型以释放显存"
+ },
+ "성능 분석": {
+  "en": "Performance",
+  "zh": "性能分析"
+ },
+ "실시간 성능 분석 · Ctrl+Shift+M": {
+  "en": "Live performance · Ctrl+Shift+M",
+  "zh": "实时性能分析 · Ctrl+Shift+M"
+ },
+ "설정": {
+  "en": "Settings",
+  "zh": "设置"
+ },
+ "사이드바 접기 / 펼치기": {
+  "en": "Show or hide the sidebar",
+  "zh": "折叠 / 展开侧边栏"
+ },
+ "모델 추가": {
+  "en": "Add model",
+  "zh": "添加模型"
+ },
+ "로컬 모델 추가 및 관리": {
+  "en": "Add and manage local models",
+  "zh": "添加和管理本地模型"
+ },
+ "적용 취소": {
+  "en": "Undo",
+  "zh": "撤销"
+ },
+ "답변 복사": {
+  "en": "Copy answer",
+  "zh": "复制回答"
+ },
+ "마지막 적용 취소": {
+  "en": "Undo the last applied edit",
+  "zh": "撤销上次应用的修改"
+ },
+ "마지막 답변 복사": {
+  "en": "Copy the last answer",
+  "zh": "复制最后一条回答"
+ },
+ "이미지 열기": {
+  "en": "Open image",
+  "zh": "打开图像"
+ },
+ "목록에서 선택하거나 1024 x 1536처럼 입력하세요. 가로와 세로는 8의 배수입니다.": {
+  "en": "Choose from the list or type a size such as 1024 x 1536. Width and height must be multiples of 8.",
+  "zh": "从列表中选择，或输入 1024 x 1536 这样的尺寸。宽和高须为 8 的倍数。"
+ },
+ "가로와 세로 바꾸기": {
+  "en": "Swap width and height",
+  "zh": "交换宽和高"
+ },
+ "무작위": {
+  "en": "Random",
+  "zh": "随机"
+ },
+ "제외할 요소": {
+  "en": "What to leave out",
+  "zh": "要排除的内容"
+ },
+ "기준 이미지 해제": {
+  "en": "Remove base image",
+  "zh": "移除基准图像"
+ },
+ "낮추면 원본에 가깝고, 높이면 설명에 맞춰 크게 바뀝니다.": {
+  "en": "Lower stays close to the original. Higher follows your prompt more.",
+  "zh": "数值越低越接近原图，越高则越按描述大幅修改。"
+ },
+ "한국어 자동 번역": {
+  "en": "Translate prompt to English",
+  "zh": "提示词自动译成英文"
+ },
+ "수정안": {
+  "en": "Edit file",
+  "zh": "修改建议"
+ },
+ "선택한 기본 파일의 변경안 만들기": {
+  "en": "Create a suggested edit of the primary file",
+  "zh": "为所选主文件生成修改建议"
+ },
+ "도구": {
+  "en": "Tools",
+  "zh": "工具"
+ },
+ "허용한 파일 작업과 연결한 프로그램(MCP)을 이 대화에서 사용": {
+  "en": "Use allowed file actions and connected programs (MCP) in this chat",
+  "zh": "在此对话中使用允许的文件操作和已连接的程序 (MCP)"
+ },
+ "변경 검토": {
+  "en": "Review",
+  "zh": "审查改动"
+ },
+ "폴더에서 터미널 열기": {
+  "en": "Open a terminal in the folder",
+  "zh": "在文件夹中打开终端"
+ },
+ "무작위 시드": {
+  "en": "Random seed",
+  "zh": "随机种子"
+ },
+ "준비됨": {
+  "en": "Ready",
+  "zh": "就绪"
+ },
+ "로그 열기": {
+  "en": "Open log",
+  "zh": "打开日志"
+ },
+ "복사됨": {
+  "en": "Copied",
+  "zh": "已复制"
+ },
+ "실행": {
+  "en": "Run",
+  "zh": "执行"
+ },
+ "고정 · 최근 대화": {
+  "en": "Pinned · Recent",
+  "zh": "置顶 · 最近对话"
+ },
+ "삭제 · 휴지통에서 복원할 수 있습니다": {
+  "en": "Delete · You can restore it from the trash",
+  "zh": "删除 · 可从回收站恢复"
+ },
+ "대화 삭제": {
+  "en": "Delete chat",
+  "zh": "删除对话"
+ },
+ "프로젝트": {
+  "en": "Project",
+  "zh": "项目"
+ },
+ "최근 이미지": {
+  "en": "Recent images",
+  "zh": "最近的图像"
+ },
+ "●   로컬 연결   ·   127.0.0.1": {
+  "en": "●   Local   ·   127.0.0.1",
+  "zh": "●   本地连接   ·   127.0.0.1"
+ },
+ "무엇을 만들어 볼까요?": {
+  "en": "What would you like to make?",
+  "zh": "想做点什么？"
+ },
+ "프로젝트를 열거나 아래에서 시작할 작업을 선택하세요.": {
+  "en": "Open a project or pick a task to start.",
+  "zh": "打开项目，或从下面选择要开始的任务。"
+ },
+ "코드 설명": {
+  "en": "Explain code",
+  "zh": "解释代码"
+ },
+ "실행 흐름 파악": {
+  "en": "See how it runs",
+  "zh": "了解执行流程"
+ },
+ "선택한 코드의 실행 흐름과 핵심 함수를 설명해 줘.": {
+  "en": "Explain how the selected code runs and what its key functions do.",
+  "zh": "请解释所选代码的执行流程和关键函数。"
+ },
+ "버그 검토": {
+  "en": "Find bugs",
+  "zh": "检查错误"
+ },
+ "문제와 원인 찾기": {
+  "en": "Problems and causes",
+  "zh": "查找问题和原因"
+ },
+ "선택한 코드에서 실제 버그와 경계 조건을 찾아 근거와 수정 방법을 알려줘.": {
+  "en": "Find real bugs and edge cases in the selected code, with evidence and how to fix them.",
+  "zh": "请找出所选代码中的实际错误和边界情况，并说明依据和修改方法。"
+ },
+ "테스트 작성": {
+  "en": "Write tests",
+  "zh": "编写测试"
+ },
+ "예외 상황 검증": {
+  "en": "Check edge cases",
+  "zh": "验证异常情况"
+ },
+ "선택한 코드의 핵심 동작과 예외 상황을 검증하는 테스트를 작성해 줘.": {
+  "en": "Write tests that check the main behavior and edge cases of the selected code.",
+  "zh": "请为所选代码的核心行为和异常情况编写测试。"
+ },
+ "생성 설정": {
+  "en": "Generation settings",
+  "zh": "生成设置"
+ },
+ "이미지 모델": {
+  "en": "Image model",
+  "zh": "图像模型"
+ },
+ "해상도": {
+  "en": "Resolution",
+  "zh": "分辨率"
+ },
+ "시드": {
+  "en": "Seed",
+  "zh": "种子"
+ },
+ "이미지 기반 수정 · 선택 사항": {
+  "en": "Edit an image · Optional",
+  "zh": "基于图像修改 · 可选"
+ },
+ "보이는 이미지 수정": {
+  "en": "Edit shown image",
+  "zh": "修改当前图像"
+ },
+ "파일에서 선택": {
+  "en": "Choose file",
+  "zh": "选择文件"
+ },
+ "Ctrl + Enter로 전송": {
+  "en": "Ctrl + Enter to send",
+  "zh": "Ctrl + Enter 发送"
+ },
+ "이번 답변은 모두 허용": {
+  "en": "Allow all for this reply",
+  "zh": "本次回答全部允许"
+ },
+ "답변을 준비하고 있습니다…": {
+  "en": "Preparing an answer…",
+  "zh": "正在准备回答…"
+ },
+ "실행 내역": {
+  "en": "Details",
+  "zh": "执行记录"
+ },
+ "해상도 · 직접 입력 가능": {
+  "en": "Resolution · or type your own",
+  "zh": "分辨率 · 可直接输入"
+ },
+ "도구 사용 ·": {
+  "en": "Tools used ·",
+  "zh": "使用的工具 ·"
+ },
+ "이어서 작성": {
+  "en": "Continue",
+  "zh": "继续"
+ },
+ "kuma-harness · 설정": {
+  "en": "kuma-harness · Settings",
+  "zh": "kuma-harness · 设置"
+ },
+ "물리 RAM 사용": {
+  "en": "RAM in use",
+  "zh": "物理内存使用"
+ },
+ "사용 가능한 RAM": {
+  "en": "Available RAM",
+  "zh": "可用内存"
+ },
+ "활성 페이지 파일": {
+  "en": "Active page file",
+  "zh": "当前页面文件"
+ },
+ "페이지 파일 사용": {
+  "en": "Page file in use",
+  "zh": "页面文件使用"
+ },
+ "시작할 때 선택할 모델": {
+  "en": "Model selected at startup",
+  "zh": "启动时选择的模型"
+ },
+ "성능 분석 갱신 간격": {
+  "en": "Performance refresh interval",
+  "zh": "性能分析刷新间隔"
+ },
+ "파일·도구 권한": {
+  "en": "File and tool permissions",
+  "zh": "文件与工具权限"
+ },
+ "측정 중": {
+  "en": "Measuring",
+  "zh": "测量中"
+ },
+ "VRAM 사용": {
+  "en": "VRAM in use",
+  "zh": "显存使用"
+ },
+ "없음": {
+  "en": "None",
+  "zh": "无"
+ },
+ "Windows 저장 설정": {
+  "en": "Saved Windows setting",
+  "zh": "Windows 已保存的设置"
+ },
+ "{0}초": {
+  "en": "{0} s",
+  "zh": "{0} 秒"
+ },
+ "취소": {
+  "en": "Cancel",
+  "zh": "取消"
+ },
+ "저장": {
+  "en": "Save",
+  "zh": "保存"
+ },
+ "설정을 저장했습니다.": {
+  "en": "Settings saved.",
+  "zh": "已保存设置。"
+ },
+ "kuma-harness · 성능 분석": {
+  "en": "kuma-harness · Performance",
+  "zh": "kuma-harness · 性能分析"
+ },
+ "일시 정지": {
+  "en": "Pause",
+  "zh": "暂停"
+ },
+ "시스템 정보를 확인하고 있습니다.": {
+  "en": "Checking system information.",
+  "zh": "正在读取系统信息。"
+ },
+ "PC 전체 기준입니다. 입출력은 물리 디스크 단위이며 같은 디스크의 파티션에는 같은 속도가 표시됩니다.": {
+  "en": "Values are for the whole PC. Disk speeds are per physical disk, so partitions on the same disk show the same speed.",
+  "zh": "数据针对整台电脑。读写速度按物理磁盘统计，同一磁盘上的分区显示相同速度。"
+ },
+ "최근 60초   ·   {0}초 간격": {
+  "en": "Last 60 s   ·   every {0} s",
+  "zh": "最近 60 秒   ·   每 {0} 秒"
+ },
+ "{0}개 논리 프로세서": {
+  "en": "{0} logical processors",
+  "zh": "{0} 个逻辑处理器"
+ },
+ "사용 가능 RAM  {0:.1f} GiB     ·     페이지 파일  {1}     ·     {2} 갱신": {
+  "en": "Available RAM  {0:.1f} GiB     ·     Page file  {1}     ·     Updated {2}",
+  "zh": "可用内存  {0:.1f} GiB     ·     页面文件  {1}     ·     {2} 更新"
+ },
+ "활성 파일과 저장된 설정이 다릅니다. 재부팅 후 다시 확인하세요.": {
+  "en": "The active page file differs from the saved setting. Restart Windows and check again.",
+  "zh": "当前页面文件与已保存的设置不同。请重启电脑后再查看。"
+ },
+ "저장 공간과 디스크 입출력": {
+  "en": "Storage and disk activity",
+  "zh": "存储空间与磁盘读写"
+ },
+ "드라이브": {
+  "en": "Drive",
+  "zh": "驱动器"
+ },
+ "공간 사용률": {
+  "en": "Space used",
+  "zh": "空间使用率"
+ },
+ "사용 / 전체": {
+  "en": "Used / Total",
+  "zh": "已用 / 总计"
+ },
+ "읽기 MiB/s": {
+  "en": "Read MiB/s",
+  "zh": "读取 MiB/s"
+ },
+ "쓰기 MiB/s": {
+  "en": "Write MiB/s",
+  "zh": "写入 MiB/s"
+ },
+ "계속 측정": {
+  "en": "Resume",
+  "zh": "继续测量"
+ },
+ "온도 정보 없음": {
+  "en": "No temperature data",
+  "zh": "无温度信息"
+ },
+ "측정 불가": {
+  "en": "Unavailable",
+  "zh": "无法测量"
+ },
+ "·  자동": {
+  "en": "·  Automatic",
+  "zh": "·  自动"
+ },
+ "NVIDIA 정보 없음": {
+  "en": "No NVIDIA data",
+  "zh": "无 NVIDIA 信息"
+ },
+ "여유 공간 {0:.1f} GiB": {
+  "en": "{0:.1f} GiB free",
+  "zh": "剩余空间 {0:.1f} GiB"
+ },
+ "로컬 모델 관리": {
+  "en": "Manage local models",
+  "zh": "管理本地模型"
+ },
+ "{0} {1}으로 보관했습니다. 빠진 모델은 다시 추가하세요.": {
+  "en": "{0} The file was kept as {1}. Add any missing models again.",
+  "zh": "{0} 已将其保存为 {1}。缺少的模型请重新添加。"
+ },
+ "＋ 모델 추가": {
+  "en": "＋ Add model",
+  "zh": "＋ 添加模型"
+ },
+ "내 모델": {
+  "en": "My models",
+  "zh": "我的模型"
+ },
+ "GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL .safetensors": {
+  "en": "GGUF text models  ·  Qwen4 .strata  ·  SDXL .safetensors",
+  "zh": "GGUF 文本模型  ·  Qwen4 .strata  ·  SDXL .safetensors"
+ },
+ "아래 파일 추가 버튼으로 첫 모델을 등록하세요.": {
+  "en": "Use Add file below to register your first model.",
+  "zh": "请用下方的“添加文件”按钮注册第一个模型。"
+ },
+ "원본 파일은 이동하거나 복사하지 않습니다. 신뢰하는 모델만 추가하세요.": {
+  "en": "Files are not moved or copied. Add only models you trust.",
+  "zh": "不会移动或复制原文件。请只添加可信的模型。"
+ },
+ "모델 파일 선택": {
+  "en": "Choose a model file",
+  "zh": "选择模型文件"
+ },
+ "모델 (*.gguf *.strata *.safetensors)": {
+  "en": "Models (*.gguf *.strata *.safetensors)",
+  "zh": "模型 (*.gguf *.strata *.safetensors)"
+ },
+ "등록 해제": {
+  "en": "Unregister",
+  "zh": "取消注册"
+ },
+ "파일 추가": {
+  "en": "Add file",
+  "zh": "添加文件"
+ },
+ "GGUF 헤더가 없습니다.": {
+  "en": "The file has no GGUF header.",
+  "zh": "没有 GGUF 文件头。"
+ },
+ "GGUF 버전이나 파일 크기를 확인하세요.": {
+  "en": "Check the GGUF version or file size.",
+  "zh": "请检查 GGUF 版本或文件大小。"
+ },
+ "분할 파일 수를 확인하세요.": {
+  "en": "Check the number of split files.",
+  "zh": "请检查分卷文件的数量。"
+ },
+ "보조 파일 대신 텍스트 모델을 선택하세요.": {
+  "en": "Choose the text model, not a supporting file.",
+  "zh": "请选择文本模型，而不是辅助文件。"
+ },
+ "llama.cpp 실행 엔진이 없습니다. 설치 안내를 확인하세요.": {
+  "en": "The llama.cpp engine is missing. See the installation guide.",
+  "zh": "缺少 llama.cpp 引擎。请查看安装说明。"
+ },
+ "{0} 일부 모델이 보이지 않을 수 있습니다.": {
+  "en": "{0} Some models may be missing from the list.",
+  "zh": "{0} 部分模型可能不会显示。"
+ },
+ "Heretic v3 · 별도 UD-IQ4_XS GGUF": {
+  "en": "Heretic v3 · Separate UD-IQ4_XS GGUF",
+  "zh": "Heretic v3 · 独立的 UD-IQ4_XS GGUF"
+ },
+ "·    기본": {
+  "en": "·    Built-in",
+  "zh": "·    默认"
+ },
+ "/    SDXL    ·    기본": {
+  "en": "/    SDXL    ·    Built-in",
+  "zh": "/    SDXL    ·    默认"
+ },
+ "표시 이름": {
+  "en": "Display name",
+  "zh": "显示名称"
+ },
+ "실행 엔진": {
+  "en": "Engine",
+  "zh": "运行引擎"
+ },
+ "파일 크기": {
+  "en": "File size",
+  "zh": "文件大小"
+ },
+ "등록 완료 · 처음 요청할 때 모델을 불러옵니다.": {
+  "en": "Registered · The model loads on the first request.",
+  "zh": "注册完成 · 首次请求时加载模型。"
+ },
+ "분할 파일이 필요합니다. {0}": {
+  "en": "A split file is missing: {0}",
+  "zh": "缺少分卷文件：{0}"
+ },
+ "Strata Terminal 및 balanced.json 기준 프로필이 필요합니다. README의 선택 설치를 확인하세요.": {
+  "en": "Strata Terminal and a base balanced.json profile are required. See the optional Strata section in the README.",
+  "zh": "需要 Strata Terminal 和基准配置 balanced.json。请查看 README 中的 Strata 可选设置。"
+ },
+ "같은 폴더에 Qwen4-35B-A3B-PLE-Q4.gguf를 넣어 주세요.": {
+  "en": "Put Qwen4-35B-A3B-PLE-Q4.gguf in the same folder.",
+  "zh": "请将 Qwen4-35B-A3B-PLE-Q4.gguf 放在同一文件夹中。"
+ },
+ "GGUF, .strata 또는 SDXL .safetensors 파일을 선택하세요.": {
+  "en": "Choose a GGUF, .strata or SDXL .safetensors file.",
+  "zh": "请选择 GGUF、.strata 或 SDXL .safetensors 文件。"
+ },
+ "모델 목록 일부를 읽지 못해": {
+  "en": "Part of the model list couldn't be read.",
+  "zh": "无法读取部分模型列表。"
+ },
+ "모델 경로를 확인하세요.": {
+  "en": "Check the model path.",
+  "zh": "请检查模型路径。"
+ },
+ "로컬 언어 모델을 먼저 추가하세요.": {
+  "en": "Add a local language model first.",
+  "zh": "请先添加本地语言模型。"
+ },
+ "등록을 해제할까요? 원본은 유지됩니다.": {
+  "en": "— unregister this model? The file is kept.",
+  "zh": "要取消注册吗？原文件会保留。"
+ },
+ "이미 등록한 파일입니다.": {
+  "en": "This file is already registered.",
+  "zh": "该文件已注册。"
+ },
+ "컨텍스트": {
+  "en": "Context",
+  "zh": "上下文"
+ },
+ "등록하고 선택": {
+  "en": "Register and select",
+  "zh": "注册并选择"
+ },
+ "다른 표시 이름을 입력하세요.": {
+  "en": "Enter a different display name.",
+  "zh": "请输入其他显示名称。"
+ },
+ "등록 실패": {
+  "en": "Couldn't register",
+  "zh": "注册失败"
+ },
+ "Strata 파일이 아닙니다.": {
+  "en": "This is not a Strata file.",
+  "zh": "不是 Strata 文件。"
+ },
+ "모델 파일이 불완전합니다.": {
+  "en": "The model file is incomplete.",
+  "zh": "模型文件不完整。"
+ },
+ "Qwen4-35B-A3B Compact, Balanced, Ultra 팩만 지원합니다.": {
+  "en": "Only Qwen4-35B-A3B Compact, Balanced and Ultra packs are supported.",
+  "zh": "仅支持 Qwen4-35B-A3B Compact、Balanced 和 Ultra 包。"
+ },
+ "이미지 엔진이 없습니다.": {
+  "en": "The image engine is missing.",
+  "zh": "缺少图像引擎。"
+ },
+ "모델 목록이 손상되어": {
+  "en": "The model list was damaged.",
+  "zh": "模型列表已损坏。"
+ },
+ "생성 방식": {
+  "en": "Generation mode",
+  "zh": "生成方式"
+ },
+ "지원하지 않는 모델 헤더입니다.": {
+  "en": "The model header isn't supported.",
+  "zh": "不支持该模型文件头。"
+ },
+ "SDXL 전체 체크포인트를 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다.": {
+  "en": "Choose a full SDXL checkpoint. LoRA and standalone VAE files aren't supported.",
+  "zh": "请选择完整的 SDXL 检查点。不支持 LoRA 和单独的 VAE 文件。"
+ },
+ "파일 크기가 헤더와 다릅니다. 다운로드를 확인하세요.": {
+  "en": "The file size doesn't match its header. Check the download.",
+  "zh": "文件大小与文件头不符。请检查下载是否完整。"
+ },
+ "이미지 파일을 열 수 없습니다.": {
+  "en": "Couldn't open the image file.",
+  "zh": "无法打开图像文件。"
+ },
+ "이미지": {
+  "en": "Image",
+  "zh": "图像"
+ },
+ "이미지 첨부 · Ctrl+V 또는 파일을 입력창에 놓으세요": {
+  "en": "Attach images · Ctrl+V or drop files on the input box",
+  "zh": "附加图像 · Ctrl+V 或将文件拖到输入框"
+ },
+ "이미지 첨부": {
+  "en": "Attach images",
+  "zh": "附加图像"
+ },
+ "GGUF용 strata-vision.exe와 Qwen4 mmproj 파일이 필요합니다.": {
+  "en": "strata-vision.exe and the Qwen4 mmproj file are needed for GGUF.",
+  "zh": "GGUF 需要 strata-vision.exe 和 Qwen4 mmproj 文件。"
+ },
+ "런타임 폴더에 Qwen4-35B-A3B-Vision.strata가 필요합니다.": {
+  "en": "Qwen4-35B-A3B-Vision.strata is needed in the runtime folder.",
+  "zh": "运行时文件夹中需要 Qwen4-35B-A3B-Vision.strata。"
+ },
+ "PNG, JPG, BMP, WebP 파일을 선택하세요.": {
+  "en": "Choose PNG, JPG, BMP or WebP files.",
+  "zh": "请选择 PNG、JPG、BMP 或 WebP 文件。"
+ },
+ "이미지 크기나 형식을 확인하세요.": {
+  "en": "Check the image size or format.",
+  "zh": "请检查图像的大小或格式。"
+ },
+ "이미지 입력은 Vision이 설치된 Qwen4 Strata 모델을 선택하세요.": {
+  "en": "For image input, choose a Qwen4 Strata model with Vision installed.",
+  "zh": "若要输入图像，请选择已安装 Vision 的 Qwen4 Strata 模型。"
+ },
+ "이미지 {0}장 첨부 · 이번 질문에만 전송": {
+  "en": "Images attached: {0} · Sent with this question only",
+  "zh": "已附加 {0} 张图像 · 仅随本次问题发送"
+ },
+ "이미지 {0}장 첨부": {
+  "en": "Images attached: {0}",
+  "zh": "已附加 {0} 张图像"
+ },
+ "이미지 첨부 해제": {
+  "en": "Image removed",
+  "zh": "已移除图像"
+ },
+ "첨부 해제": {
+  "en": "Remove",
+  "zh": "移除附件"
+ },
+ "한 번에 최대 4장까지 첨부할 수 있습니다.": {
+  "en": "You can attach up to 4 images at once.",
+  "zh": "一次最多可附加 4 张图像。"
+ },
+ "이미지 변환 실패": {
+  "en": "Couldn't convert the image",
+  "zh": "图像转换失败"
+ },
+ "제목 없는 대화": {
+  "en": "Untitled chat",
+  "zh": "无标题对话"
+ },
+ "제목 변경": {
+  "en": "Rename chat",
+  "zh": "更改标题"
+ },
+ "대화 제목": {
+  "en": "Chat title",
+  "zh": "对话标题"
+ },
+ "kuma-harness · 대화 기록": {
+  "en": "kuma-harness · Chat history",
+  "zh": "kuma-harness · 对话记录"
+ },
+ "제목, 질문, 답변 또는 모델 검색    ·    Ctrl + F": {
+  "en": "Search titles, questions, answers or models    ·    Ctrl + F",
+  "zh": "搜索标题、问题、回答或模型    ·    Ctrl + F"
+ },
+ "내보내기": {
+  "en": "Export",
+  "zh": "导出"
+ },
+ "복원": {
+  "en": "Restore",
+  "zh": "恢复"
+ },
+ "영구 삭제": {
+  "en": "Delete forever",
+  "zh": "永久删除"
+ },
+ "휴지통 비우기": {
+  "en": "Empty trash",
+  "zh": "清空回收站"
+ },
+ "이어가기": {
+  "en": "Open",
+  "zh": "打开"
+ },
+ "{0}개": {
+  "en": "{0} chats",
+  "zh": "{0} 个"
+ },
+ "대화 {0}개": {
+  "en": "Chats: {0}",
+  "zh": "{0} 个对话"
+ },
+ "대화 내보내기": {
+  "en": "Export chat",
+  "zh": "导出对话"
+ },
+ "기록 색인을 읽지 못했습니다.": {
+  "en": "Couldn't read the history index.",
+  "zh": "无法读取记录索引。"
+ },
+ "현재 대화를 읽지 못했습니다. 저장 전 원본을 백업합니다.": {
+  "en": "Couldn't read the current chat. The original will be backed up before saving.",
+  "zh": "无法读取当前对话。保存前会备份原文件。"
+ },
+ "기록을 열 수 없습니다.": {
+  "en": "Couldn't open the chat.",
+  "zh": "无法打开记录。"
+ },
+ "나": {
+  "en": "You",
+  "zh": "我"
+ },
+ "모든 대화": {
+  "en": "All chats",
+  "zh": "所有对话"
+ },
+ "고정한 대화": {
+  "en": "Pinned chats",
+  "zh": "置顶的对话"
+ },
+ "휴지통": {
+  "en": "Trash",
+  "zh": "回收站"
+ },
+ "최근 수정순": {
+  "en": "Recently changed",
+  "zh": "最近修改"
+ },
+ "오래된 순": {
+  "en": "Oldest first",
+  "zh": "最早的在前"
+ },
+ "제목순": {
+  "en": "By title",
+  "zh": "按标题"
+ },
+ "닫기": {
+  "en": "Close",
+  "zh": "关闭"
+ },
+ "휴지통 ({0})": {
+  "en": "Trash ({0})",
+  "zh": "回收站 ({0})"
+ },
+ "읽을 수 없는 기록 {0}개 제외": {
+  "en": "{0} unreadable left out",
+  "zh": "已排除 {0} 个无法读取的记录"
+ },
+ "{0}   ·   메시지 {1}개   ·": {
+  "en": "{0}   ·   Messages: {1}   ·",
+  "zh": "{0}   ·   消息 {1} 条   ·"
+ },
+ "{0}을(를) 영구 삭제할까요?\n되돌릴 수 없습니다.": {
+  "en": "Delete forever? {0}\nThis can't be undone.",
+  "zh": "要永久删除{0}吗？\n此操作无法撤销。"
+ },
+ "Markdown 저장 완료": {
+  "en": "Saved as Markdown",
+  "zh": "已保存为 Markdown"
+ },
+ "영구 삭제한 대화는 되돌릴 수 없습니다.": {
+  "en": "Chats deleted forever can't be recovered.",
+  "zh": "永久删除的对话无法恢复。"
+ },
+ "더블클릭 열기  ·  F2 이름 변경  ·  Delete 삭제  ·  Ctrl/Shift로 여러 개 선택": {
+  "en": "Double-click to open  ·  F2 Rename  ·  Delete  ·  Ctrl/Shift to select several",
+  "zh": "双击打开  ·  F2 重命名  ·  Delete 删除  ·  Ctrl/Shift 多选"
+ },
+ "검색 결과가 없습니다": {
+  "en": "No results",
+  "zh": "没有搜索结果"
+ },
+ "검색어 또는 필터를 바꿔 보세요.": {
+  "en": "Try another search or filter.",
+  "zh": "请更换搜索词或筛选条件。"
+ },
+ "첫 답변을 받으면 여기에 표시됩니다.": {
+  "en": "Chats appear here after the first answer.",
+  "zh": "收到第一条回答后会显示在这里。"
+ },
+ "대화 {0}개를 복원했습니다.": {
+  "en": "Chats restored: {0}",
+  "zh": "已恢复 {0} 个对话。"
+ },
+ "대화 {0}개를 휴지통으로 옮겼습니다. 휴지통에서 복원할 수 있습니다.": {
+  "en": "Chats moved to the trash: {0}. You can restore them from there.",
+  "zh": "已将 {0} 个对话移到回收站，可从回收站恢复。"
+ },
+ "저장 실패": {
+  "en": "Couldn't save",
+  "zh": "保存失败"
+ },
+ "·   현재 대화": {
+  "en": "·   Current chat",
+  "zh": "·   当前对话"
+ },
+ "휴지통이 비어 있습니다": {
+  "en": "The trash is empty",
+  "zh": "回收站为空"
+ },
+ "저장된 대화가 없습니다": {
+  "en": "No saved chats",
+  "zh": "没有已保存的对话"
+ },
+ "Blender 애드온을 설치하는 중": {
+  "en": "Installing the Blender add-on",
+  "zh": "正在安装 Blender 插件"
+ },
+ "mcpServers 설정을 붙여 넣으세요.": {
+  "en": "Paste an mcpServers configuration.",
+  "zh": "请粘贴 mcpServers 配置。"
+ },
+ "실행 환경을 준비하는 중": {
+  "en": "Preparing the environment",
+  "zh": "正在准备运行环境"
+ },
+ "Blender 연결 도구를 설치하는 중": {
+  "en": "Installing the Blender connector",
+  "zh": "正在安装 Blender 连接工具"
+ },
+ "애드온 설치 결과를 확인하지 못했습니다.": {
+  "en": "Couldn't confirm that the add-on was installed.",
+  "zh": "无法确认插件的安装结果。"
+ },
+ "실행 파일을 찾을 수 없습니다. {0}": {
+  "en": "Program not found: {0}",
+  "zh": "找不到可执行文件：{0}"
+ },
+ "도구 서버가 종료되었습니다. 로그를 확인하세요.": {
+  "en": "The tool server closed. Check its log.",
+  "zh": "工具服务器已关闭。请查看日志。"
+ },
+ "[결과가 길어 여기까지만 전달]": {
+  "en": "[The result was long and is cut off here]",
+  "zh": "[结果较长，仅传递到此处]"
+ },
+ "JSON 형식이 올바르지 않습니다.": {
+  "en": "The JSON isn't valid.",
+  "zh": "JSON 格式不正确。"
+ },
+ "{0}: 주소(url)로 연결하는 서버는 아직 지원하지 않습니다.": {
+  "en": "{0}: servers that connect by URL aren't supported yet.",
+  "zh": "{0}：暂不支持通过网址 (url) 连接的服务器。"
+ },
+ "{0}: 실행 명령(command)이 없습니다.": {
+  "en": "{0}: no command was given.",
+  "zh": "{0}：缺少启动命令 (command)。"
+ },
+ "도구 연결 설정을 읽지 못했습니다. 다시 추가하세요.": {
+  "en": "Couldn't read the tool connection settings. Add them again.",
+  "zh": "无法读取工具连接设置。请重新添加。"
+ },
+ "설치하지 못했습니다.": {
+  "en": "Couldn't install.",
+  "zh": "安装失败。"
+ },
+ "설치 도구를 받는 중": {
+  "en": "Downloading the installer",
+  "zh": "正在下载安装工具"
+ },
+ "애드온을 설치하지 못했습니다.": {
+  "en": "Couldn't install the add-on.",
+  "zh": "无法安装插件。"
+ },
+ "Blender 연결 도구가 설치되지 않았습니다. 설치를 먼저 누르세요.": {
+  "en": "The Blender connector isn't installed. Click Install first.",
+  "zh": "未安装 Blender 连接工具。请先点击“安装”。"
+ },
+ "도구 서버가 종료되었습니다.": {
+  "en": "The tool server closed.",
+  "zh": "工具服务器已关闭。"
+ },
+ "내려받은 파일이 올바르지 않아 설치를 중단했습니다.": {
+  "en": "The downloaded file isn't valid, so the installation was stopped.",
+  "zh": "下载的文件不正确，已停止安装。"
+ },
+ "응답 시간이 초과되었습니다.": {
+  "en": "The tool took too long to respond.",
+  "zh": "响应超时。"
+ },
+ "도구 실행 내역": {
+  "en": "Tool details",
+  "zh": "工具执行记录"
+ },
+ "(입력 없음)": {
+  "en": "(no input)",
+  "zh": "（无输入）"
+ },
+ "예: npx, uvx 또는 실행 파일 경로": {
+  "en": "e.g. npx, uvx or a program path",
+  "zh": "例如 npx、uvx 或可执行文件路径"
+ },
+ "한 줄에 하나씩": {
+  "en": "One per line",
+  "zh": "每行一个"
+ },
+ "이름=값, 한 줄에 하나씩": {
+  "en": "NAME=value, one per line",
+  "zh": "名称=值，每行一个"
+ },
+ "이름": {
+  "en": "Name",
+  "zh": "名称"
+ },
+ "실행 명령": {
+  "en": "Command",
+  "zh": "启动命令"
+ },
+ "인수": {
+  "en": "Arguments",
+  "zh": "参数"
+ },
+ "환경 변수": {
+  "en": "Environment variables",
+  "zh": "环境变量"
+ },
+ "직접 입력": {
+  "en": "Enter manually",
+  "zh": "手动输入"
+ },
+ "{\n  \"mcpServers\": {\n    \"이름\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"패키지\"]\n    }\n  }\n}": {
+  "en": "{\n  \"mcpServers\": {\n    \"name\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"package\"]\n    }\n  }\n}",
+  "zh": "{\n  \"mcpServers\": {\n    \"名称\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"软件包\"]\n    }\n  }\n}"
+ },
+ "추가한 서버는 이 PC에서 내 권한으로 실행됩니다. 신뢰하는 서버만 추가하세요. 환경 변수는 암호화하지 않고 저장합니다.": {
+  "en": "Servers run on this PC with your user rights. Add only ones you trust. Environment variables are saved without encryption.",
+  "zh": "添加的服务器会在本机以您的权限运行。请只添加可信的服务器。环境变量不会加密保存。"
+ },
+ "kuma-harness · 도구와 권한": {
+  "en": "kuma-harness · Tools and permissions",
+  "zh": "kuma-harness · 工具与权限"
+ },
+ "Blender 추가": {
+  "en": "Add Blender",
+  "zh": "添加 Blender"
+ },
+ "서버 추가": {
+  "en": "Add server",
+  "zh": "添加服务器"
+ },
+ "사용": {
+  "en": "Enabled",
+  "zh": "启用"
+ },
+ "사용할 도구": {
+  "en": "Tools to use",
+  "zh": "使用的工具"
+ },
+ "바꾸는 작업은 실행 전에 묻기": {
+  "en": "Ask before running actions that change things",
+  "zh": "执行修改类操作前询问"
+ },
+ "안전 모드 · 파일, 인터넷, 다른 프로그램에 접근하는 코드 차단": {
+  "en": "Safe mode · Blocks code that accesses files, the internet or other programs",
+  "zh": "安全模式 · 阻止访问文件、互联网和其他程序的代码"
+ },
+ "연결하기": {
+  "en": "Connect",
+  "zh": "连接"
+ },
+ "편집": {
+  "en": "Edit",
+  "zh": "编辑"
+ },
+ "도구를 켠 대화에서 모델이 할 수 있는 일을 정합니다. 열어 둔 프로젝트와 아래에 추가한 폴더 밖은 접근할 수 없습니다.": {
+  "en": "Choose what the model may do in chats with Tools on. It can't access anything outside the open project and the folders you add below.",
+  "zh": "设置模型在开启工具的对话中可以做什么。无法访问已打开的项目和下方添加的文件夹以外的内容。"
+ },
+ "목록에서 제거": {
+  "en": "Remove from list",
+  "zh": "从列表中移除"
+ },
+ "파일 삭제 기능은 없습니다. 수정 전 원본은 Outputs 폴더에 백업합니다. .env, 키, 인증 정보로 보이는 파일과 Git 내부 파일은 항상 차단합니다.": {
+  "en": "There is no delete tool. Originals are backed up to the Outputs folder before edits. Git's internal files and files that look like .env files, keys or credentials are always blocked.",
+  "zh": "没有删除文件的功能。修改前会将原文件备份到 Outputs 文件夹。看起来像 .env、密钥或凭据的文件以及 Git 内部文件始终禁止访问。"
+ },
+ "접근을 허용할 폴더": {
+  "en": "Folder to allow",
+  "zh": "允许访问的文件夹"
+ },
+ "○  꺼짐": {
+  "en": "○  Off",
+  "zh": "○  已关闭"
+ },
+ "설치를 시작합니다": {
+  "en": "Starting the installation",
+  "zh": "开始安装"
+ },
+ "연결하는 중": {
+  "en": "Connecting",
+  "zh": "正在连接"
+ },
+ "서버 편집": {
+  "en": "Edit server",
+  "zh": "编辑服务器"
+ },
+ "설정 붙여넣기 (JSON)": {
+  "en": "Paste configuration (JSON)",
+  "zh": "粘贴配置 (JSON)"
+ },
+ "대화 모델이 파일과 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다.": {
+  "en": "Lets the chat model work with files and other programs. Turn on Tools below the chat input to use it.",
+  "zh": "让对话模型操作文件和其他程序。打开对话输入框下方的“工具”即可使用。"
+ },
+ "1. 연결 도구와 Blender 애드온": {
+  "en": "1. Connector and Blender add-on",
+  "zh": "1. 连接工具和 Blender 插件"
+ },
+ "설치": {
+  "en": "Install",
+  "zh": "安装"
+ },
+ "2. Blender 실행": {
+  "en": "2. Start Blender",
+  "zh": "2. 启动 Blender"
+ },
+ "Blender 열기": {
+  "en": "Open Blender",
+  "zh": "打开 Blender"
+ },
+ "3. 연결": {
+  "en": "3. Connect",
+  "zh": "3. 连接"
+ },
+ "파일 접근": {
+  "en": "File access",
+  "zh": "文件访问"
+ },
+ "읽기 · 목록, 내용, 검색": {
+  "en": "Read · list, contents, search",
+  "zh": "读取 · 列表、内容、搜索"
+ },
+ "수정 · 기존 파일 바꾸기": {
+  "en": "Edit · change existing files",
+  "zh": "修改 · 更改现有文件"
+ },
+ "만들기 · 새 파일": {
+  "en": "Create · new files",
+  "zh": "创建 · 新文件"
+ },
+ "허용": {
+  "en": "Allow",
+  "zh": "允许"
+ },
+ "실행 전에 묻기": {
+  "en": "Ask first",
+  "zh": "执行前询问"
+ },
+ "차단": {
+  "en": "Block",
+  "zh": "禁止"
+ },
+ "접근할 수 있는 폴더": {
+  "en": "Folders the model can access",
+  "zh": "可访问的文件夹"
+ },
+ "폴더 추가": {
+  "en": "Add folder",
+  "zh": "添加文件夹"
+ },
+ "{0}   ·   현재 프로젝트": {
+  "en": "{0}   ·   Current project",
+  "zh": "{0}   ·   当前项目"
+ },
+ "열린 폴더가 없습니다. 프로젝트를 열거나 폴더를 추가하세요.": {
+  "en": "No folder is open. Open a project or add a folder.",
+  "zh": "没有打开的文件夹。请打开项目或添加文件夹。"
+ },
+ "드라이브 전체, 사용자 폴더, Windows 폴더는 추가할 수 없습니다. 필요한 하위 폴더를 선택하세요.": {
+  "en": "You can't add a whole drive, your user folder or the Windows folder. Choose the subfolder you need.",
+  "zh": "不能添加整个驱动器、用户文件夹或 Windows 文件夹。请选择需要的子文件夹。"
+ },
+ "●  연결됨": {
+  "en": "●  Connected",
+  "zh": "●  已连接"
+ },
+ "다시 연결": {
+  "en": "Reconnect",
+  "zh": "重新连接"
+ },
+ "연결하면 도구 목록이 나옵니다": {
+  "en": "Connect to see the tools",
+  "zh": "连接后显示工具列表"
+ },
+ "설치됨": {
+  "en": "Installed",
+  "zh": "已安装"
+ },
+ "설치가 필요합니다": {
+  "en": "Needs to be installed",
+  "zh": "需要安装"
+ },
+ "연결을 기다리는 중입니다": {
+  "en": "Waiting for a connection",
+  "zh": "正在等待连接"
+ },
+ "사용할 준비가 됐습니다": {
+  "en": "Ready to use",
+  "zh": "可以使用"
+ },
+ "다시 설치": {
+  "en": "Reinstall",
+  "zh": "重新安装"
+ },
+ "Blender 연결 설치": {
+  "en": "Install Blender connection",
+  "zh": "安装 Blender 连接"
+ },
+ "MCP for Blender(github.com/ahujasid/mcp-for-blender)를 내려받아 설치하고, Blender에 애드온을 추가할까요?\n\n사용 통계 전송은 끄고, 안전 모드는 켠 상태로 설정합니다. 열려 있는 Blender가 있으면 저장하고 닫아 주세요.": {
+  "en": "Download and install MCP for Blender (github.com/ahujasid/mcp-for-blender) and add its add-on to Blender?\n\nTelemetry is turned off and safe mode is turned on. If Blender is open, save your work and close it first.",
+  "zh": "要下载并安装 MCP for Blender（github.com/ahujasid/mcp-for-blender），并将插件添加到 Blender 吗？\n\n将关闭遥测并开启安全模式。如果 Blender 已打开，请先保存并关闭。"
+ },
+ "Blender를 여는 중입니다. 열리면 자동으로 감지합니다.": {
+  "en": "Opening Blender. It is detected automatically when ready.",
+  "zh": "正在打开 Blender。打开后会自动检测。"
+ },
+ "서버 삭제": {
+  "en": "Delete server",
+  "zh": "删除服务器"
+ },
+ "{0} 연결을 삭제할까요? 설치된 프로그램은 그대로 둡니다.": {
+  "en": "Delete the {0} connection? Installed programs are kept.",
+  "zh": "要删除 {0} 连接吗？已安装的程序会保留。"
+ },
+ "작업이 끝난 뒤 닫을 수 있습니다.": {
+  "en": "You can close this when the task finishes.",
+  "zh": "操作完成后才能关闭。"
+ },
+ "── {0}. {1} · {2}\n{3}\n\n[결과]\n{4}": {
+  "en": "── {0}. {1} · {2}\n{3}\n\n[Result]\n{4}",
+  "zh": "── {0}. {1} · {2}\n{3}\n\n[结果]\n{4}"
+ },
+ "서버 설정": {
+  "en": "Server settings",
+  "zh": "服务器设置"
+ },
+ "묻지 않고 허용": {
+  "en": "Allow without asking",
+  "zh": "不询问直接允许"
+ },
+ "모델이 확인 없이 파일을 바꾸거나 만들 수 있습니다. 허용할까요?": {
+  "en": "The model will be able to change or create files without your approval. Allow this?",
+  "zh": "模型将无需确认即可修改或创建文件。要允许吗？"
+ },
+ "●  사용 가능": {
+  "en": "●  Available",
+  "zh": "●  可用"
+ },
+ "!  오류": {
+  "en": "!  Error",
+  "zh": "!  错误"
+ },
+ "○  대기": {
+  "en": "○  Idle",
+  "zh": "○  待机"
+ },
+ "연결됨 · 도구 {0}개": {
+  "en": "Connected · Tools: {0}",
+  "zh": "已连接 · 工具 {0} 个"
+ },
+ "도구를 켠 대화를 보낼 때 자동으로 연결합니다.": {
+  "en": "Connects automatically when you send a message with Tools on.",
+  "zh": "发送开启了工具的对话时会自动连接。"
+ },
+ "실행 중이 아니거나 애드온이 꺼져 있습니다": {
+  "en": "Not running, or the add-on is off",
+  "zh": "未运行，或插件已关闭"
+ },
+ "Blender를 찾지 못했습니다. blender.org에서 설치하세요": {
+  "en": "Blender wasn't found. Install it from blender.org",
+  "zh": "未找到 Blender。请从 blender.org 安装"
+ },
+ "앞 단계를 먼저 완료하세요": {
+  "en": "Finish the steps above first",
+  "zh": "请先完成前面的步骤"
+ },
+ "설치 실패": {
+  "en": "Installation failed",
+  "zh": "安装失败"
+ },
+ "Blender 실행 실패": {
+  "en": "Couldn't start Blender",
+  "zh": "启动 Blender 失败"
+ },
+ "연결했습니다. 채팅 입력창 아래의 도구를 켜고 요청하세요.": {
+  "en": "Connected. Turn on Tools below the chat input and ask away.",
+  "zh": "已连接。请打开对话输入框下方的“工具”并提出请求。"
+ },
+ "이름과 실행 명령을 입력하세요.": {
+  "en": "Enter a name and a command.",
+  "zh": "请输入名称和启动命令。"
+ },
+ "○  열린 폴더 없음": {
+  "en": "○  No open folder",
+  "zh": "○  没有打开的文件夹"
+ },
+ "○  차단됨": {
+  "en": "○  Blocked",
+  "zh": "○  已禁止"
+ },
+ "설치했습니다. 이제 Blender를 여세요.": {
+  "en": "Installed. Now open Blender.",
+  "zh": "已安装。现在请打开 Blender。"
+ },
+ "애드온을 켜 주세요": {
+  "en": "Turn on the add-on",
+  "zh": "请启用插件"
+ },
+ "애드온을 설치했지만 자동으로 켜지 못했습니다.\n\nBlender에서 편집(Edit) → 환경 설정(Preferences) → 애드온(Add-ons)을 열고 'MCP for Blender'를 켜 주세요.": {
+  "en": "The add-on was installed but couldn't be turned on automatically.\n\nIn Blender, open Edit → Preferences → Add-ons and turn on 'MCP for Blender'.",
+  "zh": "插件已安装，但无法自动启用。\n\n请在 Blender 中打开 编辑 (Edit) → 偏好设置 (Preferences) → 插件 (Add-ons)，启用“MCP for Blender”。"
+ },
+ "환경 변수는 이름=값 형식으로 입력하세요.": {
+  "en": "Enter environment variables as NAME=value.",
+  "zh": "请按 名称=值 的格式输入环境变量。"
+ },
+ "글자를 읽을 수 없는 파일입니다. UTF-8 또는 CP949(EUC-KR)로 저장한 텍스트 파일을 선택하세요.": {
+  "en": "The file's text can't be read. Choose a text file saved as UTF-8 or CP949 (EUC-KR).",
+  "zh": "无法读取该文件的文字。请选择以 UTF-8 或 CP949（EUC-KR）保存的文本文件。"
+ },
+ "새 파일: {0}\n\n{1}": {
+  "en": "New file: {0}\n\n{1}",
+  "zh": "新文件：{0}\n\n{1}"
+ },
+ "현재": {
+  "en": "Current",
+  "zh": "当前"
+ },
+ "변경 후": {
+  "en": "Changed",
+  "zh": "修改后"
+ },
+ "수정할 파일: {0}": {
+  "en": "File to edit: {0}",
+  "zh": "要修改的文件：{0}"
+ },
+ "언어 변경": {
+  "en": "Change language",
+  "zh": "更改语言"
+ },
+ "언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?": {
+  "en": "The language changes after a restart. Restart now?",
+  "zh": "重新启动后语言才会更改。现在重新启动吗？"
+ }
+}

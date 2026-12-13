@@ -7,6 +7,7 @@ import winreg
 from collections import deque
 
 import psutil
+from lang import CODE, LANGUAGES, tr
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QSettings, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath, QLinearGradient
 from PySide6.QtWidgets import *
@@ -15,6 +16,8 @@ from interface import Combo, frame, label, btn, icon
 GIB = 1024**3
 MIB = 1024**2
 INTERVALS = (1, 2, 5)
+# Readable whichever language is active.
+LANGUAGE_LABEL = "Language · 언어 · 语言"
 
 
 def prefs():
@@ -222,7 +225,7 @@ class Meter(QFrame):
         v.addWidget(label(name, "cardtitle"))
         self.number = label("—", "hero")
         self.number.setStyleSheet("color:" + color)
-        self.detail = label("측정 중")
+        self.detail = label(tr("측정 중"))
         self.graph = Trend(color)
         for x in (self.number, self.detail, self.graph):
             v.addWidget(x)
@@ -239,12 +242,12 @@ def memory(used, total):
 
 def settings_window(w):
     dlg = QDialog(w)
-    dlg.setWindowTitle("kuma-harness · 설정")
+    dlg.setWindowTitle(tr("kuma-harness · 설정"))
     dlg.setMinimumWidth(525)
     v = QVBoxLayout(dlg)
     v.setContentsMargins(24, 22, 24, 22)
     v.setSpacing(15)
-    v.addWidget(label("설정", "title"))
+    v.addWidget(label(tr("설정"), "title"))
     box, f = frame("settings", 16, 12)
     v.addWidget(box)
 
@@ -265,23 +268,23 @@ def settings_window(w):
         x.removeprefix("\\??\\") for x in reg(path, "ExistingPageFiles", [])
     )
     configured = reg(path, "PagingFiles", [])
-    line("물리 RAM 사용", memory(ram.total - ram.available, ram.total))
-    line("사용 가능한 RAM", f"{ram.available / GIB:.1f} GiB")
+    line(tr("물리 RAM 사용"), memory(ram.total - ram.available, ram.total))
+    line(tr("사용 가능한 RAM"), f"{ram.available / GIB:.1f} GiB")
     if g:
-        line("VRAM 사용", memory(g["used"], g["total"]))
-    line("활성 페이지 파일", active or "없음")
-    line("페이지 파일 사용", memory(swap.used, swap.total))
+        line(tr("VRAM 사용"), memory(g["used"], g["total"]))
+    line(tr("활성 페이지 파일"), active or tr("없음"))
+    line(tr("페이지 파일 사용"), memory(swap.used, swap.total))
     for value in configured:
         parts = value.rsplit(" ", 2)
         if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
             text = (
                 f"{parts[0]}   ·   {int(parts[2]) / 1024:g} GiB"
                 if int(parts[2])
-                else parts[0] + "  ·  자동"
+                else parts[0] + tr("  ·  자동")
             )
         else:
             text = value
-        line("Windows 저장 설정", text)
+        line(tr("Windows 저장 설정"), text)
     if (
         configured
         and active
@@ -289,7 +292,7 @@ def settings_window(w):
     ):
         v.addWidget(
             label(
-                "활성 파일과 저장된 설정이 다릅니다. 재부팅 후 다시 확인하세요.",
+                tr("활성 파일과 저장된 설정이 다릅니다. 재부팅 후 다시 확인하세요."),
                 "language",
             )
         )
@@ -300,37 +303,54 @@ def settings_window(w):
     default.addItems([w.model.itemText(i) for i in range(w.model.count())])
     default.setCurrentText(prefs().value("default_model", "Compact"))
     period = Combo()
-    period.addItems([f"{n}초" for n in INTERVALS])
+    period.addItems([tr("{0}초", n) for n in INTERVALS])
     period.setCurrentIndex(INTERVALS.index(interval()))
-    form.addRow("시작할 때 선택할 모델", default)
-    form.addRow("성능 분석 갱신 간격", period)
+    language = Combo()
+    for code, name in LANGUAGES.items():
+        language.addItem(name, code)
+    language.setCurrentIndex(language.findData(CODE))
+    form.addRow(LANGUAGE_LABEL, language)
+    form.addRow(tr("시작할 때 선택할 모델"), default)
+    form.addRow(tr("성능 분석 갱신 간격"), period)
     buttons = QHBoxLayout()
 
     def permissions():
         dlg.reject()
         w.open_tools()
 
-    access = btn("파일·도구 권한", permissions, "plug", "soft")
+    access = btn(tr("파일·도구 권한"), permissions, "plug", "soft")
     access.setEnabled(not w.busy)
     buttons.addWidget(access)
     buttons.addStretch()
-    buttons.addWidget(btn("취소", dlg.reject))
-    buttons.addWidget(btn("저장", dlg.accept, kind="primary"))
+    buttons.addWidget(btn(tr("취소"), dlg.reject))
+    buttons.addWidget(btn(tr("저장"), dlg.accept, kind="primary"))
     v.addLayout(buttons)
     if dlg.exec():
         config = prefs()
         config.setValue("default_model", default.currentText())
         config.setValue("interval", INTERVALS[period.currentIndex()])
+        config.setValue("language", language.currentData())
         config.sync()
         if w.metrics and w.metrics.isVisible():
             w.metrics.set_rate()
-        w.status.setText("설정을 저장했습니다.")
+        w.status.setText(tr("설정을 저장했습니다."))
+        if (
+            language.currentData() != CODE
+            and QMessageBox.question(
+                w,
+                tr("언어 변경"),
+                tr("언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?"),
+            )
+            == QMessageBox.Yes
+        ):
+            w.restart = True
+            w.close()
 
 
 class Performance(QDialog):
     def __init__(self, w):
         super().__init__(w)
-        self.setWindowTitle("kuma-harness · 성능 분석")
+        self.setWindowTitle(tr("kuma-harness · 성능 분석"))
         self.resize(940, 675)
         self.setMinimumWidth(844)
         self.worker = Sampler(self)
@@ -340,14 +360,14 @@ class Performance(QDialog):
         v.setContentsMargins(22, 18, 22, 20)
         v.setSpacing(12)
         h = QHBoxLayout()
-        h.addWidget(label("성능 분석", "title"))
+        h.addWidget(label(tr("성능 분석"), "title"))
         h.addStretch()
         self.info = label("")
         h.addWidget(self.info)
-        self.pause = btn("일시 정지", self.toggle, kind="soft")
+        self.pause = btn(tr("일시 정지"), self.toggle, kind="soft")
         h.addWidget(self.pause)
         v.addLayout(h)
-        self.hardware = label("시스템 정보를 확인하고 있습니다.")
+        self.hardware = label(tr("시스템 정보를 확인하고 있습니다."))
         v.addWidget(self.hardware)
         cards = QHBoxLayout()
         cards.setSpacing(10)
@@ -361,10 +381,16 @@ class Performance(QDialog):
             self.meters.append(card)
         self.detail = label("")
         v.addWidget(self.detail)
-        v.addWidget(label("저장 공간과 디스크 입출력", "cardtitle"))
+        v.addWidget(label(tr("저장 공간과 디스크 입출력"), "cardtitle"))
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
-            ["드라이브", "공간 사용률", "사용 / 전체", "읽기 MiB/s", "쓰기 MiB/s"]
+            [
+                tr("드라이브"),
+                tr("공간 사용률"),
+                tr("사용 / 전체"),
+                tr("읽기 MiB/s"),
+                tr("쓰기 MiB/s"),
+            ]
         )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(
@@ -380,7 +406,9 @@ class Performance(QDialog):
         )
         v.addWidget(self.table, 1)
         self.note = label(
-            "PC 전체 기준입니다. 입출력은 물리 디스크 단위이며 같은 디스크의 파티션에는 같은 속도가 표시됩니다."
+            tr(
+                "PC 전체 기준입니다. 입출력은 물리 디스크 단위이며 같은 디스크의 파티션에는 같은 속도가 표시됩니다."
+            )
         )
         v.addWidget(self.note)
         self.worker.ready.connect(self.update_data)
@@ -392,12 +420,12 @@ class Performance(QDialog):
 
     def set_rate(self):
         self.timer.setInterval(interval() * 1000)
-        self.info.setText(f"최근 60초   ·   {interval()}초 간격")
+        self.info.setText(tr("최근 60초   ·   {0}초 간격", interval()))
 
     def toggle(self):
         if self.timer.isActive():
             self.timer.stop()
-            self.pause.setText("계속 측정")
+            self.pause.setText(tr("계속 측정"))
         else:
             self.begin()
 
@@ -405,7 +433,7 @@ class Performance(QDialog):
         self.worker.previous = None
         for m in self.meters:
             m.graph.values.clear()
-        self.pause.setText("일시 정지")
+        self.pause.setText(tr("일시 정지"))
         self.set_rate()
         self.timer.start()
         self.request()
@@ -428,19 +456,24 @@ class Performance(QDialog):
             "CPU",
         )
         self.hardware.setText(
-            processor.strip() + "   /   " + g.get("name", "NVIDIA 정보 없음")
+            processor.strip() + "   /   " + g.get("name", tr("NVIDIA 정보 없음"))
         )
-        self.meters[0].set(load, f"{psutil.cpu_count()}개 논리 프로세서")
+        self.meters[0].set(load, tr("{0}개 논리 프로세서", psutil.cpu_count()))
         self.meters[1].set(
-            g.get("load"), f"{g['temp']} °C" if "temp" in g else "온도 정보 없음"
+            g.get("load"), f"{g['temp']} °C" if "temp" in g else tr("온도 정보 없음")
         )
         self.meters[2].set(ram.percent, memory(ram.total - ram.available, ram.total))
         self.meters[3].set(
             100 * g["used"] / g["total"] if g else None,
-            memory(g["used"], g["total"]) if g else "측정 불가",
+            memory(g["used"], g["total"]) if g else tr("측정 불가"),
         )
         self.detail.setText(
-            f"사용 가능 RAM  {ram.available / GIB:.1f} GiB     ·     페이지 파일  {memory(swap.used, swap.total)}     ·     {time.strftime('%H:%M:%S')} 갱신"
+            tr(
+                "사용 가능 RAM  {0:.1f} GiB     ·     페이지 파일  {1}     ·     {2} 갱신",
+                ram.available / GIB,
+                memory(swap.used, swap.total),
+                time.strftime("%H:%M:%S"),
+            )
         )
         self.table.setRowCount(len(drives))
         for i, (letter, usage, read, write) in enumerate(drives):
@@ -463,7 +496,7 @@ class Performance(QDialog):
                         )
                         self.table.setCellWidget(i, j, bar)
                     bar.setValue(round(usage.percent))
-                    bar.setToolTip(f"여유 공간 {usage.free / GIB:.1f} GiB")
+                    bar.setToolTip(tr("여유 공간 {0:.1f} GiB", usage.free / GIB))
                 else:
                     item = QTableWidgetItem(val)
                     item.setTextAlignment(Qt.AlignCenter)

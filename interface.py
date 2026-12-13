@@ -1,6 +1,7 @@
 """Local desktop workspace and message components."""
 
 import re
+from lang import CODE, FONTS, tr
 from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QTextDocument, QDesktopServices
 from PySide6.QtSvg import QSvgRenderer
@@ -88,10 +89,10 @@ def face(size):
 def copy_button(content):
     def copy():
         QApplication.clipboard().setText(content)
-        w.setText("복사됨")
-        QTimer.singleShot(1400, w, lambda: w.setText("복사"))
+        w.setText(tr("복사됨"))
+        QTimer.singleShot(1400, w, lambda: w.setText(tr("복사")))
 
-    w = btn("복사", copy, "copy", "tiny")
+    w = btn(tr("복사"), copy, "copy", "tiny")
     return w
 
 
@@ -116,9 +117,7 @@ class Combo(QComboBox):
         super().paintEvent(e)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(
-            QPen(QColor("#b7bdcb" if self.isEnabled() else "#6f7789"), 1.75)
-        )
+        painter.setPen(QPen(QColor("#b7bdcb" if self.isEnabled() else "#6f7789"), 1.75))
         x, y = self.width() - 16, self.height() / 2
         painter.drawPolyline(
             [QPointF(x - 4, y - 2), QPointF(x, y + 2), QPointF(x + 4, y - 2)]
@@ -147,11 +146,14 @@ def polish(document, start=0):
         )
         new = QTextBlockFormat()
         new.setLineHeight(
-            100 if table else 120 if level or code else 130, QTextBlockFormat.ProportionalHeight.value
+            100 if table else 120 if level or code else 130,
+            QTextBlockFormat.ProportionalHeight.value,
         )
         if not table:
             new.setTopMargin(16 if level and block.position() > first else 0)
-            new.setBottomMargin(6 if level else 0 if code else 5 if block.textList() else 10)
+            new.setBottomMargin(
+                6 if level else 0 if code else 5 if block.textList() else 10
+            )
         if code:
             new.setBackground(QColor("#101218"))
         cursor.mergeBlockFormat(new)
@@ -169,7 +171,9 @@ def polish(document, start=0):
                     QTextFormat.FontPixelSize, {1: 21, 2: 18}.get(level, 16)
                 )
             if style.fontFixedPitch():
-                style.setFontFamilies(["Consolas", "Malgun Gothic"])
+                style.setFontFamilies(
+                    ["Consolas", "Malgun Gothic", "Microsoft YaHei UI"]
+                )
                 if not code:
                     style.setBackground(QColor("#2d313c"))
                     style.setForeground(QColor("#ffd3a7"))
@@ -314,7 +318,9 @@ class Thread(QScrollArea):
         bar = self.verticalScrollBar()
         bar.setValue(bar.maximum() if self.pin is None else self.pin)
 
-    def message(self, user, text, name="Qwen4", live=False, note="", resume=None, steps=None):
+    def message(
+        self, user, text, name="Qwen4", live=False, note="", resume=None, steps=None
+    ):
         row, r = frame("", 0, 10, True)
         if user:
             r.addStretch(1)
@@ -335,7 +341,7 @@ class Thread(QScrollArea):
                 h.addWidget(copy_button(text))
             v.addLayout(h)
             if live:
-                self.live = MessageBody("답변을 준비하고 있습니다…", plain=True)
+                self.live = MessageBody(tr("답변을 준비하고 있습니다…"), plain=True)
                 v.addWidget(self.live)
             else:
                 fence = chr(96) * 3
@@ -359,15 +365,17 @@ class Thread(QScrollArea):
                 used[s["name"]] = used.get(s["name"], 0) + 1
             line = QHBoxLayout()
             names = ", ".join(f"{k} ×{n}" if n > 1 else k for k, n in used.items())
-            line.addWidget(label("도구 사용 · " + names))
-            line.addWidget(btn("실행 내역", lambda: self.details(steps), kind="tiny"))
+            line.addWidget(label(tr("도구 사용 · ") + names))
+            line.addWidget(
+                btn(tr("실행 내역"), lambda: self.details(steps), kind="tiny")
+            )
             line.addStretch()
             v.addLayout(line)
         if note:
             end = QHBoxLayout()
             end.addWidget(label(note))
             if resume:
-                end.addWidget(btn("이어서 작성", resume, "arrow", "soft"))
+                end.addWidget(btn(tr("이어서 작성"), resume, "arrow", "soft"))
             end.addStretch()
             v.addLayout(end)
         r.addWidget(bubble, 4 if user else 1)
@@ -399,10 +407,12 @@ class Thread(QScrollArea):
             answer(value)
 
         buttons = QHBoxLayout()
-        allow = btn("실행", lambda: choose("yes"), kind="primary")
+        allow = btn(tr("실행"), lambda: choose("yes"), kind="primary")
         buttons.addWidget(allow)
-        buttons.addWidget(btn("이번 답변은 모두 허용", lambda: choose("all"), kind="soft"))
-        buttons.addWidget(btn("거부", lambda: choose("no"), kind="danger"))
+        buttons.addWidget(
+            btn(tr("이번 답변은 모두 허용"), lambda: choose("all"), kind="soft")
+        )
+        buttons.addWidget(btn(tr("거부"), lambda: choose("no"), kind="danger"))
         buttons.addStretch()
         v.addLayout(buttons)
         r.addWidget(card, 1)
@@ -439,7 +449,7 @@ def build(w, models, out):
     side.addLayout(logo)
     w.nav = []
     for i, (title, glyph) in enumerate(
-        [("  코드 · 대화", "chat"), ("  이미지 스튜디오", "image")]
+        [(tr("  코드 · 대화"), "chat"), (tr("  이미지 스튜디오"), "image")]
     ):
         b = btn(title, lambda i=i: w.mode(i), glyph, "nav")
         b.setCheckable(True)
@@ -449,15 +459,15 @@ def build(w, models, out):
     w.sidepages = QStackedWidget()
     side.addWidget(w.sidepages, 1)
     code, cp = frame()
-    w.new = btn("  새 대화", w.reset, "plus", "soft")
+    w.new = btn(tr("  새 대화"), w.reset, "plus", "soft")
     w.new.setShortcut("Ctrl+N")
     cp.addWidget(w.new)
-    w.sessions = btn("  대화 기록", w.restore_chat, "history", "nav")
+    w.sessions = btn(tr("  대화 기록"), w.restore_chat, "history", "nav")
     w.sessions.setShortcut("Ctrl+H")
-    w.sessions.setToolTip("대화 검색 · Ctrl+H")
+    w.sessions.setToolTip(tr("대화 검색 · Ctrl+H"))
     cp.addWidget(w.sessions)
     w.recentBox, recent = frame("", 0, 1)
-    recent.addWidget(label("고정 · 최근 대화", "section"))
+    recent.addWidget(label(tr("고정 · 최근 대화"), "section"))
     w.quick = []
     for i in range(3):
         b = btn(
@@ -469,19 +479,19 @@ def build(w, models, out):
         line, r = frame("", 0, 2, True)
         r.addWidget(b, 1)
         bin_button = btn("", lambda b=b: w.delete_recent(b), "trash", "bin", "#9aa2b3")
-        bin_button.setToolTip("삭제 · 휴지통에서 복원할 수 있습니다")
-        bin_button.setAccessibleName("대화 삭제")
+        bin_button.setToolTip(tr("삭제 · 휴지통에서 복원할 수 있습니다"))
+        bin_button.setAccessibleName(tr("대화 삭제"))
         r.addWidget(bin_button)
         recent.addWidget(line)
     cp.addWidget(w.recentBox)
     cp.addSpacing(9)
-    cp.addWidget(label("프로젝트", "section"))
-    w.project = btn("  프로젝트 열기", w.choose, "folder", "nav")
+    cp.addWidget(label(tr("프로젝트"), "section"))
+    w.project = btn(tr("  프로젝트 열기"), w.choose, "folder", "nav")
     w.project.setShortcut("Ctrl+O")
-    w.project.setToolTip("프로젝트 열기 · Ctrl+O")
+    w.project.setToolTip(tr("프로젝트 열기 · Ctrl+O"))
     cp.addWidget(w.project)
     w.search = QLineEdit()
-    w.search.setPlaceholderText("파일 검색")
+    w.search.setPlaceholderText(tr("파일 검색"))
     w.search.textChanged.connect(w.filter_files)
     cp.addWidget(w.search)
     w.files = QTreeWidget()
@@ -491,7 +501,7 @@ def build(w, models, out):
     w.files.itemSelectionChanged.connect(w.pick)
     w.files.itemClicked.connect(lambda *_: w.pick())
     cp.addWidget(w.files, 1)
-    w.hint = label("Ctrl + 클릭으로 참조 파일 추가")
+    w.hint = label(tr("Ctrl + 클릭으로 참조 파일 추가"))
     cp.addWidget(w.hint)
     w.files.setMinimumHeight(120)
     for x in (w.files, w.hint, w.search):
@@ -506,7 +516,7 @@ def build(w, models, out):
     scrollCode.setWidget(code)
     w.sidepages.addWidget(scrollCode)
     art, gp = frame()
-    gp.addWidget(label("최근 이미지", "section"))
+    gp.addWidget(label(tr("최근 이미지"), "section"))
     w.gallery = QListWidget()
     w.gallery.setIconSize(QSize(63, 63))
     w.gallery.setSpacing(2)
@@ -519,26 +529,28 @@ def build(w, models, out):
         context=Qt.WidgetShortcut,
     )
     gp.addWidget(w.gallery)
-    w.loadButton = btn("설정 불러오기", w.load_settings, "undo", "soft")
+    w.loadButton = btn(tr("설정 불러오기"), w.load_settings, "undo", "soft")
     w.loadButton.setToolTip(
-        "이 이미지의 설명, 시드, 해상도를 불러옵니다. 작성 중인 설명은 바뀝니다. · 더블클릭"
+        tr(
+            "이 이미지의 설명, 시드, 해상도를 불러옵니다. 작성 중인 설명은 바뀝니다. · 더블클릭"
+        )
     )
     gp.addWidget(w.loadButton)
     w.sidepages.addWidget(art)
-    w.toolsButton = btn("  도구와 권한", w.open_tools, "plug", "nav")
-    w.toolsButton.setToolTip("파일 권한과 Blender 같은 프로그램 연결 (MCP)")
+    w.toolsButton = btn(tr("  도구와 권한"), w.open_tools, "plug", "nav")
+    w.toolsButton.setToolTip(tr("파일 권한과 Blender 같은 프로그램 연결 (MCP)"))
     side.addWidget(w.toolsButton)
     utilities = QHBoxLayout()
     utilities.setSpacing(0)
     folder = btn(
-        "결과 폴더",
+        tr("결과 폴더"),
         lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(out))),
         "folder",
         "nav",
     )
     utilities.addWidget(folder)
-    w.unload = btn("GPU 비우기", w.release, "cpu", "nav")
-    w.unload.setToolTip("앱이 실행한 모델을 종료해 GPU 메모리를 비웁니다")
+    w.unload = btn(tr("GPU 비우기"), w.release, "cpu", "nav")
+    w.unload.setToolTip(tr("앱이 실행한 모델을 종료해 GPU 메모리를 비웁니다"))
     utilities.addWidget(w.unload, 1)
     side.addLayout(utilities)
     from monitor import open_monitor, settings_window, prefs
@@ -546,20 +558,20 @@ def build(w, models, out):
     w.metrics = None
     row_buttons = QHBoxLayout()
     w.analysisButton = btn(
-        " 성능 분석", lambda: open_monitor(w), "chart", "soft", "#ffb36d"
+        tr(" 성능 분석"), lambda: open_monitor(w), "chart", "soft", "#ffb36d"
     )
     w.analysisButton.setShortcut("Ctrl+Shift+M")
-    w.analysisButton.setToolTip("실시간 성능 분석 · Ctrl+Shift+M")
-    w.settingsButton = btn(" 설정", lambda: settings_window(w), "settings", "soft")
+    w.analysisButton.setToolTip(tr("실시간 성능 분석 · Ctrl+Shift+M"))
+    w.settingsButton = btn(tr(" 설정"), lambda: settings_window(w), "settings", "soft")
     row_buttons.addWidget(w.analysisButton, 3)
     row_buttons.addWidget(w.settingsButton, 2)
     side.addLayout(row_buttons)
-    side.addWidget(label("  ●   로컬 연결   ·   127.0.0.1", "local"))
+    side.addWidget(label(tr("  ●   로컬 연결   ·   127.0.0.1"), "local"))
     page, main = frame("main", 0, 0)
     row.addWidget(page, 1)
     head, h = frame("head", 14, 10, True)
     toggle = btn("", w.toggle_rail, "panel")
-    toggle.setToolTip("사이드바 접기 / 펼치기")
+    toggle.setToolTip(tr("사이드바 접기 / 펼치기"))
     h.addWidget(toggle)
     w.title = label("", "title")
     h.addWidget(w.title)
@@ -571,29 +583,29 @@ def build(w, models, out):
     w.model.setMinimumWidth(147)
     from library import manage
 
-    w.addModel = btn(" 모델 추가", lambda: manage(w), "plus", "soft")
-    w.addModel.setToolTip("로컬 모델 추가 및 관리")
+    w.addModel = btn(tr(" 모델 추가"), lambda: manage(w), "plus", "soft")
+    w.addModel.setToolTip(tr("로컬 모델 추가 및 관리"))
     h.addWidget(w.addModel)
     h.addWidget(w.model)
     w.badge = label("256K", "badge")
     h.addWidget(w.badge)
-    w.undoButton = btn("적용 취소", w.undo_edit, "undo")
+    w.undoButton = btn(tr("적용 취소"), w.undo_edit, "undo")
     w.undoButton.setEnabled(False)
     h.addWidget(w.undoButton)
     w.copy = btn(
-        "답변 복사",
+        tr("답변 복사"),
         lambda: QApplication.clipboard().setText(
             w.history[-1]["content"] if w.history else ""
         ),
         "copy",
     )
     h.addWidget(w.copy)
-    w.undoButton.setToolTip("마지막 적용 취소")
-    w.copy.setToolTip("마지막 답변 복사")
+    w.undoButton.setToolTip(tr("마지막 적용 취소"))
+    w.copy.setToolTip(tr("마지막 답변 복사"))
     w.headerButtons = [(b, b.text()) for b in (w.addModel, w.undoButton, w.copy)]
     for b, text in w.headerButtons:
         b.setAccessibleName(text.strip())
-    w.openImage = btn("이미지 열기", w.openpic, "arrow", "soft")
+    w.openImage = btn(tr("이미지 열기"), w.openpic, "arrow", "soft")
     h.addWidget(w.openImage)
     main.addWidget(head)
     center = QHBoxLayout()
@@ -612,9 +624,9 @@ def build(w, models, out):
     c.addWidget(w.suggest, 1)
     hero.addStretch(3)
     hero.addWidget(face(74), 0, Qt.AlignCenter)
-    hero.addWidget(label("무엇을 만들어 볼까요?", "hero"), 0, Qt.AlignCenter)
+    hero.addWidget(label(tr("무엇을 만들어 볼까요?"), "hero"), 0, Qt.AlignCenter)
     hero.addWidget(
-        label("프로젝트를 열거나 아래에서 시작할 작업을 선택하세요.", "lead"),
+        label(tr("프로젝트를 열거나 아래에서 시작할 작업을 선택하세요."), "lead"),
         0,
         Qt.AlignCenter,
     )
@@ -625,24 +637,26 @@ def build(w, models, out):
     for glyph, title, desc, col, prompt in [
         (
             "code",
-            "코드 설명",
-            "실행 흐름 파악",
+            tr("코드 설명"),
+            tr("실행 흐름 파악"),
             "#8cc6ff",
-            "선택한 코드의 실행 흐름과 핵심 함수를 설명해 줘.",
+            tr("선택한 코드의 실행 흐름과 핵심 함수를 설명해 줘."),
         ),
         (
             "bug",
-            "버그 검토",
-            "문제와 원인 찾기",
+            tr("버그 검토"),
+            tr("문제와 원인 찾기"),
             "#ffb36d",
-            "선택한 코드에서 실제 버그와 경계 조건을 찾아 근거와 수정 방법을 알려줘.",
+            tr(
+                "선택한 코드에서 실제 버그와 경계 조건을 찾아 근거와 수정 방법을 알려줘."
+            ),
         ),
         (
             "test",
-            "테스트 작성",
-            "예외 상황 검증",
+            tr("테스트 작성"),
+            tr("예외 상황 검증"),
             "#86dabd",
-            "선택한 코드의 핵심 동작과 예외 상황을 검증하는 테스트를 작성해 줘.",
+            tr("선택한 코드의 핵심 동작과 예외 상황을 검증하는 테스트를 작성해 줘."),
         ),
     ]:
         card = QPushButton()
@@ -670,7 +684,7 @@ def build(w, models, out):
     hero.addStretch(4)
     image, iv = frame("", 0, 12, True)
     w.pages.addWidget(image)
-    w.canvas = label("이미지 미리보기", "canvas")
+    w.canvas = label(tr("이미지 미리보기"), "canvas")
     w.canvas.setAlignment(Qt.AlignCenter)
     w.canvas.setMinimumSize(160, 130)
     w.canvas.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
@@ -683,7 +697,7 @@ def build(w, models, out):
     scroll.setFixedWidth(243)
     scroll.setWidget(panel)
     iv.addWidget(scroll)
-    settings.addWidget(label("생성 설정", "cardtitle"))
+    settings.addWidget(label(tr("생성 설정"), "cardtitle"))
     settings.addSpacing(6)
     w.artModel = Combo()
     w.artModel.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
@@ -694,24 +708,30 @@ def build(w, models, out):
     w.sizebox.setMinimumContentsLength(10)
     w.sizebox.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     w.sizebox.setToolTip(
-        "목록에서 선택하거나 1024 x 1536처럼 입력하세요. 가로와 세로는 8의 배수입니다."
+        tr(
+            "목록에서 선택하거나 1024 x 1536처럼 입력하세요. 가로와 세로는 8의 배수입니다."
+        )
     )
     w.sizeInfo = label("")
     w.sizebox.currentTextChanged.connect(w.describe_size)
     w.flipButton = btn("⇄", w.flip_size, kind="soft")
-    w.flipButton.setToolTip("가로와 세로 바꾸기")
+    w.flipButton.setToolTip(tr("가로와 세로 바꾸기"))
     w.flipButton.setFixedWidth(39)
     w.seed = QSpinBox()
     w.seed.setRange(-1, 2147483647)
     w.seed.setValue(-1)
-    w.seed.setSpecialValueText("무작위")
+    w.seed.setSpecialValueText(tr("무작위"))
     w.seed.setButtonSymbols(QAbstractSpinBox.NoButtons)
     w.negative = QPlainTextEdit("low quality, blurry, watermark, text, bad anatomy")
     w.negative.setFixedHeight(74)
     w.negative.setObjectName("negative")
-    for t, x in [("이미지 모델", w.artModel), ("해상도", w.sizebox), ("시드", w.seed)]:
+    for t, x in [
+        (tr("이미지 모델"), w.artModel),
+        (tr("해상도"), w.sizebox),
+        (tr("시드"), w.seed),
+    ]:
         if x is w.sizebox:
-            settings.addWidget(label("해상도 · 직접 입력 가능"))
+            settings.addWidget(label(tr("해상도 · 직접 입력 가능")))
             dims = QHBoxLayout()
             dims.addWidget(x, 1)
             dims.addWidget(w.flipButton)
@@ -720,19 +740,19 @@ def build(w, models, out):
         else:
             settings.addWidget(label(t))
             settings.addWidget(x)
-    w.negLabel = label("제외할 요소")
+    w.negLabel = label(tr("제외할 요소"))
     settings.addWidget(w.negLabel)
     settings.addWidget(w.negative)
     w.artModel.currentIndexChanged.connect(w.artOptions)
 
     w.editBox, eb = frame("", 0, 7)
-    eb.addWidget(label("이미지 기반 수정 · 선택 사항"))
+    eb.addWidget(label(tr("이미지 기반 수정 · 선택 사항")))
     w.baseDetail, bd = frame("", 0, 7)
     thumb = QHBoxLayout()
     w.baseThumb = QLabel()
     thumb.addWidget(w.baseThumb, 1)
     drop = btn("×", w.clear_base, kind="tiny")
-    drop.setToolTip("기준 이미지 해제")
+    drop.setToolTip(tr("기준 이미지 해제"))
     thumb.addWidget(drop, 0, Qt.AlignTop)
     bd.addLayout(thumb)
     w.strengthInfo = label("")
@@ -741,17 +761,17 @@ def build(w, models, out):
     w.strength.setRange(10, 95)
     w.strength.setSingleStep(5)
     w.strength.setPageStep(10)
-    w.strength.setToolTip("낮추면 원본에 가깝고, 높이면 설명에 맞춰 크게 바뀝니다.")
+    w.strength.setToolTip(tr("낮추면 원본에 가깝고, 높이면 설명에 맞춰 크게 바뀝니다."))
     w.strength.valueChanged.connect(w.describe_strength)
     w.strength.setValue(55)
     bd.addWidget(w.strength)
     w.baseDetail.hide()
     eb.addWidget(w.baseDetail)
-    eb.addWidget(btn("보이는 이미지 수정", w.base_from_canvas, "image", "soft"))
-    eb.addWidget(btn("파일에서 선택", w.choose_base, "folder", "soft"))
+    eb.addWidget(btn(tr("보이는 이미지 수정"), w.base_from_canvas, "image", "soft"))
+    eb.addWidget(btn(tr("파일에서 선택"), w.choose_base, "folder", "soft"))
     settings.insertWidget(settings.indexOf(w.artModel) + 1, w.editBox)
 
-    w.translate = QCheckBox("한국어 자동 번역")
+    w.translate = QCheckBox(tr("한국어 자동 번역"))
     w.translate.setChecked(True)
     settings.addWidget(w.translate)
     settings.addStretch()
@@ -767,24 +787,33 @@ def build(w, models, out):
     cv.addWidget(w.input)
     tools = QHBoxLayout()
     tools.setSpacing(7)
-    w.attachment = btn("첨부 없음", w.detach, "folder", "soft")
+    w.attachment = btn(tr("첨부 없음"), w.detach, "folder", "soft")
     w.attachment.setMaximumWidth(180)
-    w.edit = QCheckBox("수정안")
-    w.edit.setToolTip("선택한 기본 파일의 변경안 만들기")
-    w.toolsBox = QCheckBox("도구")
-    w.toolsBox.setToolTip("허용한 파일 작업과 연결한 프로그램(MCP)을 이 대화에서 사용")
+    w.edit = QCheckBox(tr("수정안"))
+    w.edit.setToolTip(tr("선택한 기본 파일의 변경안 만들기"))
+    w.toolsBox = QCheckBox(tr("도구"))
+    w.toolsBox.setToolTip(
+        tr("허용한 파일 작업과 연결한 프로그램(MCP)을 이 대화에서 사용")
+    )
     w.toolsBox.clicked.connect(w.tools_clicked)
-    w.review = btn("변경 검토", w.diff, "code", "soft")
+    w.review = btn(tr("변경 검토"), w.diff, "code", "soft")
     w.review.setEnabled(False)
     w.terminalButton = btn("", w.terminal, "terminal")
-    w.terminalButton.setToolTip("폴더에서 터미널 열기")
-    w.chatTools = [w.input.attach, w.attachment, w.edit, w.toolsBox, w.review, w.terminalButton]
+    w.terminalButton.setToolTip(tr("폴더에서 터미널 열기"))
+    w.chatTools = [
+        w.input.attach,
+        w.attachment,
+        w.edit,
+        w.toolsBox,
+        w.review,
+        w.terminalButton,
+    ]
     for x in w.chatTools:
         tools.addWidget(x)
-    w.randomSeed = btn("무작위 시드", lambda: w.seed.setValue(-1), "star", "soft")
+    w.randomSeed = btn(tr("무작위 시드"), lambda: w.seed.setValue(-1), "star", "soft")
     tools.addWidget(w.randomSeed)
     tools.addStretch()
-    w.abort = btn("중지", w.interrupt, "stop")
+    w.abort = btn(tr("중지"), w.interrupt, "stop")
     w.abort.hide()
     w.go = btn("", w.start, "send", "primary", "#2c1d16")
     w.go.setShortcut("Ctrl+Return")
@@ -792,10 +821,10 @@ def build(w, models, out):
     tools.addWidget(w.go)
     cv.addLayout(tools)
     foot = QHBoxLayout()
-    w.status = label("준비됨")
+    w.status = label(tr("준비됨"))
     w.status.setWordWrap(True)
     foot.addWidget(w.status, 1)
-    w.logButton = btn("로그 열기", w.open_log, kind="tiny")
+    w.logButton = btn(tr("로그 열기"), w.open_log, kind="tiny")
     w.logButton.hide()
     foot.addWidget(w.logButton)
     w.progress = QProgressBar()
@@ -803,7 +832,7 @@ def build(w, models, out):
     w.progress.setTextVisible(False)
     w.progress.hide()
     foot.addWidget(w.progress)
-    foot.addWidget(label("Ctrl + Enter로 전송"))
+    foot.addWidget(label(tr("Ctrl + Enter로 전송")))
     mid.addLayout(foot)
 
 
@@ -879,4 +908,4 @@ QTabBar::tab {padding:9px 16px;color:#b7bdcb}
 QTabBar::tab:selected {color:#ffc28b;font-weight:700}
 #negative {background:#1c1f27;border:1px solid #383d49;border-radius:8px;padding:6px;font-size:13px}
 QToolTip {background:#282c35;color:#f1f1f4;border:1px solid #4b5160;padding:5px}
-"""
+""".replace('"Malgun Gothic"', FONTS[CODE])

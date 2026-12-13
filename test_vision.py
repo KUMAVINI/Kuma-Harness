@@ -1,4 +1,7 @@
 """Real Strata image test. Requires the chosen profile and a free local port 8080."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import os, sys, tempfile
 from pathlib import Path

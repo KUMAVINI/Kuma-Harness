@@ -1,4 +1,7 @@
 """Check recovery, stop/resume and image editing against a fake local server."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import json
 import os

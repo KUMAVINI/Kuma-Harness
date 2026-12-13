@@ -18,6 +18,11 @@
 !mcp_ui.py
 !test_mcp.py
 !file_tools.py
+!lang.py
+!translations.json
+!test_lang.py
+!docs/
+!docs/**
 !test_files.py
 !monitor.py
 !test_monitor.py

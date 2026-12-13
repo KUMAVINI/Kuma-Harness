@@ -5,6 +5,7 @@ import json
 import time
 import uuid
 from pathlib import Path
+from lang import tr
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import (
     QShortcut,
@@ -40,7 +41,7 @@ def fingerprint(messages):
 
 def summary(messages):
     first = next((m["content"] for m in messages if m["role"] == "user"), "")
-    return " ".join(first.split())[:72] or "제목 없는 대화"
+    return " ".join(first.split())[:72] or tr("제목 없는 대화")
 
 
 def valid(messages):
@@ -66,7 +67,7 @@ class Chats:
                 raise ValueError
         except (OSError, ValueError):
             self.meta = {}
-            self.problem = "기록 색인을 읽지 못했습니다."
+            self.problem = tr("기록 색인을 읽지 못했습니다.")
         self.tags = self.meta.setdefault("tags", {})
         self.current = None
         self.skipped = 0
@@ -77,7 +78,7 @@ class Chats:
             if not valid(messages):
                 raise ValueError
         except (OSError, ValueError):
-            self.problem = "현재 대화를 읽지 못했습니다. 저장 전 원본을 백업합니다."
+            self.problem = tr("현재 대화를 읽지 못했습니다. 저장 전 원본을 백업합니다.")
             self.keep_old = True
             return []
         if messages:
@@ -179,13 +180,13 @@ class Chats:
     def read(self, key):
         data = read_json(self.folder / (key + ".json"), [])
         if not valid(data) or not data:
-            raise ValueError("기록을 열 수 없습니다.")
+            raise ValueError(tr("기록을 열 수 없습니다."))
         return data
 
 
 def rename_chat(parent, store, row):
     name, ok = QInputDialog.getText(
-        parent, "제목 변경", "대화 제목", text=row["title"]
+        parent, tr("제목 변경"), tr("대화 제목"), text=row["title"]
     )
     if ok and name.strip():
         store.update(row["id"], title=name.strip()[:100])
@@ -245,7 +246,7 @@ class Preview(QTextBrowser):
             name = QTextCharFormat()
             name.setForeground(QColor("#9ecbff" if user else "#ffd3a7"))
             name.setFontWeight(QFont.Bold)
-            speaker = "나" if user else str(m.get("display", "Qwen4"))
+            speaker = tr("나") if user else str(m.get("display", "Qwen4"))
             if user:
                 cursor.insertText(speaker, name)
                 cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
@@ -276,28 +277,28 @@ class HistoryDialog(QDialog):
         super().__init__(w)
         self.owner = w
         self.store = w.book
-        self.setWindowTitle("kuma-harness · 대화 기록")
+        self.setWindowTitle(tr("kuma-harness · 대화 기록"))
         self.resize(1000, 660)
         self.setMinimumSize(790, 490)
         v = QVBoxLayout(self)
         v.setContentsMargins(22, 18, 22, 20)
         v.setSpacing(14)
         top = QHBoxLayout()
-        top.addWidget(label("대화 기록", "title"))
+        top.addWidget(label(tr("대화 기록"), "title"))
         self.count = label("")
         top.addWidget(self.count)
         top.addStretch()
         self.scope = Combo()
-        self.scope.addItems(["모든 대화", "고정한 대화", "휴지통"])
+        self.scope.addItems([tr("모든 대화"), tr("고정한 대화"), tr("휴지통")])
         top.addWidget(self.scope)
         self.sort = Combo()
-        self.sort.addItems(["최근 수정순", "오래된 순", "제목순"])
+        self.sort.addItems([tr("최근 수정순"), tr("오래된 순"), tr("제목순")])
         top.addWidget(self.sort)
         v.addLayout(top)
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText(
-            "제목, 질문, 답변 또는 모델 검색    ·    Ctrl + F"
+            tr("제목, 질문, 답변 또는 모델 검색    ·    Ctrl + F")
         )
         v.addWidget(self.search)
         split = QSplitter(Qt.Horizontal)
@@ -328,12 +329,12 @@ class HistoryDialog(QDialog):
         r.addWidget(self.preview, 1)
         actions = QHBoxLayout()
         r.addLayout(actions)
-        self.pin = btn("고정", self.pin_item, "star")
-        self.rename = btn("이름 변경", self.rename_item)
-        self.export = btn("내보내기", self.export_item)
-        self.trash = btn("삭제", self.trash_item, kind="danger")
-        self.restore = btn("복원", self.trash_item, "undo")
-        self.wipe = btn("영구 삭제", self.wipe_items, kind="danger")
+        self.pin = btn(tr("고정"), self.pin_item, "star")
+        self.rename = btn(tr("이름 변경"), self.rename_item)
+        self.export = btn(tr("내보내기"), self.export_item)
+        self.trash = btn(tr("삭제"), self.trash_item, kind="danger")
+        self.restore = btn(tr("복원"), self.trash_item, "undo")
+        self.wipe = btn(tr("영구 삭제"), self.wipe_items, kind="danger")
         self.actions = [
             self.pin,
             self.rename,
@@ -348,10 +349,10 @@ class HistoryDialog(QDialog):
         v.addLayout(bottom)
         self.tip = label("")
         bottom.addWidget(self.tip, 1)
-        self.empty = btn("휴지통 비우기", self.empty_trash, kind="danger")
+        self.empty = btn(tr("휴지통 비우기"), self.empty_trash, kind="danger")
         bottom.addWidget(self.empty)
-        bottom.addWidget(btn("닫기", self.reject))
-        self.open_btn = btn("이어가기", self.accept, kind="primary")
+        bottom.addWidget(btn(tr("닫기"), self.reject))
+        self.open_btn = btn(tr("이어가기"), self.accept, kind="primary")
         bottom.addWidget(self.open_btn)
         self.open_btn.setDefault(True)
         for button in self.findChildren(QPushButton):
@@ -400,9 +401,9 @@ class HistoryDialog(QDialog):
         rows = self.picked()
         trashed = self.scope.currentIndex() == 2
         count = f" ({len(rows)})" if len(rows) > 1 else ""
-        self.trash.setText("삭제" + count)
-        self.restore.setText("복원" + count)
-        self.wipe.setText("영구 삭제" + count)
+        self.trash.setText(tr("삭제") + count)
+        self.restore.setText(tr("복원") + count)
+        self.wipe.setText(tr("영구 삭제") + count)
         for b in (self.pin, self.rename, self.export):
             b.setVisible(not trashed)
             b.setEnabled(len(rows) == 1)
@@ -438,7 +439,9 @@ class HistoryDialog(QDialog):
         mode = self.scope.currentIndex()
         everything = self.store.rows()
         waiting = sum(x["trash"] for x in everything)
-        self.scope.setItemText(2, f"휴지통 ({waiting})" if waiting else "휴지통")
+        self.scope.setItemText(
+            2, tr("휴지통 ({0})", waiting) if waiting else tr("휴지통")
+        )
         self.empty.setEnabled(bool(waiting))
         rows = [
             x
@@ -467,7 +470,7 @@ class HistoryDialog(QDialog):
             it = QListWidgetItem(title)
             it.setData(
                 Qt.UserRole + 1,
-                date + ("   ·   현재 대화" if key == self.store.current else ""),
+                date + (tr("   ·   현재 대화") if key == self.store.current else ""),
             )
             it.setToolTip(row["title"])
             it.setData(Qt.UserRole, key)
@@ -478,13 +481,15 @@ class HistoryDialog(QDialog):
         if rows:
             self.items.setCurrentRow(current)
         self.items.blockSignals(False)
-        self.count.setText(f"{len(rows)}개")
+        self.count.setText(tr("{0}개", len(rows)))
         self.tip.setText(
-            f"읽을 수 없는 기록 {self.store.skipped}개 제외"
+            tr("읽을 수 없는 기록 {0}개 제외", self.store.skipped)
             if self.store.skipped
-            else "영구 삭제한 대화는 되돌릴 수 없습니다."
+            else tr("영구 삭제한 대화는 되돌릴 수 없습니다.")
             if mode == 2
-            else "더블클릭 열기  ·  F2 이름 변경  ·  Delete 삭제  ·  Ctrl/Shift로 여러 개 선택"
+            else tr(
+                "더블클릭 열기  ·  F2 이름 변경  ·  Delete 삭제  ·  Ctrl/Shift로 여러 개 선택"
+            )
         )
         self.select()
 
@@ -495,22 +500,22 @@ class HistoryDialog(QDialog):
         self.update_actions()
         if not row:
             self.heading.setText(
-                "검색 결과가 없습니다"
+                tr("검색 결과가 없습니다")
                 if self.search.text()
-                else "휴지통이 비어 있습니다"
+                else tr("휴지통이 비어 있습니다")
                 if self.scope.currentIndex() == 2
-                else "저장된 대화가 없습니다"
+                else tr("저장된 대화가 없습니다")
             )
             self.details.setText(
-                "검색어 또는 필터를 바꿔 보세요."
+                tr("검색어 또는 필터를 바꿔 보세요.")
                 if self.scope.currentIndex() or self.search.text()
-                else "첫 답변을 받으면 여기에 표시됩니다."
+                else tr("첫 답변을 받으면 여기에 표시됩니다.")
             )
             return
-        self.pin.setText("고정 해제" if row["pinned"] else "고정")
+        self.pin.setText(tr("고정 해제") if row["pinned"] else tr("고정"))
         self.heading.setText(row["title"])
         self.details.setText(
-            f"{row['model']}   ·   메시지 {row['count']}개   ·   "
+            tr("{0}   ·   메시지 {1}개   ·   ", row["model"], row["count"])
             + time.strftime("%Y.%m.%d %H:%M", time.localtime(row["stamp"] / 1e9))
         )
         try:
@@ -573,13 +578,16 @@ class HistoryDialog(QDialog):
                 self.store.update(x["id"], trash=not x["trash"])
                 moved += 1
         except OSError as e:
-            QMessageBox.warning(self, "기록 저장 실패", str(e))
+            QMessageBox.warning(self, tr("기록 저장 실패"), str(e))
         self.refresh()
         if moved:
             self.tip.setText(
-                f"대화 {moved}개를 복원했습니다."
+                tr("대화 {0}개를 복원했습니다.", moved)
                 if rows[0]["trash"]
-                else f"대화 {moved}개를 휴지통으로 옮겼습니다. 휴지통에서 복원할 수 있습니다."
+                else tr(
+                    "대화 {0}개를 휴지통으로 옮겼습니다. 휴지통에서 복원할 수 있습니다.",
+                    moved,
+                )
             )
 
     def wipe_items(self):
@@ -591,12 +599,14 @@ class HistoryDialog(QDialog):
     def wipe_rows(self, rows):
         if not rows:
             return
-        what = f"'{rows[0]['title']}'" if len(rows) == 1 else f"대화 {len(rows)}개"
+        what = (
+            f"'{rows[0]['title']}'" if len(rows) == 1 else tr("대화 {0}개", len(rows))
+        )
         if (
             QMessageBox.question(
                 self,
-                "영구 삭제",
-                f"{what}을(를) 영구 삭제할까요?\n되돌릴 수 없습니다.",
+                tr("영구 삭제"),
+                tr("{0}을(를) 영구 삭제할까요?\n되돌릴 수 없습니다.", what),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.No,
             )
@@ -606,7 +616,7 @@ class HistoryDialog(QDialog):
         try:
             self.store.remove([x["id"] for x in rows])
         except OSError as e:
-            QMessageBox.warning(self, "삭제 실패", str(e))
+            QMessageBox.warning(self, tr("삭제 실패"), str(e))
         self.refresh()
 
     def export_item(self):
@@ -614,7 +624,7 @@ class HistoryDialog(QDialog):
         if not x:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, "대화 내보내기", "conversation.md", "Markdown (*.md)"
+            self, tr("대화 내보내기"), "conversation.md", "Markdown (*.md)"
         )
         if not path:
             return
@@ -624,11 +634,15 @@ class HistoryDialog(QDialog):
                 out.extend(
                     [
                         "## "
-                        + ("나" if m["role"] == "user" else m.get("display", "Qwen4")),
+                        + (
+                            tr("나")
+                            if m["role"] == "user"
+                            else m.get("display", "Qwen4")
+                        ),
                         m["content"],
                     ]
                 )
             Path(path).write_text("\n\n".join(out) + "\n", "utf8")
-            self.tip.setText("Markdown 저장 완료")
+            self.tip.setText(tr("Markdown 저장 완료"))
         except (OSError, ValueError) as e:
-            QMessageBox.warning(self, "저장 실패", str(e))
+            QMessageBox.warning(self, tr("저장 실패"), str(e))

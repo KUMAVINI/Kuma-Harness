@@ -1,4 +1,7 @@
 """Check MCP connections and the tool loop with a fake server and a fake model."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import json
 import os

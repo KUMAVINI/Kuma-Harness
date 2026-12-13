@@ -1,4 +1,7 @@
 """Check that everyday actions do not discard or hide the user's work."""
+import os
+
+os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
 
 import os
 import tempfile

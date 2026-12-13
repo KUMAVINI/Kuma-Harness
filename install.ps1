@@ -36,7 +36,7 @@ foreach ($pkg in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'downloads.j
     if ($LASTEXITCODE -ne 0) { throw 'Extraction failed.' }
 }
 @('python314.zip','.','Lib\site-packages','..\Harness','import site') | Set-Content -LiteralPath (Join-Path $dest 'python\python314._pth') -Encoding ascii
-foreach ($name in 'studio.py','interface.py','monitor.py','library.py','vision.py','history_ui.py','mcp_tools.py','mcp_ui.py','file_tools.py','README.md','README.ko.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','kuma.ico') {
+foreach ($name in 'studio.py','interface.py','monitor.py','library.py','vision.py','history_ui.py','mcp_tools.py','mcp_ui.py','file_tools.py','lang.py','translations.json','README.md','README.ko.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','kuma.ico') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $app -Force
 }
 $python = Join-Path $dest 'python\python.exe'

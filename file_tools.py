@@ -10,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from lang import tr
 from mcp_tools import RESULT_LIMIT, ToolError
 
 SOURCES = set(
@@ -40,7 +41,9 @@ def decode_text(data):
             except UnicodeDecodeError:
                 pass
     raise ValueError(
-        "글자를 읽을 수 없는 파일입니다. UTF-8 또는 CP949(EUC-KR)로 저장한 텍스트 파일을 선택하세요."
+        tr(
+            "글자를 읽을 수 없는 파일입니다. UTF-8 또는 CP949(EUC-KR)로 저장한 텍스트 파일을 선택하세요."
+        )
     )
 
 
@@ -215,7 +218,9 @@ class FileServer:
         p = p.resolve()
         root = next((r for r in roots if p.is_relative_to(r)), None)
         if not root:
-            raise ToolError("Not allowed: the path is outside the folders the user opened.")
+            raise ToolError(
+                "Not allowed: the path is outside the folders the user opened."
+            )
         inside = p.relative_to(root).parts
         if any(":" in part for part in inside):
             raise ToolError("Not allowed: invalid file name.")
@@ -269,7 +274,9 @@ class FileServer:
         try:
             return p, old, content.encode(encoding)
         except UnicodeEncodeError as e:
-            raise ToolError("new_text has characters this CP949 file cannot store.") from e
+            raise ToolError(
+                "new_text has characters this CP949 file cannot store."
+            ) from e
 
     def preview(self, item, arguments):
         """Describe a call for the user, and remember exactly what was shown."""
@@ -278,15 +285,15 @@ class FileServer:
         p, old, new = self.plan(item["name"], arguments)
         self.plans[json.dumps(arguments, sort_keys=True)] = (p, old, new)
         if old is None:
-            return f"새 파일: {p}\n\n{new.decode('utf8')}"
+            return tr("새 파일: {0}\n\n{1}", p, new.decode("utf8"))
         lines = difflib.unified_diff(
             decode_text(old)[0].splitlines(),
             decode_text(new)[0].splitlines(),
-            "현재",
-            "변경 후",
+            tr("현재"),
+            tr("변경 후"),
             lineterm="",
         )
-        return f"수정할 파일: {p}\n\n" + "\n".join(lines)
+        return tr("수정할 파일: {0}\n\n", p) + "\n".join(lines)
 
     def call(self, name, arguments, cancel=None):
         item = next((t for t in self.tools if t["name"] == name), None)
@@ -337,7 +344,7 @@ class FileServer:
         hits = []
         for x in itertools.islice(source_files(p), 5000):
             if cancel is not None and cancel.is_set():
-                raise InterruptedError("중지됨")
+                raise InterruptedError(tr("중지됨"))
             try:
                 f, _ = self.locate(p / x)
                 content = self.text(f)[1]

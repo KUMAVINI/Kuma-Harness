@@ -1,4 +1,6 @@
 """Check that file tools stay inside allowed folders and permissions."""
+
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
@@ -133,11 +135,17 @@ with tempfile.TemporaryDirectory() as temp:
         call = dict(
             id="1",
             name="Files__edit_file",
-            arguments=json.dumps({"path": "src/a.py", "old_text": old, "new_text": new}),
+            arguments=json.dumps(
+                {"path": "src/a.py", "old_text": old, "new_text": new}
+            ),
         )
         assert w.run_call(call, routes, trusted)[0].startswith("Saved")
-    assert len(asked) == 1 and "수정" in asked[0]["title"] and "+x = 3" in asked[0]["text"]
-    call = dict(id="2", name="Files__create_file", arguments='{"path":"z.txt","content":"z"}')
+    assert (
+        len(asked) == 1 and "수정" in asked[0]["title"] and "+x = 3" in asked[0]["text"]
+    )
+    call = dict(
+        id="2", name="Files__create_file", arguments='{"path":"z.txt","content":"z"}'
+    )
     w.run_call(call, routes, trusted)
     assert len(asked) == 2  # Allowing edits does not allow new files.
     w.undo_edit()
@@ -161,11 +169,42 @@ with tempfile.TemporaryDirectory() as temp:
         assert warning.called and not w.files_access.folders
     with patch.object(QFileDialog, "getExistingDirectory", return_value=str(outside)):
         d.add_folder()
+    assert not w.files_access.folders and w.files_access.policy["edit"] == "ask"
+    assert d.saveButton.isEnabled()
+    before = w.files_access.path.read_bytes() if w.files_access.path.exists() else None
+    d.hub.images.confirm = False
+    with (
+        patch.object(d.hub.images, "save", side_effect=PermissionError("locked")),
+        patch.object(QMessageBox, "warning") as warning,
+    ):
+        d.saveButton.click()
+        assert warning.called and d.saveButton.isEnabled()
+    assert not w.files_access.folders and w.files_access.policy["edit"] == "ask"
+    assert (
+        w.files_access.path.read_bytes() if w.files_access.path.exists() else None
+    ) == before
+    d.hub.images.confirm = True
+    d.saveButton.click()
+    assert not d.saveButton.isEnabled()
     saved = json.loads((home / "file-access.json").read_text("utf8"))
     assert saved["edit"] == "off" and saved["folders"] == [str(outside)]
-    assert "secret" in w.files_access.call("read_file", {"path": str(outside / "private.txt")})[0]
+    assert (
+        "secret"
+        in w.files_access.call("read_file", {"path": str(outside / "private.txt")})[0]
+    )
     d.folderList.setCurrentRow(1)
     d.remove_folder()
+    assert w.files_access.folders
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        d.close()
+    assert d.isVisible()
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        d.close()
+    assert not d.isVisible() and w.files_access.folders
+    d = McpDialog(w)
+    d.folderList.setCurrentRow(1)
+    d.remove_folder()
+    d.saveButton.click()
     assert not w.files_access.folders
     d.reject()
     w.close()

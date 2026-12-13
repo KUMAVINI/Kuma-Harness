@@ -27,6 +27,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import *
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+
 from lang import tr, translate_dialogs
 
 HERE = APP = Path(__file__).resolve().parent
@@ -106,9 +108,18 @@ def image_args(prompt, size, seed, file, anime=False, negative=""):
     ]
 
 
-def krea_args(prompt, size, seed, reference, file):
+KREA_EDIT_LORAS = (
+    ("General Edit V2 · r128", "krea2_general_edit_v2_r128.safetensors"),
+    ("Identity Edit V2 · r128", "krea2_identity_edit_v2_r128.safetensors"),
+    ("General Edit V2 · r64", "krea2_general_edit_v2_r64.safetensors"),
+)
+
+
+def krea_args(prompt, size, seed, reference, file, model=None, lora=None):
     """Make an image, or edit the reference by instruction and keep its size."""
     values = {k: ROOT / "Image/krea2" / f for k, f in KREA_FILES.items()}
+    if model:
+        values["model_path"] = model
     if reference is None:
         args = [str(ROOT / "Image/sd-cli.exe"), "--diffusion-model"]
         args += [str(values["model_path"]), "--llm", str(values["text_path"])]
@@ -116,13 +127,17 @@ def krea_args(prompt, size, seed, reference, file):
         args += ["-p", prompt, "-W", size[0], "-H", size[1], "--steps", "8"]
         args += ["--cfg-scale", "1", "--sampling-method", "euler"]
         return args + ["-s", str(seed), "-o", str(file)]
+    if lora:
+        if lora not in dict(KREA_EDIT_LORAS).values():
+            raise ValueError("Unknown Krea edit LoRA")
+        values["lora_path"] = ROOT / "Image/krea2" / lora
     values.update(reference_path=reference, output_path=file, seed=seed)
     args = [
         str(ROOT / "Image/sd-cli.exe"),
         "-M",
         "dgl",
         "--script",
-        str(HERE / "krea_edit.dgl"),
+        str(HERE / "src/krea_edit.dgl"),
         "--dgl-input",
         "prompt=" + prompt,
     ]
@@ -196,9 +211,30 @@ from vision import parts, visual_profile, read_image
 from library import KREA, KREA_FILES, Catalog, manage
 from model_store import Store
 from file_tools import FileServer, decode_text, source_files
+from image_extras import Extras
+from image_tools import ImageServer
 from mcp_tools import Calls, Hub, ToolError, blender_listening
 from mcp_ui import BLENDER_READS, McpDialog, describe, needs_permission
+from usage_ui import UsageLog
 from interface import build, btn, frame, STYLE, icon
+
+
+def made_before(history):
+    """Name earlier images, so the model can be asked to change them."""
+    made = [
+        f"- {Path(p).name} ({' '.join(s.get('input', '').split())[:200]})"
+        for m in history
+        for s in m.get("steps") or []
+        for p in s.get("pictures", [])
+        if Path(p).is_file()
+    ]
+    if not made:
+        return ""
+    return (
+        "\n\nImages made earlier in this chat, newest last. "
+        "When the user wants one changed, call edit_image with its file name:\n"
+        + "\n".join(made[-8:])
+    )
 
 
 class Studio(QMainWindow):
@@ -239,13 +275,28 @@ class Studio(QMainWindow):
         self.decision = None
         self.answered = threading.Event()
         self.files_access = FileServer(APP, OUT)
+        self.usage = UsageLog(APP)
         self.hub = Hub(APP, ROOT, self.files_access)
         self.saved = APP / "session.json"
         self.catalog = Catalog(APP, ROOT, MODELS)
+        self.swapped = False
+        self.image_access = self.hub.images = ImageServer(
+            APP, OUT, self.catalog, self.files_access, self.draw
+        )
         build(self, MODELS, OUT)
+        for title, filename in KREA_EDIT_LORAS:
+            if (
+                filename == KREA_FILES["lora_path"]
+                or (ROOT / "Image/krea2" / filename).is_file()
+            ):
+                self.editLora.addItem(title, filename)
+        self.extras = Extras(self, ROOT)
+        self.extrasSlot.addWidget(self.extras.panel)
+        self.maskSlot.addWidget(self.extras.maskBox)
         self.store = Store(self)
         self.model.currentIndexChanged.connect(self.model_info)
         self.catalog.fill(self)
+        self.restore_image_defaults(startup=True)
         self.drafts = ["", ""]
         self.mode(0)
         self.book = Chats(self.saved)
@@ -321,11 +372,11 @@ class Studio(QMainWindow):
             w.setChecked(i == n)
         self.title.setText([tr("코드 · 대화"), tr("이미지 스튜디오")][i])
         self.refresh_go()
-        for widget in self.chatTools + [self.model, self.badge, self.undoButton]:
+        for widget in self.chatTools + [self.model, self.badge]:
             widget.setVisible(not i)
         self.attachment.setVisible(bool(self.file) and not i)
         self.openImage.setVisible(bool(i))
-        self.randomSeed.setVisible(bool(i))
+        self.refresh_edit_actions()
         if i and not self.lastimg and self.gallery.count():
             self.preview = Path(self.gallery.item(0).data(Qt.UserRole))
 
@@ -418,7 +469,7 @@ class Studio(QMainWindow):
         self.edit.setChecked(False)
         self.attachment.hide()
         self.patch = None
-        self.review.setEnabled(False)
+        self.refresh_edit_actions()
 
     def choose(self):
         d = QFileDialog.getExistingDirectory(self, tr("프로젝트 선택"))
@@ -438,13 +489,18 @@ class Studio(QMainWindow):
             return False
         self.detach()
         self.undo_entry = None
-        self.undoButton.setEnabled(False)
+        self.refresh_edit_actions()
         self.search.clear()
         self.folder = self.files_access.project = Path(d).resolve()
         for widget in (self.files, self.hint, self.search):
             widget.show()
         self.refresh_recent()
-        self.project.setText(self.folder.name[:19] + "  ▾")
+        self.terminalButton.setEnabled(True)
+        self.project.setToolTip(str(self.folder) + "  ·  Ctrl+O")
+        self.project.setText(
+            self.project.fontMetrics().elidedText(self.folder.name, Qt.ElideMiddle, 118)
+            + "  ▾"
+        )
         self.files.clear()
         found = list(itertools.islice(source_files(self.folder), FILE_LIMIT + 1))
         more = len(found) > FILE_LIMIT
@@ -583,7 +639,7 @@ class Studio(QMainWindow):
         self.file = path if path in paths else (paths[-1] if paths else None)
         if previous != self.file:
             self.patch = None
-            self.review.setEnabled(False)
+            self.refresh_edit_actions()
         self.attachment.setText(
             tr("{0}개 · {1}  ×", len(paths), self.file.name[:15]) if paths else ""
         )
@@ -621,16 +677,29 @@ class Studio(QMainWindow):
         if not self.hub.enabled():
             self.toolsBox.setChecked(False)
 
+    def edit_toggled(self, on):
+        if on and self.toolsBox.isChecked():
+            self.toolsBox.setChecked(False)
+            self.status.setText(tr("수정안 모드에서는 대화 도구가 꺼집니다."))
+
     def tools_clicked(self, on):
+        if not on:
+            self.status.setText(tr("대화 도구를 껐습니다."))
+            return
         if on and not self.hub.enabled():
             self.status.setText(
-                tr("프로젝트를 열거나 프로그램을 연결하면 도구를 쓸 수 있습니다.")
+                tr("프로젝트를 열거나 이미지 도구를 켜거나 프로그램을 연결하세요.")
             )
             self.open_tools()
             self.toolsBox.setChecked(bool(self.hub.enabled()))
         if self.toolsBox.isChecked():
+            self.edit.setChecked(False)
             names = ", ".join(
-                tr("파일") if s is self.files_access else s.spec["name"]
+                tr("파일")
+                if s is self.files_access
+                else tr("이미지")
+                if s is self.image_access
+                else s.spec["name"]
                 for s in self.hub.enabled()
             )
             self.status.setText(tr("도구 사용 · {0}", names))
@@ -641,7 +710,7 @@ class Studio(QMainWindow):
 
     def permit(self, server, tool, arguments, trusted):
         """Ask in the conversation unless the call only reads or was allowed."""
-        files = server is self.files_access
+        files = server in (self.files_access, self.image_access)
         text = server.preview(tool, arguments) if files else describe(arguments)
         key = (server, tool["name"]) if files else server
         if key in trusted or not needs_permission(server, tool):
@@ -656,6 +725,8 @@ class Studio(QMainWindow):
                         "read": tr("파일을 읽을까요?"),
                         "edit": tr("파일을 수정할까요?"),
                         "create": tr("새 파일을 만들까요?"),
+                        "draw": tr("이미지를 만들까요?"),
+                        "redraw": tr("이미지를 수정할까요?"),
                     }[tool["action"]]
                     if files
                     else tr(
@@ -673,6 +744,55 @@ class Studio(QMainWindow):
         if self.decision == "all":
             trusted.add(key)
         return self.decision in ("yes", "all")
+
+    def draw(self, entry, prompt, size, seed, negative, source, out, cancel):
+        """Make one image for a tool call, taking the GPU from the chat model."""
+        emit = self.bus.event.emit
+        if self.server or not self.swapped:
+            emit("stage", tr("GPU 정리 · 이미지 모델 준비"))
+            self.swapped = True
+            stop(self.server)
+            self.server = None
+            self.active = ""
+            if models():
+                raise ToolError("Another program is using the model server port.")
+        self.check()
+        init = APP / "tool-image.png"
+        anime = not entry.get("turbo") and not entry.get("krea")
+        try:
+            if source is not None and not source.save(str(init), "PNG"):
+                raise ToolError("The source image could not be prepared.")
+            if entry.get("krea"):
+                reference = init if source is not None else None
+                path = None if source is not None else entry["path"]
+                params = krea_args(prompt, size, seed, reference, out, path)
+            else:
+                params = image_args(prompt, size, seed, out, anime, negative)
+                params[2] = entry["path"]
+            emit(
+                "stage",
+                tr("이미지 수정") if source is not None else tr("로컬 이미지 생성"),
+            )
+            with open(APP / "image.log", "wb") as log:
+                image_started = time.monotonic()
+                self.task = sp.Popen(
+                    params,
+                    cwd=ROOT / "Image",
+                    stdout=log,
+                    stderr=sp.STDOUT,
+                    creationflags=sp.CREATE_NO_WINDOW,
+                )
+                while self.task.poll() is None:
+                    if cancel.wait(0.35):
+                        stop(self.task)
+                        self.check()
+            self.check()
+        finally:
+            init.unlink(missing_ok=True)
+        if self.task.returncode or not out.is_file():
+            raise ToolError("The image could not be made. Details are in image.log.")
+        self.usage.image(entry["name"], image_started, source is not None)
+        emit("picture", str(out))
 
     def back_up_blender(self, server):
         """Save a copy of the open scene before the model changes it."""
@@ -747,6 +867,7 @@ class Studio(QMainWindow):
                     output=tr(
                         "중지했습니다. 이미 시작한 작업은 프로그램에서 끝까지 실행될 수 있습니다."
                     ),
+                    pictures=[str(p) for p in self.image_access.made],
                 )
             )
             raise
@@ -764,6 +885,9 @@ class Studio(QMainWindow):
                 output=shown[:3000],
             )
         )
+        if self.image_access.made:
+            self.steps[-1]["pictures"] = [str(p) for p in self.image_access.made]
+            self.image_access.made = []
         if lost:
             raise RuntimeError(
                 tr(
@@ -895,7 +1019,7 @@ class Studio(QMainWindow):
                 )
             )
             return
-        for suffix in (".txt", ".model", ".edit"):
+        for suffix in (".txt", ".model", ".edit", ".more"):
             extra = f.with_suffix(suffix)
             if extra.exists():
                 QFile(str(extra)).moveToTrash()
@@ -948,7 +1072,8 @@ class Studio(QMainWindow):
             self.prefill(prompt)
             self.lastimg = f
             self.showpic()
-            message = tr(
+            extra = self.extras.restore(f)
+            message = extra or tr(
                 "생성 설정을 불러왔습니다. 변형하려면 시드를 무작위로 바꾸세요."
             )
             self.clear_base()
@@ -956,6 +1081,16 @@ class Studio(QMainWindow):
             if editfile.exists():
                 edit = json.loads(editfile.read_text("utf8"))
                 self.strength.setValue(round(float(edit["strength"]) * 100))
+                if self.krea():
+                    index = self.editLora.findData(
+                        edit.get("lora") or KREA_FILES["lora_path"]
+                    )
+                    if index >= 0:
+                        self.editLora.setCurrentIndex(index)
+                    else:
+                        message = tr(
+                            "{0} · 파일이 더 필요합니다: {1}", "LoRA", edit.get("lora")
+                        )
                 source = str(edit.get("source", ""))
                 if source and Path(source).is_file() and self.set_base(source):
                     self.sizebox.setCurrentText(size)
@@ -985,7 +1120,7 @@ class Studio(QMainWindow):
             shutil.copymode(p, tmp.name)
             os.replace(tmp.name, p)
             self.undo_entry = None
-            self.undoButton.setEnabled(False)
+            self.refresh_edit_actions()
             self.status.setText(tr("마지막 적용을 취소했습니다."))
         except (OSError, ValueError) as e:
             self.status.setText(str(e))
@@ -1068,11 +1203,98 @@ class Studio(QMainWindow):
             shutil.copymode(p, f.name)
             os.replace(f.name, p)
             self.undo_entry = (p, old, p.read_bytes())
-            self.undoButton.setEnabled(True)
+            self.refresh_edit_actions()
             self.status.setText(tr("적용 완료 · 원본은 Outputs 폴더에 보관했습니다."))
             self.detach()
         except Exception as e:
             QMessageBox.warning(self, tr("적용 실패"), str(e))
+
+    def save_image_defaults(self):
+        if not self.artModel.currentData():
+            self.status.setText(
+                tr("이미지 모델이 없습니다. 모델 받기에서 먼저 받아 주세요.")
+            )
+            return
+        try:
+            width, height = self.dimensions()
+        except ValueError as error:
+            self.status.setText(str(error))
+            self.sizebox.setFocus()
+            return
+        defaults = dict(
+            model=self.artModel.currentText(),
+            width=width,
+            height=height,
+            seed=self.seed.value(),
+            negative=self.negative.toPlainText(),
+            translate=self.translate.isChecked(),
+            strength=self.strength.value(),
+            lora=self.editLora.currentData(),
+        )
+        try:
+            write_json(APP / "image-defaults.json", defaults)
+        except OSError as error:
+            QMessageBox.warning(
+                self, tr("설정 저장"), tr("설정을 저장하지 못했습니다. {0}", error)
+            )
+            return
+        self.restoreImageDefaults.setEnabled(True)
+        self.status.setText(tr("이미지 기본 설정을 저장했습니다."))
+
+    def restore_image_defaults(self, *, startup=False):
+        path = APP / "image-defaults.json"
+        self.restoreImageDefaults.setEnabled(path.is_file())
+        if not path.is_file():
+            return
+        try:
+            data = json.loads(path.read_text("utf8"))
+            model = self.artModel.findText(data["model"])
+            if model < 0:
+                raise ValueError
+            entry = self.artModel.itemData(model)
+            step = 16 if entry.get("krea") else 8
+            if not all(
+                type(data[k]) is int and 64 <= data[k] <= 99999 and not data[k] % step
+                for k in ("width", "height")
+            ):
+                raise ValueError
+            if not (
+                type(data["seed"]) is int
+                and -1 <= data["seed"] <= 2147483647
+                and type(data["strength"]) is int
+                and 10 <= data["strength"] <= 95
+                and isinstance(data["negative"], str)
+                and isinstance(data["translate"], bool)
+            ):
+                raise ValueError
+            lora = self.editLora.findData(data["lora"])
+            if data["lora"] and lora < 0:
+                raise ValueError
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            OSError,
+            OverflowError,
+        ):
+            self.status.setText(
+                tr("저장한 이미지 설정과 설치된 모델·LoRA를 확인하세요.")
+            )
+            return
+        if self.base is not None and not self.edits(entry):
+            self.status.setText(tr("기본 모델을 쓰려면 기준 이미지를 먼저 해제하세요."))
+            return
+        self.artModel.setCurrentIndex(model)
+        self.sizebox.setCurrentText(f"{data['width']} × {data['height']}")
+        self.seed.setValue(data["seed"])
+        self.negative.setPlainText(data["negative"])
+        self.translate.setChecked(data["translate"])
+        self.strength.setValue(data["strength"])
+        if lora >= 0:
+            self.editLora.setCurrentIndex(lora)
+        if not startup:
+            self.status.setText(tr("이미지 기본 설정을 복원했습니다."))
 
     def artOptions(self, i):
         turbo = bool((self.artModel.currentData() or {}).get("turbo"))
@@ -1122,11 +1344,14 @@ class Studio(QMainWindow):
         self.negative.setVisible(not turbo and not krea)
         self.editBox.setVisible(self.editor() >= 0)
         self.baseDetail.setVisible(self.editing_image())
+        self.editLora.setVisible(krea)
+        self.editLoraLabel.setVisible(krea)
         for widget in (self.strength, self.strengthInfo):
             widget.setVisible(not krea)
         self.suggest_text()
         if self.editing_image():
             self.fit_size()
+        self.extras.refresh()
         self.refresh_go()
 
     def krea(self):
@@ -1153,16 +1378,24 @@ class Studio(QMainWindow):
         entries = [
             self.artModel.itemData(i) or {} for i in range(self.artModel.count())
         ]
-        able = [i for i, e in enumerate(entries) if e and not e.get("turbo")]
+        able = [i for i, e in enumerate(entries) if self.edits(e)]
         if self.artModel.currentIndex() in able:
             return self.artModel.currentIndex()
         return next(
             (i for i in able if entries[i].get("krea")), able[0] if able else -1
         )
 
+    @staticmethod
+    def edits(entry):
+        """Turbo can't edit, and editing by instruction is for the original Krea 2."""
+        return bool(
+            entry
+            and not entry.get("turbo")
+            and not (entry.get("krea") and entry.get("id"))
+        )
+
     def editing_image(self):
-        entry = self.artModel.currentData()
-        return bool(self.base is not None and entry and not entry.get("turbo"))
+        return self.base is not None and self.edits(self.artModel.currentData())
 
     def refresh_go(self):
         art = self.pages.currentIndex()
@@ -1220,6 +1453,8 @@ class Studio(QMainWindow):
         )
         self.baseThumb.setToolTip(self.baseSource or tr("클립보드 이미지"))
         self.baseDetail.show()
+        self.extras.clear_mask()
+        self.extras.refresh()
         self.fit_size()
         self.suggest_text()
         self.refresh_go()
@@ -1242,6 +1477,8 @@ class Studio(QMainWindow):
         self.baseSource = ""
         self.baseThumb.clear()
         self.baseDetail.hide()
+        self.extras.clear_mask()
+        self.extras.refresh()
         self.suggest_text()
         self.refresh_go()
 
@@ -1318,6 +1555,13 @@ class Studio(QMainWindow):
         if getattr(self, "lastimg", None) or getattr(self, "preview", None):
             self.showpic()
 
+    def refresh_edit_actions(self):
+        chat = not self.pages.currentIndex()
+        self.review.setVisible(chat and bool(self.patch))
+        self.review.setEnabled(not self.busy and bool(self.patch))
+        self.undoButton.setVisible(chat and bool(self.undo_entry))
+        self.undoButton.setEnabled(not self.busy and bool(self.undo_entry))
+
     def toggle_rail(self):
         self.rail.setVisible(self.rail.isHidden())
         self.fit_window()
@@ -1327,7 +1571,7 @@ class Studio(QMainWindow):
         if not hasattr(self, "book"):
             return
         room = self.width() - (0 if self.rail.isHidden() else self.rail.width())
-        narrow = room < 900 and not self.pages.currentIndex()
+        narrow = room < (770 if self.pages.currentIndex() else 980)
         for button, text in self.headerButtons:
             button.setText("" if narrow else text)
         short = self.height() < 760
@@ -1380,7 +1624,10 @@ class Studio(QMainWindow):
             self.seed,
             self.sizebox,
             self.flipButton,
+            self.saveImageDefaults,
+            self.restoreImageDefaults,
             self.editBox,
+            self.extras.panel,
             self.translate,
             self.new,
             self.attachment,
@@ -1391,8 +1638,12 @@ class Studio(QMainWindow):
             self.input,
         ]:
             w.setEnabled(not b)
+        self.restoreImageDefaults.setEnabled(
+            not b and (APP / "image-defaults.json").is_file()
+        )
         self.model.setEnabled(not b and not self.pages.currentIndex())
-        self.undoButton.setEnabled(not b and bool(self.undo_entry))
+        self.refresh_edit_actions()
+        self.go.setVisible(not b)
         self.abort.setVisible(b)
         self.abort.setEnabled(b)
         self.progress.setVisible(b)
@@ -1583,8 +1834,14 @@ class Studio(QMainWindow):
         self.docs = () if art else tuple(self.input.docs)
         self.pictures = tuple(self.input.images) if not art and not resume else ()
         self.source = None
+        self.loraFile = None
+        if art and self.editing_image() and self.krea():
+            self.loraFile = self.editLora.currentData()
         if art and self.editing_image():
             self.source = (self.base, self.baseSource, self.strength.value() / 100)
+        self.extraJob = self.extras.snapshot(self.imageEntry) if art else {}
+        self.image_access.attached = self.pictures
+        self.swapped = False
         self.useTools = self.toolsBox.isChecked() and not art and not editing
         self.steps = []
         self.toolPhase = False
@@ -1592,9 +1849,10 @@ class Studio(QMainWindow):
         self.soft = self.cut = False
         self.errorLog = None
         self.logButton.hide()
+        self.usage_model = self.model.currentText()
         self.pending = (self.file, data, editing, prompt, art)
         self.patch = None
-        self.review.setEnabled(False)
+        self.refresh_edit_actions()
         self.cancel.clear()
         self.lock(True)
         self.reply = ""
@@ -1701,10 +1959,19 @@ class Studio(QMainWindow):
                         temperature=0.1,
                         stream=False,
                     )
+                    started = time.monotonic()
                     with self.post(payload, 300) as r:
-                        prompt = json.load(r)["choices"][0]["message"][
-                            "content"
-                        ].strip()
+                        answer = json.load(r)
+                        prompt = answer["choices"][0]["message"]["content"].strip()
+                    self.usage.language(
+                        "Compact"
+                        if self.translateKey == "compact"
+                        else self.usage_model,
+                        "translate",
+                        started,
+                        answer.get("usage"),
+                        answer.get("timings"),
+                    )
                     if not prompt:
                         raise ValueError(tr("영문 변환에 실패했습니다."))
                 emit("stage", tr("GPU 정리 · 이미지 모델 준비"))
@@ -1730,8 +1997,11 @@ class Studio(QMainWindow):
                     if self.imageEntry.get("id"):
                         params[4] = prompt
                     if self.imageEntry.get("krea"):
-                        params = krea_args(prompt, size, seed, None, out)
+                        params = krea_args(
+                            prompt, size, seed, None, out, self.imageEntry["path"]
+                        )
                     init = APP / "init-image.png"
+                    mask = APP / "mask-image.png"
                     try:
                         if self.source:
                             # Fill the output frame and trim the overflow evenly.
@@ -1748,7 +2018,15 @@ class Studio(QMainWindow):
                             if not img.save(str(init), "PNG"):
                                 raise OSError(tr("기준 이미지를 준비하지 못했습니다."))
                             if self.imageEntry.get("krea"):
-                                params = krea_args(prompt, size, seed, init, out)
+                                params = krea_args(
+                                    prompt,
+                                    size,
+                                    seed,
+                                    init,
+                                    out,
+                                    self.imageEntry["path"],
+                                    self.loraFile,
+                                )
                             else:
                                 params += [
                                     "-i",
@@ -1756,6 +2034,8 @@ class Studio(QMainWindow):
                                     "--strength",
                                     str(self.source[2]),
                                 ]
+                        params = self.extras.apply(params, self.extraJob, size, mask)
+                        image_started = time.monotonic()
                         self.task = sp.Popen(
                             params,
                             cwd=ROOT / "Image",
@@ -1769,23 +2049,42 @@ class Studio(QMainWindow):
                                 self.check()
                     finally:
                         init.unlink(missing_ok=True)
+                        mask.unlink(missing_ok=True)
                 self.check()
-                if self.task.returncode or not out.is_file():
+                made = self.extras.collect(out, seed, self.extraJob)
+                if self.task.returncode or not made:
                     raise RuntimeError(
                         tr("이미지를 만들지 못했습니다. 로그에서 원인을 확인하세요.")
                     )
-                out.with_suffix(".txt").write_text(
-                    f"{prompt}\nSeed {seed}\n{size}\nAnime={self.anime}\nNegative={self.neg if self.anime else ''}",
-                    "utf8",
+                self.usage.image(
+                    self.imageEntry["name"], image_started, bool(self.source)
                 )
-                out.with_suffix(".model").write_text(self.imageEntry["name"], "utf8")
-                if self.source:
-                    out.with_suffix(".edit").write_text(
-                        json.dumps(
-                            {"source": self.source[1], "strength": self.source[2]},
-                            ensure_ascii=False,
-                        ),
+                for out, seed in made:
+                    out.with_suffix(".txt").write_text(
+                        f"{prompt}\nSeed {seed}\n{size}\nAnime={self.anime}\nNegative={self.neg if self.anime else ''}",
                         "utf8",
+                    )
+                    out.with_suffix(".model").write_text(
+                        self.imageEntry["name"], "utf8"
+                    )
+                    if self.source:
+                        out.with_suffix(".edit").write_text(
+                            json.dumps(
+                                {
+                                    "source": self.source[1],
+                                    "strength": self.source[2],
+                                    "lora": self.loraFile,
+                                },
+                                ensure_ascii=False,
+                            ),
+                            "utf8",
+                        )
+                    self.extras.describe(out, self.extraJob)
+                for picture, _ in made if self.extraJob["upscale"] else []:
+                    out = self.extras.enlarge_file(
+                        picture,
+                        self.extraJob["upscale"],
+                        self.extras.upscaler(self.imageEntry),
                     )
                 emit("image", str(out))
                 return
@@ -1830,6 +2129,8 @@ class Studio(QMainWindow):
                 if any(s.spec.get("preset") == "blender" for s, _ in routes.values()):
                     system += "\n\n" + BLENDER_SYSTEM
                 system += "\n\n" + self.hub.guidance()
+                if self.image_access.alive():
+                    system += made_before(self.history[-16:])
                 if not self.has_vision:
                     system += "\n\nYou cannot see images. Verify work with text results such as sizes and positions."
             if editing:
@@ -1874,6 +2175,10 @@ class Studio(QMainWindow):
             payload["tools"] = tools
             trusted, views = set(), []
             for _ in range(TOOL_ROUNDS):
+                if self.swapped:
+                    emit("stage", tr("언어 모델 다시 불러오는 중"))
+                    self.boot(key, vision=self.has_vision)
+                    self.swapped = False
                 text, calls = self.stream_reply(payload, editing)
                 if not calls.items:
                     break
@@ -1937,6 +2242,9 @@ class Studio(QMainWindow):
         emit = self.bus.event.emit
         calls, text, ended = Calls(), "", False
         emit("stage", tr("입력 읽는 중"))
+        started = time.monotonic()
+        first = usage = timings = None
+        payload = dict(payload, stream_options={"include_usage": True})
         with self.post(payload, 3600) as r:
             for line in r:
                 self.check()
@@ -1949,9 +2257,13 @@ class Studio(QMainWindow):
                 obj = json.loads(s)
                 if "error" in obj:
                     raise RuntimeError(refusal(tr("응답 오류"), s))
+                usage = obj.get("usage") or usage
+                timings = obj.get("timings") or timings
                 for choice in obj.get("choices", []):
                     delta = choice.get("delta") or {}
                     chunk = delta.get("content")
+                    if first is None and (chunk or delta.get("tool_calls")):
+                        first = time.monotonic() - started
                     if chunk:
                         text += chunk
                         emit("token", chunk)
@@ -1971,6 +2283,14 @@ class Studio(QMainWindow):
             raise RuntimeError(
                 tr("모델 서버와 연결이 끊겼습니다. 로그에서 원인을 확인하세요.")
             )
+        self.usage.language(
+            self.usage_model,
+            "edit" if editing else "tools" if self.useTools else "chat",
+            started,
+            usage,
+            timings,
+            first,
+        )
         self.reply_open = bool(text.strip())
         return text, calls
 
@@ -1986,12 +2306,19 @@ class Studio(QMainWindow):
             self.text.ask(call["title"], call["text"], self.decide)
             QApplication.alert(self)
             return
+        if kind == "picture":
+            self.text.picture(s)
+            self.lastimg = Path(s)
+            self.refresh_gallery()
+            return
         if kind == "token":
             self.stage = tr("답변 작성 중")
             self.reply += s
             self.text.stream(s)
             return
         self.lock(False)
+        if self.usageWindow and self.usageWindow.isVisible():
+            self.usageWindow.refresh()
         p, old, editing, prompt, art = self.pending
         if kind == "error":
             stopped = self.cancel.is_set()
@@ -2005,7 +2332,9 @@ class Studio(QMainWindow):
                 self.render_chat(keep=True)
             self.pictures = ()
             self.status.setText(
-                s + tr(" · 모델은 메모리에 유지됩니다.") if stopped and self.soft else s
+                s + tr(" · 모델은 메모리에 유지됩니다.")
+                if stopped and self.soft and not self.swapped
+                else s
             )
             self.logButton.setVisible(
                 bool(not stopped and self.errorLog and self.errorLog.is_file())
@@ -2039,7 +2368,7 @@ class Studio(QMainWindow):
             )
             if m and m[1].strip():
                 self.patch = (p, old, m[1] + "\n")
-                self.review.setEnabled(True)
+                self.refresh_edit_actions()
                 self.status.setText(tr("변경점 검토 후 적용하세요."))
             else:
                 self.status.setText(
@@ -2116,8 +2445,8 @@ class Studio(QMainWindow):
             e.ignore()
             QTimer.singleShot(500, self.close)
             return
-        if self.metrics:
-            self.metrics.close()
+        if self.usageWindow:
+            self.usageWindow.close()
             if not self.metrics.worker.wait(1500):
                 e.ignore()
                 QTimer.singleShot(500, self.close)

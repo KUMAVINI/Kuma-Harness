@@ -1,5 +1,6 @@
 """Check model downloads against a local server: resume, checks, queue and lists."""
 
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
@@ -113,8 +114,11 @@ def idle():
 # The real list is complete, pinned and points only at the publishers' site.
 for name, info in model_store.MODELS.items():
     for f in info["files"]:
-        assert f["url"].startswith("https://huggingface.co/"), name
-        assert len(f["url"].split("/resolve/")[1].split("/")[0]) == 40, name
+        if info["kind"] == "upscaler":
+            assert f["url"].startswith(model_store.UPSCALERS + "v0."), name
+        else:
+            assert f["url"].startswith("https://huggingface.co/"), name
+            assert len(f["url"].split("/resolve/")[1].split("/")[0]) == 40, name
         assert len(f["sha256"]) == 64 and f["size"] > 0, name
         assert not Path(f["dest"]).is_absolute() and ".." not in f["dest"]
 for f in (strata_setup.CONTROL, *strata_setup.ENGINES):

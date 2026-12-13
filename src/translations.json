@@ -131,10 +131,6 @@
   "en": "Ctrl + click to add reference files",
   "zh": "Ctrl + 点击可添加参考文件"
  },
- "프로젝트를 열거나 프로그램을 연결하면 도구를 쓸 수 있습니다.": {
-  "en": "Open a project or connect a program to use tools.",
-  "zh": "打开项目或连接程序后即可使用工具。"
- },
  "도구 사용 · {0}": {
   "en": "Tools on · {0}",
   "zh": "使用工具 · {0}"
@@ -720,7 +716,7 @@
   "zh": "数值越低越接近原图，越高则越按描述大幅修改。"
  },
  "한국어 자동 번역": {
-  "en": "Translate prompt to English",
+  "en": "Auto-translate to English",
   "zh": "提示词自动译成英文"
  },
  "수정안": {
@@ -734,10 +730,6 @@
  "도구": {
   "en": "Tools",
   "zh": "工具"
- },
- "허용한 파일 작업과 연결한 프로그램(MCP)을 이 대화에서 사용": {
-  "en": "Use allowed file actions and connected programs (MCP) in this chat",
-  "zh": "在此对话中使用允许的文件操作和已连接的程序 (MCP)"
  },
  "변경 검토": {
   "en": "Review",
@@ -1051,10 +1043,6 @@
   "en": "My models",
   "zh": "我的模型"
  },
- "GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL .safetensors": {
-  "en": "GGUF text models  ·  Qwen4 .strata  ·  SDXL .safetensors",
-  "zh": "GGUF 文本模型  ·  Qwen4 .strata  ·  SDXL .safetensors"
- },
  "원본 파일은 이동하거나 복사하지 않습니다. 신뢰하는 모델만 추가하세요.": {
   "en": "Files are not moved or copied. Add only models you trust.",
   "zh": "不会移动或复制原文件。请只添加可信的模型。"
@@ -1135,10 +1123,6 @@
   "en": "Put Qwen4-35B-A3B-PLE-Q4.gguf in the same folder.",
   "zh": "请将 Qwen4-35B-A3B-PLE-Q4.gguf 放在同一文件夹中。"
  },
- "GGUF, .strata 또는 SDXL .safetensors 파일을 선택하세요.": {
-  "en": "Choose a GGUF, .strata or SDXL .safetensors file.",
-  "zh": "请选择 GGUF、.strata 或 SDXL .safetensors 文件。"
- },
  "모델 목록 일부를 읽지 못해": {
   "en": "Part of the model list couldn't be read.",
   "zh": "无法读取部分模型列表。"
@@ -1202,10 +1186,6 @@
  "지원하지 않는 모델 헤더입니다.": {
   "en": "The model header isn't supported.",
   "zh": "不支持该模型文件头。"
- },
- "SDXL 전체 체크포인트를 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다.": {
-  "en": "Choose a full SDXL checkpoint. LoRA and standalone VAE files aren't supported.",
-  "zh": "请选择完整的 SDXL 检查点。不支持 LoRA 和单独的 VAE 文件。"
  },
  "파일 크기가 헤더와 다릅니다. 다운로드를 확인하세요.": {
   "en": "The file size doesn't match its header. Check the download.",
@@ -1602,10 +1582,6 @@
  "설정 붙여넣기 (JSON)": {
   "en": "Paste configuration (JSON)",
   "zh": "粘贴配置 (JSON)"
- },
- "대화 모델이 파일과 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다.": {
-  "en": "Lets the chat model work with files and other programs. Turn on Tools below the chat input to use it.",
-  "zh": "让对话模型操作文件和其他程序。打开对话输入框下方的“工具”即可使用。"
  },
  "1. 연결 도구와 Blender 애드온": {
   "en": "1. Connector and Blender add-on",
@@ -2170,5 +2146,509 @@
  "이미지 만들기와 말로 수정하기": {
   "en": "Makes images and edits them by instruction",
   "zh": "生成图像，并用文字指令修改图像"
+ },
+ "SDXL 전체 체크포인트나 Krea 2 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다.": {
+  "en": "Choose a full SDXL checkpoint or a Krea 2 model. LoRA and standalone VAE files are not supported.",
+  "zh": "请选择完整的 SDXL 检查点或 Krea 2 模型。不支持单独的 LoRA 或 VAE 文件。"
+ },
+ "GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors": {
+  "en": "GGUF text models  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors",
+  "zh": "GGUF 文本模型  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors"
+ },
+ "GGUF, .strata 또는 SDXL · Krea 2 .safetensors 파일을 선택하세요.": {
+  "en": "Choose a GGUF, .strata or SDXL · Krea 2 .safetensors file.",
+  "zh": "请选择 GGUF、.strata 或 SDXL · Krea 2 .safetensors 文件。"
+ },
+ "모델 받기에서 Krea 2를 먼저 받아 주세요.": {
+  "en": "Get Krea 2 in Download models first.",
+  "zh": "请先在“下载模型”中下载 Krea 2。"
+ },
+ "편집 LoRA": {
+  "en": "Edit LoRA",
+  "zh": "编辑 LoRA"
+ },
+ "General: 일반 수정 · Identity: 인물 유지": {
+  "en": "General: everyday edits · Identity: preserve likeness",
+  "zh": "General：常规编辑 · Identity：保持人物相貌"
+ },
+ "허용한 파일 작업, 이미지 만들기, 연결한 프로그램(MCP)을 이 대화에서 사용": {
+  "en": "Use allowed file actions, image making and connected programs (MCP) in this chat",
+  "zh": "在此对话中使用允许的文件操作、图像生成和已连接的程序（MCP）"
+ },
+ "프로젝트를 열거나 이미지 도구를 켜거나 프로그램을 연결하세요.": {
+  "en": "Open a project, turn on image making or connect a program.",
+  "zh": "请打开项目、开启图像生成或连接程序。"
+ },
+ "대화 모델이 파일, 이미지, 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다.": {
+  "en": "Lets the chat model work with files, images and other programs. Turn on Tools below the message box to use them.",
+  "zh": "让对话模型处理文件、图像和其他程序。开启输入框下方的“工具”即可使用。"
+ },
+ "원본 열기 · {0}": {
+  "en": "Open original · {0}",
+  "zh": "打开原图 · {0}"
+ },
+ "이미지를 만들까요?": {
+  "en": "Make this image?",
+  "zh": "要生成图像吗？"
+ },
+ "이미지를 수정할까요?": {
+  "en": "Edit this image?",
+  "zh": "要修改图像吗？"
+ },
+ "언어 모델 다시 불러오는 중": {
+  "en": "Reloading the language model",
+  "zh": "正在重新加载语言模型"
+ },
+ "첨부한 이미지": {
+  "en": "Attached image",
+  "zh": "附加的图像"
+ },
+ "{0}장": {
+  "en": "{0} image(s)",
+  "zh": "{0} 张"
+ },
+ "이미지 만들기": {
+  "en": "Image making",
+  "zh": "图像生成"
+ },
+ "이미지 만들기\n": {
+  "en": "Image making\n",
+  "zh": "图像生成\n"
+ },
+ "○  이미지 모델 없음": {
+  "en": "○  No image model",
+  "zh": "○  没有图像模型"
+ },
+ "켜 두면 채팅에서 말로 시켜 이미지를 만들고 고칠 수 있습니다. 모델이 프롬프트를 쓰고, 이미지 입력을 지원하는 모델은 결과도 직접 확인합니다.": {
+  "en": "When on, you can ask for images and changes to them in chat. The model writes the prompt, and models with image input also check the result.",
+  "zh": "开启后，可在对话中用文字要求生成和修改图像。模型会编写提示词，支持图像输入的模型还会检查结果。"
+ },
+ "이미지를 만드는 동안 대화 모델을 잠시 내렸다가 다시 불러옵니다. 한 번에 1~2분쯤 걸리고, 답변 하나에 최대 4장까지 만듭니다.": {
+  "en": "The chat model is unloaded while an image is made and then loaded again. This takes about 1–2 minutes each time, with up to 4 images per reply.",
+  "zh": "生成图像时会暂时卸载对话模型，然后重新加载。每次约需 1～2 分钟，每条回复最多生成 4 张。"
+ },
+ "기본 이미지 모델": {
+  "en": "Default image model",
+  "zh": "默认图像模型"
+ },
+ "만들기 전에 묻기": {
+  "en": "Ask before making",
+  "zh": "生成前询问"
+ },
+ "이미지 모델이 없습니다. 모델 받기에서 먼저 받아 주세요.": {
+  "en": "There is no image model. Get one in Download models first.",
+  "zh": "没有图像模型。请先在“下载模型”中下载。"
+ },
+ "이미지 수정은 Krea 2를 받으면 쓸 수 있습니다.": {
+  "en": "Image editing becomes available after you get Krea 2.",
+  "zh": "下载 Krea 2 后即可使用图像修改。"
+ },
+ "설정 저장": {
+  "en": "Save settings",
+  "zh": "保存设置"
+ },
+ "저장 전에는 기존 권한과 설정이 유지됩니다.": {
+  "en": "Current permissions and settings stay in effect until you save.",
+  "zh": "保存前仍使用原有权限和设置。"
+ },
+ "설정을 저장하지 못했습니다. {0}": {
+  "en": "Could not save settings. {0}",
+  "zh": "无法保存设置。{0}"
+ },
+ "이 서버의 설정을 먼저 저장하세요.": {
+  "en": "Save this server’s settings first.",
+  "zh": "请先保存此服务器的设置。"
+ },
+ "저장하지 않은 변경을 버릴까요?": {
+  "en": "Discard unsaved changes?",
+  "zh": "放弃未保存的更改吗？"
+ },
+ "목록에 반영": {
+  "en": "Apply to list",
+  "zh": "应用到列表"
+ },
+ "시작 모델과 언어는 다음 실행부터 적용됩니다.": {
+  "en": "The startup model and language take effect on next launch.",
+  "zh": "启动模型和语言将在下次启动时生效。"
+ },
+ "설정을 저장하지 못했습니다. 쓰기 권한을 확인하세요.": {
+  "en": "Could not save settings. Check write permissions.",
+  "zh": "无法保存设置。请检查写入权限。"
+ },
+ "변경은 이번 작업에 적용됩니다. 기본값은 저장할 때만 바뀝니다.": {
+  "en": "Changes apply to this job. Save to update your defaults.",
+  "zh": "更改用于本次任务。保存后才会更新默认值。"
+ },
+ "기본 설정 저장": {
+  "en": "Save as defaults",
+  "zh": "保存为默认设置"
+ },
+ "저장한 기본값 복원": {
+  "en": "Restore defaults",
+  "zh": "恢复已保存的默认值"
+ },
+ "이미지 기본 설정을 저장했습니다.": {
+  "en": "Image defaults saved.",
+  "zh": "图像默认设置已保存。"
+ },
+ "이미지 기본 설정을 복원했습니다.": {
+  "en": "Image defaults restored.",
+  "zh": "已恢复图像默认设置。"
+ },
+ "저장한 이미지 설정과 설치된 모델·LoRA를 확인하세요.": {
+  "en": "Check your image defaults and installed models and LoRAs.",
+  "zh": "请检查图像默认设置和已安装的模型及 LoRA。"
+ },
+ "기본 모델을 쓰려면 기준 이미지를 먼저 해제하세요.": {
+  "en": "Remove the reference image before switching to your default model.",
+  "zh": "切换至默认模型前请先移除参考图。"
+ },
+ "켜짐": {
+  "en": "ON",
+  "zh": "开启"
+ },
+ "꺼짐": {
+  "en": "OFF",
+  "zh": "关闭"
+ },
+ "대화 도구를 껐습니다.": {
+  "en": "Chat tools are off.",
+  "zh": "已关闭对话工具。"
+ },
+ "수정안 모드에서는 대화 도구가 꺼집니다.": {
+  "en": "File editing turns off chat tools.",
+  "zh": "文件修改模式会关闭对话工具。"
+ },
+ "사용할 도구  ·  {0} / {1}": {
+  "en": "Selected tools  ·  {0} / {1}",
+  "zh": "已选工具  ·  {0} / {1}"
+ },
+ "이 서버가 꺼져 있어 대화에서 사용하지 않습니다.": {
+  "en": "This server is off and unavailable in chat.",
+  "zh": "此服务器已关闭，对话中不可用。"
+ },
+ "미저장": {
+  "en": "Unsaved",
+  "zh": "未保存"
+ },
+ "모델별 사용량과 생성 속도 · Ctrl+Shift+U": {
+  "en": "Model usage and generation speed · Ctrl+Shift+U",
+  "zh": "模型用量与生成速度 · Ctrl+Shift+U"
+ },
+ "kuma-harness · 사용 통계": {
+  "en": "kuma-harness · Usage",
+  "zh": "kuma-harness · 使用统计"
+ },
+ "사용 통계": {
+  "en": "Usage",
+  "zh": "使用统计"
+ },
+ "모델 호출": {
+  "en": "Model calls",
+  "zh": "模型调用"
+ },
+ "입력 토큰": {
+  "en": "Input tokens",
+  "zh": "输入词元"
+ },
+ "출력 토큰": {
+  "en": "Output tokens",
+  "zh": "输出词元"
+ },
+ "평균 생성 속도": {
+  "en": "Mean speed",
+  "zh": "平均生成速度"
+ },
+ "이미지 수": {
+  "en": "Images",
+  "zh": "图像数"
+ },
+ "전체 모델": {
+  "en": "All models",
+  "zh": "所有模型"
+ },
+ "대화": {
+  "en": "Chat",
+  "zh": "对话"
+ },
+ "도구 대화": {
+  "en": "Chat with tools",
+  "zh": "工具对话"
+ },
+ "자동 번역": {
+  "en": "Auto-translation",
+  "zh": "自动翻译"
+ },
+ "이미지 생성": {
+  "en": "Image generation",
+  "zh": "图像生成"
+ },
+ "오늘": {
+  "en": "Today",
+  "zh": "今天"
+ },
+ "최근 7일": {
+  "en": "Last 7 days",
+  "zh": "近 7 天"
+ },
+ "최근 30일": {
+  "en": "Last 30 days",
+  "zh": "近 30 天"
+ },
+ "전체 기간": {
+  "en": "All time",
+  "zh": "全部时间"
+ },
+ "모델별": {
+  "en": "By model",
+  "zh": "按模型"
+ },
+ "작업별": {
+  "en": "By task",
+  "zh": "按任务"
+ },
+ "날짜별": {
+  "en": "By date",
+  "zh": "按日期"
+ },
+ "새로고침": {
+  "en": "Refresh",
+  "zh": "刷新"
+ },
+ "첫 응답 {0}초   ·   이미지당 {1}초   ·   캐시 재사용 {2} 토큰   ·   토큰 집계 {3}/{4}회   ·   속도 측정 {5}회": {
+  "en": "First response {0}s   ·   {1}s/image   ·   {2} cached tokens   ·   Tokens tracked in {3}/{4} calls   ·   {5} speed samples",
+  "zh": "首次响应 {0} 秒   ·   每张 {1} 秒   ·   缓存复用 {2} 词元   ·   词元统计 {3}/{4} 次   ·   速度测量 {5} 次"
+ },
+ "선택한 기간에 기록이 없습니다. 완료된 모델 호출부터 표시됩니다.": {
+  "en": "No records for this period. Completed model calls will appear here.",
+  "zh": "所选时间段暂无记录。完成模型调用后将在此显示。"
+ },
+ "호출": {
+  "en": "Calls",
+  "zh": "调用"
+ },
+ "첫 응답(초)": {
+  "en": "First (s)",
+  "zh": "首次响应(秒)"
+ },
+ "초/장": {
+  "en": "s/image",
+  "zh": "秒/张"
+ },
+ "누적 시간": {
+  "en": "Total time",
+  "zh": "累计时间"
+ },
+ "일부 통계를 저장하지 못했습니다. 저장 공간과 권한을 확인하세요.": {
+  "en": "Some records could not be saved. Check free space and write access.",
+  "zh": "部分记录未能保存。请检查存储空间与写入权限。"
+ },
+ "완료된 호출 기준입니다. 도구 대화는 여러 번 호출될 수 있습니다. t/s는 모델이 보고한 생성 속도를 생성 시간으로 가중 평균합니다. 첫 응답은 요청부터 첫 텍스트 또는 도구 호출까지입니다. —는 미측정입니다. 대화 내용과 이미지는 통계에 저장하지 않습니다.": {
+  "en": "Only completed calls count. A tool chat may use several calls. Rates in t/s are weighted by decoding time. First response measures time to first text or tool call. A dash means unavailable. Usage records exclude messages and images.",
+  "zh": "仅统计已完成的调用。工具对话可含多次调用。t/s 按生成时长加权平均。首次响应指从请求到首段文字或工具调用的时间。— 表示未测量。统计不保存对话内容或图像。"
+ },
+ "사용 통계를 읽을 수 없습니다. 잠시 후 새로고침하세요.": {
+  "en": "Cannot read usage data. Try refreshing shortly.",
+  "zh": "无法读取使用统计，请稍后刷新。"
+ },
+ "일별 추이": {
+  "en": "Daily trend",
+  "zh": "每日趋势"
+ },
+ "사용량 비교 · 상위 5개": {
+  "en": "Comparison · Top 5",
+  "zh": "对比 · 前 5 项"
+ },
+ "측정된 값이 없습니다.": {
+  "en": "No measurements available.",
+  "zh": "暂无测量数据。"
+ },
+ "그래프": {
+  "en": "Chart",
+  "zh": "图表"
+ },
+ "총 토큰": {
+  "en": "Total tokens",
+  "zh": "总词元数"
+ },
+ "●  로컬 연결": {
+  "en": "●  Local",
+  "zh": "●  本地连接"
+ },
+ "현재 이미지": {
+  "en": "Preview",
+  "zh": "当前图像"
+ },
+ "파일 선택": {
+  "en": "Choose file",
+  "zh": "选择文件"
+ },
+ "모델 사용량": {
+  "en": "Model usage",
+  "zh": "模型用量"
+ },
+ "한눈에 보기": {
+  "en": "Overview",
+  "zh": "概览"
+ },
+ "실시간 시스템": {
+  "en": "Live system",
+  "zh": "实时系统状态"
+ },
+ "고급 설정  ▸": {
+  "en": "Advanced  ▸",
+  "zh": "高级设置  ▸"
+ },
+ "고급 설정  ▾": {
+  "en": "Advanced  ▾",
+  "zh": "高级设置  ▾"
+ },
+ "자동": {
+  "en": "Auto",
+  "zh": "自动"
+ },
+ "끔": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "{0}배": {
+  "en": "{0}×",
+  "zh": "{0} 倍"
+ },
+ "추가": {
+  "en": "Add",
+  "zh": "添加"
+ },
+ "적용": {
+  "en": "Apply",
+  "zh": "应用"
+ },
+ "높이면 설명을 더 엄격하게 따르고, 낮추면 자유롭습니다.": {
+  "en": "Higher follows the prompt more strictly, lower is freer.",
+  "zh": "数值越高越严格遵循提示词，越低越自由。"
+ },
+ "스텝": {
+  "en": "Steps",
+  "zh": "步数"
+ },
+ "샘플러": {
+  "en": "Sampler",
+  "zh": "采样器"
+ },
+ "스케줄러": {
+  "en": "Scheduler",
+  "zh": "调度器"
+ },
+ "한 번에 만들 장수": {
+  "en": "Images per run",
+  "zh": "每次生成张数"
+ },
+ "LoRA 강도": {
+  "en": "LoRA strength",
+  "zh": "LoRA 强度"
+ },
+ "크게 다시 그리며 세부를 살립니다. 시간과 VRAM을 더 씁니다.": {
+  "en": "Redraws at a larger size to add detail. Uses more time and VRAM.",
+  "zh": "放大重绘以增加细节，会占用更多时间和显存。"
+ },
+ "완성된 이미지를 Real-ESRGAN으로 키웁니다. 원본도 남습니다.": {
+  "en": "Enlarges the finished image with Real-ESRGAN. The original is kept.",
+  "zh": "用 Real-ESRGAN 放大完成的图像，并保留原图。"
+ },
+ "고해상도 보정": {
+  "en": "Highres fix",
+  "zh": "高清修复"
+ },
+ "완성 후 확대": {
+  "en": "Upscale after",
+  "zh": "完成后放大"
+ },
+ "보이는 이미지 2배 확대": {
+  "en": "Enlarge shown image 2×",
+  "zh": "将当前图像放大 2 倍"
+ },
+ "바꿀 부분 칠하기": {
+  "en": "Paint area to change",
+  "zh": "涂抹要修改的区域"
+ },
+ "칠한 영역 지우기": {
+  "en": "Clear painted area",
+  "zh": "清除涂抹区域"
+ },
+ "칠한 부분만 수정 ✓": {
+  "en": "Painted area only ✓",
+  "zh": "仅修改涂抹区域 ✓"
+ },
+ "LoRA 파일 선택": {
+  "en": "Choose a LoRA file",
+  "zh": "选择 LoRA 文件"
+ },
+ "LoRA 파일이 아닙니다.": {
+  "en": "This is not a LoRA file.",
+  "zh": "这不是 LoRA 文件。"
+ },
+ "추가했습니다. 이 LoRA는 다른 종류의 이미지 모델에서 쓸 수 있습니다.": {
+  "en": "Added. This LoRA works with a different kind of image model.",
+  "zh": "已添加。此 LoRA 适用于其他类型的图像模型。"
+ },
+ "LoRA를 추가했습니다 · {0}": {
+  "en": "LoRA added · {0}",
+  "zh": "已添加 LoRA · {0}"
+ },
+ "다시 그릴 곳을 칠하세요. 오른쪽 버튼으로 지웁니다. 나머지는 그대로 둡니다.": {
+  "en": "Paint what should be drawn again. Right-click to erase. The rest stays as it is.",
+  "zh": "涂抹需要重绘的部分，右键擦除。其余部分保持不变。"
+ },
+ "붓 크기": {
+  "en": "Brush size",
+  "zh": "画笔大小"
+ },
+ "모두 지우기": {
+  "en": "Clear all",
+  "zh": "全部清除"
+ },
+ "확대 모델 받기": {
+  "en": "Get upscaling models",
+  "zh": "下载放大模型"
+ },
+ "이미지 확대에는 Real-ESRGAN 모델(85 MB)이 필요합니다. 지금 받을까요?": {
+  "en": "Enlarging needs the Real-ESRGAN models (85 MB). Download them now?",
+  "zh": "放大图像需要 Real-ESRGAN 模型（85 MB）。现在下载吗？"
+ },
+ "확대 모델을 받는 중입니다. 끝나면 다시 선택하세요.": {
+  "en": "Downloading the upscaling models. Choose the option again when it finishes.",
+  "zh": "正在下载放大模型，完成后请重新选择。"
+ },
+ "칠한 영역을 준비하지 못했습니다.": {
+  "en": "The painted area could not be prepared.",
+  "zh": "无法准备涂抹区域。"
+ },
+ "고급 설정을 읽지 못했습니다.": {
+  "en": "The advanced settings could not be read.",
+  "zh": "无法读取高级设置。"
+ },
+ "설정을 불러왔습니다. 칠한 영역은 저장되지 않으니 다시 칠하세요.": {
+  "en": "Settings loaded. Painted areas are not saved, so paint again.",
+  "zh": "已载入设置。涂抹区域不会保存，请重新涂抹。"
+ },
+ "이미지가 너무 커서 확대할 수 없습니다.": {
+  "en": "The image is too large to enlarge.",
+  "zh": "图像过大，无法放大。"
+ },
+ "이미지 확대": {
+  "en": "Enlarging the image",
+  "zh": "正在放大图像"
+ },
+ "이미지를 확대하지 못했습니다. 로그에서 원인을 확인하세요.": {
+  "en": "The image could not be enlarged. Check the log for the cause.",
+  "zh": "无法放大图像，请查看日志了解原因。"
+ },
+ "이미지를 저장하지 못했습니다.": {
+  "en": "The image could not be saved.",
+  "zh": "无法保存图像。"
+ },
+ "완성된 이미지를 2배, 4배로 확대": {
+  "en": "Enlarges finished images 2× or 4×",
+  "zh": "将完成的图像放大 2 倍或 4 倍"
  }
 }

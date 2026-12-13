@@ -275,6 +275,28 @@ MODELS = {
     ),
 }
 
+UPSCALERS = "https://github.com/xinntao/Real-ESRGAN/releases/download/"
+MODELS["Real-ESRGAN"] = dict(
+    kind="upscaler",
+    about=tr("완성된 이미지를 2배, 4배로 확대"),
+    page="https://github.com/xinntao/Real-ESRGAN",
+    license="BSD-3-Clause",
+    files=[
+        dict(
+            url=UPSCALERS + "v0.1.0/RealESRGAN_x4plus.pth",
+            dest="Image/upscalers/RealESRGAN_x4plus.pth",
+            size=67040989,
+            sha256="4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+        ),
+        dict(
+            url=UPSCALERS + "v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth",
+            dest="Image/upscalers/RealESRGAN_x4plus_anime_6B.pth",
+            size=17938799,
+            sha256="f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
+        ),
+    ],
+)
+
 
 class Stopped(Exception):
     pass

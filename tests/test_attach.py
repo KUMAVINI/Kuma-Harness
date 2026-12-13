@@ -1,5 +1,6 @@
 """Check attaching files by button, drop and paste, and what reaches the model."""
 
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.

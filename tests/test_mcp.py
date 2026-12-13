@@ -1,4 +1,6 @@
 """Check MCP connections and the tool loop with a fake server and a fake model."""
+
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
@@ -14,7 +16,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-FAKE = r'''
+FAKE = r"""
 import json, sys, time
 def send(x): print(json.dumps(x), flush=True)
 print("starting up", flush=True)
@@ -38,7 +40,7 @@ for line in sys.stdin:
         r = {"content": [{"type": "text", "text": n + " " + json.dumps(a)}], "isError": bool(a.get("bad"))}
         if n == "read": r["content"].append({"type": "image", "mimeType": "image/png", "data": "AAAA"})
     send({"jsonrpc": "2.0", "id": m["id"], "result": r})
-'''
+"""
 
 script = []
 requests = []
@@ -60,7 +62,11 @@ class Model(BaseHTTPRequestHandler):
         else:
             name, arguments = turn
             raw = json.dumps(arguments)
-            first = {"index": 0, "id": "c1", "function": {"name": name, "arguments": raw[:3]}}
+            first = {
+                "index": 0,
+                "id": "c1",
+                "function": {"name": name, "arguments": raw[:3]},
+            }
             self.chunk({"content": "작업합니다.", "tool_calls": [first]})
             rest = {"index": 0, "function": {"arguments": raw[3:]}}
             self.chunk({"tool_calls": [rest]}, "tool_calls")
@@ -104,7 +110,9 @@ def card(w, text):
 
 
 # Pasted configuration
-block = {"mcpServers": {"files": {"command": "npx", "args": ["-y", "x"], "env": {"A": 1}}}}
+block = {
+    "mcpServers": {"files": {"command": "npx", "args": ["-y", "x"], "env": {"A": 1}}}
+}
 spec = mcp.read_config(json.dumps(block))[0]
 assert spec["args"] == ["-y", "x"] and spec["env"] == {"A": "1"} and spec["confirm"]
 for bad in ("{", "[]", "{}", '{"a":{"url":"https://x"}}', '{"a":{}}'):
@@ -217,15 +225,20 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
     d = McpDialog(w)
     d.show()
     assert d.access.isVisible() and not d.pane.isVisible()
-    d.items.setCurrentRow(1)
+    d.items.setCurrentRow(2)
     d.connect_server()
     until(lambda: not d.busy)
     assert s.alive() and d.tools.count() == 3 and "연결됨" in d.state.text()
     d.tools.item(1).setCheckState(studio.Qt.Unchecked)
+    assert "2 / 3" in d.toolsLabel.text() and d.pending.isVisible()
     d.confirm.setChecked(False)
+    assert s.spec.get("confirm", True) and not s.spec.get("off")
+    d.saveButton.click()
     saved = json.loads((root / "mcp.json").read_text("utf8"))[0]
     assert saved["off"] == ["write"] and saved["confirm"] is False
     d.add_blender()
+    assert len(w.hub.servers) == 1
+    d.saveButton.click()
     blender = w.hub.servers[1]
     assert blender.spec["safe"] and "generate_3d" in blender.spec["off"]
     d.connect_server()

@@ -101,15 +101,19 @@ def inspect_model(p, root):
             if n > 32 * 1024 * 1024:
                 raise ValueError(tr("지원하지 않는 모델 헤더입니다."))
             tensors = json.loads(f.read(n))
+            krea = {
+                "blocks.0.attn.wq.weight",
+                "blocks.0.attn.qknorm.qnorm.scale",
+            }.issubset(x.removeprefix("model.diffusion_model.") for x in tensors)
             required = {
                 "model.diffusion_model.input_blocks.0.0.weight",
                 "first_stage_model.decoder.conv_out.weight",
                 "conditioner.embedders.1.model.token_embedding.weight",
             }
-            if not required.issubset(tensors):
+            if not krea and not required.issubset(tensors):
                 raise ValueError(
                     tr(
-                        "SDXL 전체 체크포인트를 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다."
+                        "SDXL 전체 체크포인트나 Krea 2 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다."
                     )
                 )
             if (
@@ -127,9 +131,18 @@ def inspect_model(p, root):
                 )
         if not (root / "Image/sd-cli.exe").exists():
             raise ValueError(tr("이미지 엔진이 없습니다."))
-        record.update(kind="image", turbo="turbo" in p.name.lower())
+        if krea:
+            folder = root / "Image/krea2"
+            for key in ("text_path", "vae_path"):  # Shared with Krea 2.
+                if not (folder / KREA_FILES[key]).is_file():
+                    raise ValueError(tr("모델 받기에서 Krea 2를 먼저 받아 주세요."))
+            record.update(kind="image", turbo=False, krea=True)
+        else:
+            record.update(kind="image", turbo="turbo" in p.name.lower())
     else:
-        raise ValueError(tr("GGUF, .strata 또는 SDXL .safetensors 파일을 선택하세요."))
+        raise ValueError(
+            tr("GGUF, .strata 또는 SDXL · Krea 2 .safetensors 파일을 선택하세요.")
+        )
     record["name"] = p.stem
     return record
 
@@ -317,7 +330,9 @@ def manage(w):
     v.setContentsMargins(22, 22, 22, 22)
     v.setSpacing(12)
     v.addWidget(label(tr("내 모델"), "title"))
-    v.addWidget(label(tr("GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL .safetensors")))
+    v.addWidget(
+        label(tr("GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors"))
+    )
     items = QListWidget()
     v.addWidget(items)
     for name, key in catalog.base.items():
@@ -398,7 +413,7 @@ def manage(w):
             layout.addRow(tr("표시 이름"), name)
             engine = {
                 "gguf": "llama.cpp · Vulkan",
-                "image": "SDXL · Vulkan",
+                "image": "Krea 2 · Vulkan" if e.get("krea") else "SDXL · Vulkan",
                 "strata": "Strata · Qwen4",
             }[e["kind"]]
             layout.addRow(tr("실행 엔진"), label(engine))
@@ -413,6 +428,8 @@ def manage(w):
                 )
                 combo.setCurrentIndex(1)
                 layout.addRow(tr("컨텍스트"), combo)
+            elif e.get("krea"):
+                layout.addRow(tr("생성 방식"), label("Krea 2  ·  8 steps"))
             elif e["kind"] == "image":
                 combo.addItems(["SDXL  ·  24 steps", "Turbo  ·  4 steps"])
                 combo.setCurrentIndex(int(e["turbo"]))
@@ -429,7 +446,7 @@ def manage(w):
                 raise ValueError(tr("다른 표시 이름을 입력하세요."))
             if e["kind"] == "gguf":
                 e["context"] = int(combo.currentText())
-            if e["kind"] == "image":
+            if e["kind"] == "image" and not e.get("krea"):
                 e["turbo"] = bool(combo.currentIndex())
             catalog.items[e["id"]] = e
             catalog.save()

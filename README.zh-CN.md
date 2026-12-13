@@ -120,6 +120,8 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 3. 在**图像工作室**中确认模型和分辨率，输入英文提示词，例如 `a blue teapot on a wooden table, soft daylight`，然后点击**生成**。
 4. 在**结果文件夹**中查看 PNG 和设置。点击最近的图像可放大。双击图像或点击**加载设置**可恢复提示词、种子和分辨率。点击垃圾桶按钮或按 Delete 键，会将图像及其设置移到 Windows 回收站。
 
+点击生成设置旁的**保存**即可在下次启动时使用当前图像模型、分辨率、种子、负面提示词、自动翻译、修改强度和 LoRA。点击旁边的 **↶** 按钮可重新加载。默认设置不含正面提示词和参考图。
+
 普通 SDXL 有 21 种预设分辨率，Turbo 有 8 种。也可以直接输入 1344x768 这样的尺寸，或用 ⇄ 交换宽高。宽和高都必须是 8 的倍数且不小于 64。超过 160 万像素时会显示内存警告。
 
 对话请求不会自动转为图像生成。**提示词自动译成英文**适用于韩语和中文提示词，优先使用已注册的 Compact，否则使用当前选择的对话模型。直接用英语编写提示词则不需要此功能。
@@ -128,12 +130,23 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 
 此功能适用于 WAI Illustrious 等**普通 SDXL** 模型。如果当前选择的是 Turbo，选择图像后应用会自动切换到可修改图像的模型。
 
-1. 点击**修改当前图像**或**选择文件**。也可以粘贴图像或将其拖到窗口中。
+1. 点击**当前图像**或**选择文件**。也可以粘贴图像或将其拖到窗口中。
 2. 请描述**完成后的整个画面**，而不只是要修改的部分。例如：`1girl, blue hair, school uniform, night city`
 3. 调整**修改强度**。数值越低越接近原图，默认值为 55%。
 4. 点击**修改**。结果保存为新文件，不会改动原图。
 
 应用会按原图比例自动选择分辨率。若改用其他比例，图像会以中心为准裁剪。此功能会重绘整张图，不能只修改指定区域。
+
+### 高级图像设置
+
+在图像工作室的设置中打开**高级设置**。未更改前，所有选项均为自动或关闭。
+
+- 用**步数、CFG、采样器、调度器和每次生成张数**微调结果。CFG 仅适用于普通 SDXL 模型。
+- 通过 **LoRA → 添加**登记 `.safetensors` LoRA。列表只显示适合当前模型的 LoRA，最多可同时使用 3 个。
+- **高清修复**会以更大尺寸重绘。**完成后放大**使用 Real-ESRGAN 放大成品，首次使用时下载 85 MB。
+- 用 WAI 等普通 SDXL 模型修改图像时，会出现**涂抹要修改的区域**，仅重绘涂抹的部分。
+
+用 Krea 2 按文字要求修改时，仅**完成后放大**有效。
 
 ### 用 Krea 2 生成和修改图像
 
@@ -166,6 +179,8 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 
 ![文件访问设置](docs/images/access-zh.png)
 
+常规设置和工具权限需在各自窗口点击**保存设置**才会生效。放弃更改会保留原设置。启动模型和语言将在下次启动时生效。
+
 在**工具与权限→ 文件访问**中，可将读取、修改和创建分别设为**允许**、**执行前询问**或**禁止**。默认允许读取，修改和创建前会询问。
 
 - 文件工具只能在已打开的项目和您添加的文件夹中使用。
@@ -174,6 +189,14 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 
 这些限制只适用于应用自带的文件工具。您另外添加的 MCP 服务器以您的用户权限运行，不受此限制。
 
+### 在对话中生成图像
+
+1. 打开**工具与权限→ 图像生成**，开启**启用**。默认关闭。点击**保存设置**。
+2. 选择默认图像模型，开启输入框下方的**工具**，然后输入要求，例如“生成一张木桌上蓝色茶壶的图像”。
+3. 确认提示词后点击**执行**。图像会显示在对话和图像工作室的结果列表中。之后可以继续要求修改，例如“把茶壶改成红色”。
+
+生成图像时会卸载对话模型，完成后重新加载。在 RTX 5070 12 GB 上，每张约需 1～1.5 分钟。每条回复最多生成 4 张，对话中的修改使用 Krea 2。
+
 ### Blender 和其他程序（MCP）
 
 需要支持工具调用的模型。目前已用 Strata Qwen4 测试。
@@ -181,7 +204,7 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 #### Blender
 
 1. 安装 [Blender](https://www.blender.org/download/)。
-2. 选择**工具与权限→ 添加 Blender→ 安装**。此步骤需要联网，会安装 [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) 及其 Blender 插件。
+2. 选择**工具与权限→ 添加 Blender→ 保存设置→ 安装**。此步骤需要联网，会安装 [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) 及其 Blender 插件。
 3. 点击**打开 Blender**，检测到后点击**连接**。
 4. 打开输入框下方的**工具**，然后提出“制作一把木椅模型”之类的请求。
 
@@ -191,7 +214,7 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 
 #### 其他 MCP 服务器
 
-点击**添加服务器**，输入启动命令或粘贴 mcpServers JSON。仅支持在本机运行的 stdio 服务器。服务器以您的用户权限运行，请只添加可信的服务器。设置（包括环境变量）以明文保存在 Harness/mcp.json 中。
+点击**添加服务器**，输入启动命令或粘贴 mcpServers JSON。仅支持在本机运行的 stdio 服务器。服务器以您的用户权限运行，请只添加可信的服务器。设置（包括环境变量）以明文保存在 Harness/mcp.json 中。连接前请点击**应用到列表 → 保存设置**。
 
 ## 4. 审查和修改代码
 
@@ -207,7 +230,11 @@ Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [St
 
 **设置**中可查看 RAM、显存和页面文件信息，并指定语言、启动模型和刷新间隔。首次启动时使用 Windows 的语言。若要更改，请选择 **Language · 언어 · 语言**，保存后按提示重新启动。已有的对话内容保持原样。应用不会更改 Windows 虚拟内存设置。
 
-**性能分析**（或按 **Ctrl + Shift + M**）显示整台电脑最近 60 秒的 CPU、GPU、RAM 和显存使用情况，以及存储空间和磁盘速度。GPU 数据来自 NVIDIA NVML 的第一个设备，不支持的硬件可能没有数值。
+**概览**同时显示模型用量、每日趋势、模型对比、实时 CPU、GPU、RAM、显存和磁盘使用率。小窗口中可在**模型用量**查看完整表格。
+
+点击**使用统计**或按 **Ctrl + Shift + U**。可按时间、模型筛选，切换图表指标，悬停查看数值，对比每日趋势和前五项模型或任务。点击表头排序。更新后完成的模型调用会记录在本机的 Harness/usage.sqlite3。工具对话可包含多次调用。输入词元含缓存复用，速度按生成时间加权平均。— 表示未测量。统计不保存提示词、回复、文件内容或图像。
+
+**使用统计 → 性能分析**（或按 **Ctrl + Shift + M**）显示整台电脑最近 60 秒的 CPU、GPU、RAM 和显存使用情况，以及存储空间和磁盘速度。GPU 数据来自 NVIDIA NVML 的第一个设备，不支持的硬件可能没有数值。
 
 ## 可选：使用已有的 Strata 环境
 
@@ -243,7 +270,7 @@ Heretic v3 需要包含 --native 的配置、兼容的 strata-vision.exe 和 mmp
 
 可以在运行时根目录的 vision-options.json 中为各模型指定 ram_reserve_mib。例如 {"balanced":{"ram_reserve_mib":22000}} 只会更改使用 Vision 时的保留值，且要求 Balanced 配置中已有 --ram-reserve-mib。Heretic 的 --native 配置可用同样方式指定 vram_reserve_mib 和 prefill。请根据可用内存调整。
 
-在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，Compact 能回答关于一张纯色图像的问题，Balanced 和 Heretic v3 能回答关于两张的问题。尚未测试图像与 256K 长文本同时使用的情况。若要重现测试，请准备好配置并运行 python test_vision.py Compact 或 python test_vision.py Balanced pair。
+在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，Compact 能回答关于一张纯色图像的问题，Balanced 和 Heretic v3 能回答关于两张的问题。尚未测试图像与 256K 长文本同时使用的情况。若要重现测试，请准备好配置并运行 python tests/test_vision.py Compact 或 python tests/test_vision.py Balanced pair。
 
 ## 更新、个人数据与卸载
 
@@ -265,6 +292,16 @@ Heretic v3 需要包含 --native 的配置、兼容的 strata-vision.exe 和 mmp
 
 ## 开发者
 
+文件夹结构如下。
+
+| | |
+|---|---|
+| `studio.py` | 应用窗口和入口 |
+| `src/` | 其他模块、译文和 Krea 2 编辑脚本 |
+| `tests/` | 测试。`run_all.py` 会运行所有不需要模型的测试 |
+| `setup/` | 安装脚本及其下载清单 |
+| `docs/` | 说明文档的图像 |
+
 可在 Windows x64 和 Python 3.14 上从源码运行。默认运行时是仓库的上一级文件夹。若要复用已安装的引擎，请设置 KUMA_STRATA_ROOT。
 
 ~~~powershell
@@ -274,7 +311,7 @@ $env:KUMA_STRATA_ROOT = "$env:LOCALAPPDATA\kuma-harness"
 .\.venv\Scripts\python.exe studio.py
 ~~~
 
-test_monitor.py 会读取真实的 Windows 性能数据。test_library.py 接收模型文件路径并进行真实推理。verify_ui.py 和 test_workspace.py 检查界面和文件修改流程。源码中的界面文字为韩语，英语和中文译文在 translations.json 中，test_lang.py 会检查是否有遗漏。
+tests/test_monitor.py 会读取真实的 Windows 性能数据。tests/test_library.py 接收模型文件路径并进行真实推理。tests/verify_ui.py 和 tests/test_workspace.py 检查界面和文件修改流程。源码中的界面文字为韩语，英语和中文译文在 src/translations.json 中，tests/test_lang.py 会检查是否有遗漏。
 
 ## 许可证与版权
 

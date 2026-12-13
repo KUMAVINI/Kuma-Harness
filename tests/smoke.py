@@ -1,3 +1,4 @@
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.

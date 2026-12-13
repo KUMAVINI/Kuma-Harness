@@ -120,6 +120,8 @@ You can attach up to four PNG, JPG, BMP or WebP images at once. The longest side
 3. In **Image Studio**, check the model and resolution, enter a prompt such as `a blue teapot on a wooden table, soft daylight`, and click **Generate**.
 4. Find the PNG and its settings in **Results**. Click a recent image to enlarge it. Double-click it or use **Load settings** to restore its prompt, seed and resolution. The bin button or Delete key moves the image and its settings to the Windows Recycle Bin.
 
+**Save** next to **Generation settings** keeps the image model, size, seed, negative prompt, translation, strength and LoRA for future sessions. The adjacent **↶** button reloads them. The prompt and reference image stay separate.
+
 There are 21 resolution presets for regular SDXL and 8 for Turbo. You can also type a size such as 1344x768 or swap width and height with ⇄. Both sides must be multiples of 8 and at least 64. The app warns about memory use above 1.6 million pixels.
 
 A chat message never starts image generation by itself. **Translate prompt to English** handles Korean and Chinese prompts. It uses Compact if it is registered, or otherwise the selected chat model. English prompts are used as written.
@@ -128,12 +130,23 @@ A chat message never starts image generation by itself. **Translate prompt to En
 
 This works with **regular SDXL** models such as WAI Illustrious. If Turbo is selected, the app switches to a model that can edit when you choose an image.
 
-1. Click **Edit shown image** or **Choose file**. You can also paste an image or drop it on the window.
+1. Click **Preview** or **Choose file**. You can also paste an image or drop it on the window.
 2. Describe the **whole finished picture**, not only the change. Example: `1girl, blue hair, school uniform, night city`
 3. Set the **change strength**. Lower values stay closer to the original. The default is 55%.
 4. Click **Edit**. The result is saved as a new file and the original is unchanged.
 
 The app picks a resolution that matches the original's aspect ratio. If you choose another ratio, the image is cropped around its center. The whole picture is redrawn, so this cannot change only a selected area.
+
+### Advanced image options
+
+Open **Advanced** in the Image Studio settings. Everything is automatic or off until you change it.
+
+- **Steps, CFG, sampler, scheduler and images per run** fine-tune the result. CFG applies to regular SDXL models.
+- **LoRA → Add** registers a `.safetensors` LoRA. Only the LoRAs that fit the selected model are listed, and up to 3 can be combined.
+- **Highres fix** redraws at a larger size. **Upscale after** enlarges the finished image with Real-ESRGAN (85 MB, downloaded when first needed).
+- **Paint area to change** appears when you edit an image with a regular SDXL model such as WAI. Only the painted part is drawn again.
+
+Editing by instruction with Krea 2 does not use these options, except **Upscale after**.
 
 ### Make and edit images with Krea 2
 
@@ -166,6 +179,8 @@ Turn on **Tools** below the chat input to let the model use the file actions you
 
 ![File access settings](docs/images/access-en.png)
 
+Choose **Save settings** in each window to apply general settings or tool permissions. Discarding changes keeps the previous settings. The startup model and language take effect on next launch.
+
 Open **Tools and permissions → File access** and set reading, editing and creating to **Allow**, **Ask first** or **Block**. By default, reading is allowed, while editing and creating ask first.
 
 - File tools work only in the open project and in folders you add.
@@ -174,6 +189,14 @@ Open **Tools and permissions → File access** and set reading, editing and crea
 
 These limits apply to the app's own file tools. MCP servers you add run with your user rights and are not restricted by them.
 
+### Make images from chat
+
+1. Open **Tools and permissions → Image making** and turn on **Enabled**. It is off at first. Choose **Save settings**.
+2. Choose the default image model, turn on **Tools** below the message box, and ask, for example, `Make an image of a blue teapot on a wooden table`.
+3. Check the prompt and choose **Run**. The image appears in the chat and in **Results**. You can then ask for a change, such as `Make the teapot red`.
+
+The chat model is unloaded while an image is made and then loaded again, so each image took about 1–1.5 minutes on an RTX 5070 12 GB. A reply can make up to 4 images. Editing from chat uses Krea 2.
+
 ### Blender and other programs (MCP)
 
 You need a model that supports tool calls. This was tested with Strata Qwen4.
@@ -181,7 +204,7 @@ You need a model that supports tool calls. This was tested with Strata Qwen4.
 #### Blender
 
 1. Install [Blender](https://www.blender.org/download/).
-2. Choose **Tools and permissions → Add Blender → Install**. This needs an internet connection and installs [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) and its Blender add-on.
+2. Choose **Tools and permissions → Add Blender → Save settings → Install**. This needs an internet connection and installs [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) and its Blender add-on.
 3. Click **Open Blender**. Once it is detected, click **Connect**.
 4. Turn on **Tools** below the chat input and ask for something such as "Model a wooden chair."
 
@@ -191,7 +214,7 @@ By default, telemetry is off and safe mode is on. Safe mode blocks code that acc
 
 #### Other MCP servers
 
-Click **Add server** and enter a command or paste an mcpServers JSON block. Only local stdio servers are supported. Servers run with your user rights, so add only ones you trust. Settings, including environment variables, are stored as plain text in Harness/mcp.json.
+Click **Add server** and enter a command or paste an mcpServers JSON block. Only local stdio servers are supported. Servers run with your user rights, so add only ones you trust. Settings, including environment variables, are stored as plain text in Harness/mcp.json. Choose **Apply to list → Save settings** before connecting.
 
 ## 4. Review and edit code
 
@@ -207,7 +230,11 @@ Click **Add server** and enter a command or paste an mcpServers JSON block. Only
 
 **Settings** shows RAM, VRAM and page file information and lets you choose the language, startup model and refresh interval. The app follows your Windows language at first. To change it, choose **Language · 언어 · 语言**, save, and restart when asked. Existing chats stay as they were written. The app never changes Windows virtual memory settings.
 
-**Performance**, or **Ctrl + Shift + M**, shows the last 60 seconds of CPU, GPU, RAM and VRAM use, along with storage space and disk speed, for the whole PC. GPU values come from the first NVIDIA device reported by NVML and may be empty on other hardware.
+**Overview** combines model statistics and daily trends with live CPU, GPU, RAM, VRAM and drive usage. On smaller screens, select **Model usage** for all table columns.
+
+Open **Usage** with **Ctrl + Shift + U**. Filter by period or model, choose a chart metric and hover for values. Compare daily trends and the top five models or tasks. Click a table heading to sort. Completed calls are tracked locally in Harness/usage.sqlite3 starting with this update. Tool chats can make several calls. Input tokens include cache hits. Speed is weighted by decoding time. A dash indicates unavailable measurements. Statistics exclude prompts, replies, file contents and images.
+
+**Usage → Performance**, or **Ctrl + Shift + M**, shows the last 60 seconds of CPU, GPU, RAM and VRAM use, along with storage space and disk speed, for the whole PC. GPU values come from the first NVIDIA device reported by NVML and may be empty on other hardware.
 
 ## Optional: use an existing Strata setup
 
@@ -243,7 +270,7 @@ Heretic v3 needs a profile with --native, a compatible strata-vision.exe and mmp
 
 You can set ram_reserve_mib per model in an optional vision-options.json in the runtime root. For example, {"balanced":{"ram_reserve_mib":22000}} changes only the value used with Vision, for a Balanced profile that already has --ram-reserve-mib. Heretic --native profiles accept vram_reserve_mib and prefill in the same way. Adjust them to your available memory.
 
-On a PC with an RTX 5070 12 GB and 32 GB of RAM, Compact answered about one plain-color image, and Balanced and Heretic v3 about two. Images combined with a long 256K context were not tested. To repeat the test, prepare the profile and run python test_vision.py Compact or python test_vision.py Balanced pair.
+On a PC with an RTX 5070 12 GB and 32 GB of RAM, Compact answered about one plain-color image, and Balanced and Heretic v3 about two. Images combined with a long 256K context were not tested. To repeat the test, prepare the profile and run python tests/test_vision.py Compact or python tests/test_vision.py Balanced pair.
 
 ## Updates, personal data and removal
 
@@ -265,6 +292,16 @@ To update, close the app and run Install.cmd from a new ZIP. Back up your own fi
 
 ## For developers
 
+The code is laid out as follows.
+
+| | |
+|---|---|
+| `studio.py` | app window and entry point |
+| `src/` | other modules, translations and the Krea 2 edit script |
+| `tests/` | checks; `run_all.py` runs the ones that need no model |
+| `setup/` | installer and its pinned downloads |
+| `docs/` | images for this page |
+
 Run from source on Windows x64 with Python 3.14. The default runtime is the folder above the repository. Set KUMA_STRATA_ROOT to reuse installed engines.
 
 ~~~powershell
@@ -274,7 +311,7 @@ $env:KUMA_STRATA_ROOT = "$env:LOCALAPPDATA\kuma-harness"
 .\.venv\Scripts\python.exe studio.py
 ~~~
 
-test_monitor.py reads real Windows performance data. test_library.py takes a model file path and runs real inference with it. verify_ui.py and test_workspace.py check the interface and file editing. Interface text is written in Korean in the source, and translations.json holds the English and Chinese text. test_lang.py reports anything missing.
+tests/test_monitor.py reads real Windows performance data. tests/test_library.py takes a model file path and runs real inference with it. tests/verify_ui.py and tests/test_workspace.py check the interface and file editing. Interface text is written in Korean in the source, and src/translations.json holds the English and Chinese text. tests/test_lang.py reports anything missing.
 
 ## License and copyright
 

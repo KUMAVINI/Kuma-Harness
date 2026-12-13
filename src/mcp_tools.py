@@ -303,6 +303,7 @@ class Hub:
 
     def __init__(self, app, root, files=None):
         self.files = files
+        self.images = None
         self.path = app / "mcp.json"
         self.app = app
         self.root = root
@@ -358,7 +359,8 @@ class Hub:
 
     def enabled(self):
         found = [s for s in self.servers if s.spec.get("enabled", True)]
-        return ([self.files] if self.files and self.files.alive() else []) + found
+        own = [s for s in (self.files, self.images) if s and s.alive()]
+        return own + found
 
     def connect(self, cancel=None):
         """Start every enabled server and return the failures."""

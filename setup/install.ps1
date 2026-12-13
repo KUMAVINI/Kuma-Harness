@@ -36,9 +36,18 @@ foreach ($pkg in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'downloads.j
     if ($LASTEXITCODE -ne 0) { throw 'Extraction failed.' }
 }
 @('python314.zip','.','Lib\site-packages','..\Harness','import site') | Set-Content -LiteralPath (Join-Path $dest 'python\python314._pth') -Encoding ascii
-foreach ($name in 'studio.py','interface.py','monitor.py','library.py','model_store.py','strata_setup.py','vision.py','history_ui.py','mcp_tools.py','mcp_ui.py','file_tools.py','lang.py','translations.json','krea_edit.dgl','README.md','README.ko.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','kuma.ico') {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $app -Force
+$source = Split-Path -Parent $PSScriptRoot
+# Versions before the src folder kept these next to studio.py.
+foreach ($old in 'interface.py','monitor.py','library.py','model_store.py','strata_setup.py','vision.py','history_ui.py','mcp_tools.py','mcp_ui.py','file_tools.py','lang.py','translations.json','krea_edit.dgl') {
+    $path = Join-Path $app $old
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
 }
+foreach ($name in 'studio.py','kuma.ico','README.md','README.ko.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md') {
+    Copy-Item -LiteralPath (Join-Path $source $name) -Destination $app -Force
+}
+$code = Join-Path $app 'src'
+New-Item -ItemType Directory -Force -Path $code | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $source 'src') -File | Copy-Item -Destination $code -Force
 $python = Join-Path $dest 'python\python.exe'
 & $python -X utf8 -c 'import studio; a=studio.QApplication([]); w=studio.Studio(); w.close()' -platform offscreen
 if ($LASTEXITCODE -ne 0) { throw 'Application check failed. Check Visual C++ Redistributable x64.' }

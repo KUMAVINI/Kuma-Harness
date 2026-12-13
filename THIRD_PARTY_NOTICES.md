@@ -52,6 +52,7 @@ No model is included or downloaded automatically. **Get models** in the app down
 | [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) | Apache-2.0 |
 | [Qwen4-35B-A3B Strata packs](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) | Apache-2.0 |
 | [Qwen4-35B-A3B Uncensored Heretic v3 GGUF](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF) | Apache-2.0 |
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) x4plus and x4plus anime 6B | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
 | [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | [Stability AI Community License](https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md). Commercial use has conditions, including a revenue limit. |
 | [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) | The page states CDLA-Permissive-2.0. Its listed base model, [Illustrious XL early release v0](https://huggingface.co/OnomaAIResearch/Illustrious-xl-early-release-v0), states the [Fair AI Public License 1.0-SD](https://freedevproject.org/faipl-1.0-sd/), so check both. |
 | [Krea 2 Turbo](https://huggingface.co/krea/Krea-2-Turbo), used as a [GGUF conversion](https://huggingface.co/vantagewithai/Krea-2-Turbo-GGUF) | [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf). It includes use restrictions and content moderation duties. Organizations with annual revenue of $1 million or more need an enterprise license. |

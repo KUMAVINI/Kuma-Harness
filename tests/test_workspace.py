@@ -1,4 +1,6 @@
 """Exercise workspace interactions without loading any models or personal data."""
+
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.

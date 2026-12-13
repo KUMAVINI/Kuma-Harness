@@ -1,5 +1,6 @@
 """Check recovery, stop/resume and image editing against a fake local server."""
 
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
@@ -15,6 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import library
 import studio
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
@@ -183,6 +185,18 @@ with tempfile.TemporaryDirectory() as temp:
     w.artModel.clear()
     w.artModel.addItem("Turbo", {"turbo": True, "name": "Turbo", "path": "t"})
     w.artModel.addItem("WAI", {"turbo": False, "name": "WAI", "path": "wai"})
+    w.artModel.setCurrentText("WAI")
+    w.sizebox.setCurrentText("768x1024")
+    w.saveImageDefaults.click()
+    defaults = root / "image-defaults.json"
+    assert json.loads(defaults.read_text("utf8"))["width"] == 768
+    w.artModel.setCurrentText("Turbo")
+    w.sizebox.setCurrentText("bad")
+    w.saveImageDefaults.click()
+    assert json.loads(defaults.read_text("utf8"))["model"] == "WAI"
+    w.restoreImageDefaults.click()
+    assert w.artModel.currentText() == "WAI" and w.dimensions() == (768, 1024)
+    defaults.unlink()
     photo = QImage(900, 600, QImage.Format_RGB32)
     photo.fill(Qt.red)
     photo.save(str(root / "photo.jpg"))
@@ -295,7 +309,42 @@ with tempfile.TemporaryDirectory() as temp:
         w.reuse(item)
         assert w.krea() and w.baseSource.endswith("photo.jpg")
         assert w.input.toPlainText() == english
+
+        # Unverified Krea variants still fall back to the original for edits.
+        extra = {"id": "e" * 32, "kind": "image", "turbo": False, "krea": True}
+        w.artModel.addItem("Extra", extra | {"name": "Extra", "path": "extra.st"})
+        w.clear_base()
+        w.artModel.setCurrentText("Extra")
+        ask(w, "a cabin by a lake")
+        made = runs[-1]
+        assert made[made.index("--diffusion-model") + 1] == "extra.st"
+        assert w.set_base(root / "photo.jpg") and w.artModel.currentText() != "Extra"
+        w.artModel.setCurrentText("Extra")
+        assert not w.editing_image() and "생성" in w.go.text()
     w.close()
+
+    # A Krea 2 file is recognized by its tensors and needs the shared files.
+    names = ["blocks.0.attn.wq.weight", "blocks.0.attn.qknorm.qnorm.scale"]
+    info = {n: dict(dtype="U8", shape=[4], data_offsets=[0, 4]) for n in names}
+    head = json.dumps(info).encode()
+    extra = root / "extra.safetensors"
+    extra.write_bytes(len(head).to_bytes(8, "little") + head + b"1234")
+    (root / "Image").mkdir(exist_ok=True)
+    (root / "Image/sd-cli.exe").touch()
+    try:
+        library.inspect_model(extra, root)
+        raise SystemExit("missing files were not noticed")
+    except ValueError as e:
+        assert "Krea 2" in str(e)
+    (root / "Image/krea2").mkdir()
+    for key in ("text_path", "vae_path"):
+        (root / "Image/krea2" / studio.KREA_FILES[key]).touch()
+    entry = library.inspect_model(extra, root)
+    assert entry["krea"] and not entry["turbo"] and studio.Catalog.usable(entry)
+    for key in ("text_path", "vae_path"):
+        (root / "Image/krea2" / studio.KREA_FILES[key]).unlink()
+    (root / "Image/krea2").rmdir()
+    (root / "Image/sd-cli.exe").unlink()
 
     # Krea 2 is offered only when every file is there, and a gap is named.
     folder = root / "Image/krea2"

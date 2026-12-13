@@ -1,4 +1,6 @@
 """Check that everyday actions do not discard or hide the user's work."""
+
+import app_path
 import os
 
 os.environ["KUMA_LANG"] = "ko"  # These checks look for the Korean text.
@@ -95,7 +97,11 @@ with tempfile.TemporaryDirectory() as temp:
     # A selected file stays visible when the search does not match it.
     w.files.topLevelItem(0).setSelected(True)
     w.search.setText("beta")
-    assert [w.files.topLevelItem(i).isHidden() for i in range(3)] == [False, False, True]
+    assert [w.files.topLevelItem(i).isHidden() for i in range(3)] == [
+        False,
+        False,
+        True,
+    ]
 
     # A shortened list says so.
     with patch.object(studio, "FILE_LIMIT", 2):
@@ -165,11 +171,19 @@ with tempfile.TemporaryDirectory() as temp:
     # Closing mid-answer asks first; drafts return on the next start.
     w.mode(0)
     assert w.input.toPlainText() == "my draft"
+    app.processEvents()
+    assert w.go.isVisible() and w.abort.isHidden()
+    send_position = w.go.mapTo(w, w.go.rect().topLeft())
     with patch.object(studio.threading.Thread, "start"):
         w.start()
+    app.processEvents()
+    assert w.go.isHidden() and w.abort.isVisible()
+    assert w.abort.mapTo(w, w.abort.rect().topLeft()) == send_position
+    assert w.abort.size() == w.go.size()
     with patch.object(QMessageBox, "question", return_value=NO) as ask:
         assert not w.close() and w.busy and "답변" in ask.call_args[0][2]
     w.receive("error", "stopped")
+    assert w.go.isVisible() and w.abort.isHidden()
     assert w.close()
     w = studio.Studio()
     assert w.input.toPlainText() == "my draft" and "복원" in w.status.text()

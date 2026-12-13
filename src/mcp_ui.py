@@ -1,5 +1,6 @@
 """Window for adding MCP servers, checking their state and choosing tools."""
 
+from copy import copy, deepcopy
 import json
 import os
 import subprocess as sp
@@ -8,9 +9,9 @@ from pathlib import Path
 
 from lang import tr
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
 from PySide6.QtWidgets import *
-from interface import Combo, btn, frame, label
+from interface import Combo, Switch, btn, frame, label
 import mcp_tools as mcp
 
 # Tools that only read the scene, so they run without asking.
@@ -97,7 +98,7 @@ class ServerForm(QDialog):
         row = QHBoxLayout()
         row.addStretch()
         row.addWidget(btn(tr("취소"), self.reject))
-        row.addWidget(btn(tr("저장"), self.accept, kind="primary"))
+        row.addWidget(btn(tr("목록에 반영"), self.accept, kind="primary"))
         v.addLayout(row)
 
     def accept(self):
@@ -135,10 +136,123 @@ class ServerForm(QDialog):
         super().accept()
 
 
+class ToolDraft(mcp.Hub):
+    """Edit copies of settings without starting or stopping live processes."""
+
+    def __init__(self, live):
+        self.live = live
+        self.app, self.root, self.path = live.app, live.root, live.path
+        self.files = copy(live.files)
+        self.files.policy = live.files.policy.copy()
+        self.files.folders = live.files.folders.copy()
+        self.images = copy(live.images)
+        self.images.spec = live.images.spec.copy()
+        self.servers = []
+        self.originals = {}
+        for server in live.servers:
+            draft = copy(server)
+            draft.spec = deepcopy(server.spec)
+            self.servers.append(draft)
+            self.originals[draft] = server
+
+    def save(self):
+        # Hub.add calls this. Only commit may write the draft.
+        pass
+
+    def remove(self, server):
+        self.servers.remove(server)
+
+    def changes(self):
+        live = self.live
+        if (self.files.policy, self.files.folders) != (
+            live.files.policy,
+            live.files.folders,
+        ):
+            yield self.files
+        if (self.images.spec, self.images.confirm, self.images.model) != (
+            live.images.spec,
+            live.images.confirm,
+            live.images.model,
+        ):
+            yield self.images
+        if [s.spec for s in self.servers] != [s.spec for s in live.servers]:
+            yield self
+
+    def commit(self):
+        changed = list(self.changes())
+        previous = {}
+        try:
+            for part in changed:
+                path = part.path
+                data = path.read_bytes() if path.exists() else None
+                if part is self:
+                    super().save()
+                else:
+                    part.save()
+                previous[path] = data
+        except OSError:
+            for path, data in previous.items():
+                if data is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    tmp = path.with_suffix(".tmp")
+                    tmp.write_bytes(data)
+                    tmp.replace(path)
+            raise
+
+        live = self.live
+        if self.files in changed:
+            live.files.policy = self.files.policy.copy()
+            live.files.folders = self.files.folders.copy()
+        if self.images in changed:
+            live.images.spec.update(self.images.spec)
+            live.images.confirm = self.images.confirm
+            live.images.model = self.images.model
+        if self in changed:
+            servers = []
+            for draft in self.servers:
+                spec = deepcopy(draft.spec)
+                server = self.originals.get(draft)
+                if server is None:
+                    server = mcp.Server(spec, self.root, self.app)
+                elif server.spec != spec:
+                    if not spec.get("enabled", True) or any(
+                        spec.get(key) != server.spec.get(key)
+                        for key in ("command", "args", "env", "safe", "cwd")
+                    ):
+                        server.stop()
+                        server.error = ""
+                    server.spec = spec
+                servers.append(server)
+            for server in live.servers:
+                if server not in servers:
+                    server.stop()
+            live.servers = servers
+
+
+class ToolCheckDelegate(QStyledItemDelegate):
+    def paint(self, painter, option, index):
+        super().paint(painter, option, index)
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        if opt.checkState != Qt.Checked:
+            return
+        box = opt.widget.style().subElementRect(
+            QStyle.SE_ItemViewItemCheckIndicator, opt, opt.widget
+        )
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor("#11392e"), 2.2, Qt.SolidLine, Qt.RoundCap))
+        painter.translate(box.center())
+        painter.drawLine(-4, 0, -1, 3)
+        painter.drawLine(-1, 3, 5, -4)
+        painter.restore()
+
+
 class McpDialog(QDialog):
     def __init__(self, w):
         super().__init__(w)
-        self.hub = w.hub
+        self.hub = ToolDraft(w.hub)
         self.busy = False
         self.listening = None
         self.filling = False
@@ -161,7 +275,7 @@ class McpDialog(QDialog):
         v.addWidget(
             label(
                 tr(
-                    "대화 모델이 파일과 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다."
+                    "대화 모델이 파일, 이미지, 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다."
                 )
             )
         )
@@ -176,11 +290,13 @@ class McpDialog(QDialog):
         split.addWidget(self.pane, 1)
         self.access = self.build_access(w)
         split.addWidget(self.access, 1)
+        self.pictures = self.build_images()
+        split.addWidget(self.pictures, 1)
         head = QHBoxLayout()
         self.heading = label("", "title")
         head.addWidget(self.heading)
         head.addStretch()
-        self.enabled = QCheckBox(tr("사용"))
+        self.enabled = Switch(tr("사용"))
         self.enabled.toggled.connect(lambda on: self.change("enabled", on))
         head.addWidget(self.enabled)
         p.addLayout(head)
@@ -209,13 +325,14 @@ class McpDialog(QDialog):
         self.toolsLabel = label(tr("사용할 도구"), "cardtitle")
         p.addWidget(self.toolsLabel)
         self.tools = QListWidget()
+        self.tools.setItemDelegate(ToolCheckDelegate(self.tools))
         self.tools.setSelectionMode(QAbstractItemView.NoSelection)
         self.tools.itemChanged.connect(self.tool_changed)
         p.addWidget(self.tools, 1)
-        self.confirm = QCheckBox(tr("바꾸는 작업은 실행 전에 묻기"))
+        self.confirm = Switch(tr("바꾸는 작업은 실행 전에 묻기"))
         self.confirm.toggled.connect(lambda on: self.change("confirm", on))
         p.addWidget(self.confirm)
-        self.safe = QCheckBox(
+        self.safe = Switch(
             tr("안전 모드 · 파일, 인터넷, 다른 프로그램에 접근하는 코드 차단")
         )
         self.safe.toggled.connect(lambda on: self.change("safe", on))
@@ -233,6 +350,8 @@ class McpDialog(QDialog):
         bottom = QHBoxLayout()
         self.tip = label("")
         self.tip.setWordWrap(True)
+        self.pending = label(tr("미저장"), "badge")
+        bottom.addWidget(self.pending)
         bottom.addWidget(self.tip, 1)
         self.bar = QProgressBar()
         self.bar.setRange(0, 0)
@@ -242,6 +361,8 @@ class McpDialog(QDialog):
         bottom.addWidget(self.bar)
         self.closeButton = btn(tr("닫기"), self.reject)
         bottom.addWidget(self.closeButton)
+        self.saveButton = btn(tr("설정 저장"), self.save_settings, kind="primary")
+        bottom.addWidget(self.saveButton)
         v.addLayout(bottom)
         for button in self.findChildren(QPushButton):
             button.setAutoDefault(False)
@@ -300,10 +421,79 @@ class McpDialog(QDialog):
         v.addWidget(note)
         self.folderList.currentRowChanged.connect(
             lambda row: self.dropFolder.setEnabled(
-                row >= (1 if self.hub.files.project else 0)
+                0
+                <= row - int(bool(self.hub.files.project))
+                < len(self.hub.files.folders)
             )
         )
         return pane
+
+    def build_images(self):
+        """Let the model make images, and choose how."""
+        images = self.hub.images
+        pane, v = frame("settings", 18, 12)
+        head = QHBoxLayout()
+        head.addWidget(label(tr("이미지 만들기"), "title"))
+        head.addStretch()
+        self.draws = Switch(tr("사용"))
+        self.draws.setChecked(images.spec["enabled"])
+        self.draws.toggled.connect(self.set_images)
+        head.addWidget(self.draws)
+        v.addLayout(head)
+        for text in (
+            tr(
+                "켜 두면 채팅에서 말로 시켜 이미지를 만들고 고칠 수 있습니다. 모델이 프롬프트를 쓰고, 이미지 입력을 지원하는 모델은 결과도 직접 확인합니다."
+            ),
+            tr(
+                "이미지를 만드는 동안 대화 모델을 잠시 내렸다가 다시 불러옵니다. 한 번에 1~2분쯤 걸리고, 답변 하나에 최대 4장까지 만듭니다."
+            ),
+        ):
+            note = label(text)
+            note.setWordWrap(True)
+            v.addWidget(note)
+        form = QFormLayout()
+        form.setVerticalSpacing(10)
+        form.setHorizontalSpacing(24)
+        self.drawModel = Combo()
+        self.drawModel.addItems(list(images.entries()))
+        self.drawModel.setCurrentText(images.default())
+        self.drawModel.activated.connect(lambda _: self.set_images())
+        form.addRow(tr("기본 이미지 모델"), self.drawModel)
+        v.addLayout(form)
+        self.drawAsk = Switch(tr("만들기 전에 묻기"))
+        self.drawAsk.setChecked(images.confirm)
+        self.drawAsk.toggled.connect(self.set_images)
+        v.addWidget(self.drawAsk)
+        self.drawNote = label("", "notice")
+        self.drawNote.setWordWrap(True)
+        v.addWidget(self.drawNote)
+        v.addStretch()
+        return pane
+
+    def set_images(self, _=None):
+        images = self.hub.images
+        images.spec["enabled"] = self.draws.isChecked()
+        images.confirm = self.drawAsk.isChecked()
+        selected = self.drawModel.currentText()
+        original = self.hub.live.images
+        images.model = original.model if selected == original.default() else selected
+        self.fill()
+
+    def show_images(self):
+        images = self.hub.images
+        entries = images.entries()
+        on = images.spec["enabled"]
+        self.draws.setEnabled(bool(entries))
+        self.drawModel.setEnabled(on and bool(entries))
+        self.drawAsk.setEnabled(on and bool(entries))
+        self.drawNote.setText(
+            tr("이미지 모델이 없습니다. 모델 받기에서 먼저 받아 주세요.")
+            if not entries
+            else ""
+            if "Krea 2" in entries
+            else tr("이미지 수정은 Krea 2를 받으면 쓸 수 있습니다.")
+        )
+        self.drawNote.setVisible(bool(self.drawNote.text()))
 
     def show_folders(self):
         files = self.hub.files
@@ -338,7 +528,6 @@ class McpDialog(QDialog):
                 )
                 return
         files.policy[action] = value
-        files.save()
         self.fill()
 
     def add_folder(self):
@@ -358,7 +547,6 @@ class McpDialog(QDialog):
         files = self.hub.files
         if str(p) not in files.folders and p != files.project:
             files.folders.append(str(p))
-            files.save()
         self.fill()
 
     def remove_folder(self):
@@ -366,16 +554,48 @@ class McpDialog(QDialog):
         row = self.folderList.currentRow() - (1 if files.project else 0)
         if 0 <= row < len(files.folders):
             del files.folders[row]
-            files.save()
             self.fill()
 
     def server(self):
-        row = self.items.currentRow() - 1  # The first row is file access.
+        row = self.items.currentRow() - 2  # After file access and images.
         return self.hub.servers[row] if 0 <= row < len(self.hub.servers) else None
 
+    def update_dirty(self):
+        dirty = any(self.hub.changes())
+        self.pending.setVisible(dirty)
+        self.saveButton.setEnabled(dirty and not self.busy)
+        self.closeButton.setText(tr("취소") if dirty else tr("닫기"))
+        if dirty:
+            self.tip.setText(tr("저장 전에는 기존 권한과 설정이 유지됩니다."))
+        elif self.tip.text() == tr("저장 전에는 기존 권한과 설정이 유지됩니다."):
+            self.tip.clear()
+
+    def save_settings(self):
+        if self.busy:
+            return
+        try:
+            self.hub.commit()
+        except OSError as error:
+            QMessageBox.warning(
+                self, tr("설정 저장"), tr("설정을 저장하지 못했습니다. {0}", error)
+            )
+            return
+        self.hub = ToolDraft(self.hub.live)
+        self.fill()
+        self.tip.setText(tr("설정을 저장했습니다."))
+
+    def saved_server(self):
+        draft = self.server()
+        server = self.hub.originals.get(draft)
+        if not server or server.spec != draft.spec:
+            self.tip.setText(tr("이 서버의 설정을 먼저 저장하세요."))
+            return None
+        return server
+
     def fill(self, select=None):
+        self.update_dirty()
         row = (
-            self.hub.servers.index(select) + 1
+            self.hub.servers.index(select) + 2
             if select in self.hub.servers
             else max(0, self.items.currentRow())
         )
@@ -392,9 +612,20 @@ class McpDialog(QDialog):
                 else tr("○  차단됨")
             )
         )
+        images = self.hub.images
+        self.items.addItem(
+            tr("이미지 만들기\n")
+            + (
+                tr("●  사용 가능")
+                if images.alive()
+                else tr("○  꺼짐")
+                if images.entries()
+                else tr("○  이미지 모델 없음")
+            )
+        )
         for s in self.hub.servers:
             self.items.addItem(QListWidgetItem(self.title(s)))
-        self.items.setCurrentRow(min(row, len(self.hub.servers)))
+        self.items.setCurrentRow(min(row, len(self.hub.servers) + 1))
         self.items.blockSignals(False)
         self.blender.setVisible(
             not any(s.spec.get("preset") == "blender" for s in self.hub.servers)
@@ -416,9 +647,12 @@ class McpDialog(QDialog):
         s = self.server()
         self.filling = True
         self.pane.setVisible(bool(s))
-        self.access.setVisible(not s)
+        drawing = self.items.currentRow() == 1
+        self.access.setVisible(not s and not drawing)
+        self.pictures.setVisible(drawing)
         if not s:
             self.show_folders()
+            self.show_images()
             self.filling = False
             return
         blender = s.spec.get("preset") == "blender"
@@ -433,7 +667,9 @@ class McpDialog(QDialog):
         self.reconnect.setText(tr("다시 연결") if s.alive() else tr("연결하기"))
         self.logs.setEnabled(s.log.is_file())
         self.state.setText(
-            s.error
+            tr("이 서버가 꺼져 있어 대화에서 사용하지 않습니다.")
+            if not self.enabled.isChecked()
+            else s.error
             if s.state == "error"
             else tr("연결됨 · 도구 {0}개", len(s.tools))
             if s.alive()
@@ -441,6 +677,7 @@ class McpDialog(QDialog):
         )
         if blender:
             self.show_steps(s)
+        self.tools.setEnabled(self.enabled.isChecked())
         self.tools.clear()
         off = s.spec.get("off", [])
         for tool in s.tools:
@@ -449,10 +686,19 @@ class McpDialog(QDialog):
             item.setCheckState(Qt.Unchecked if tool["name"] in off else Qt.Checked)
             item.setToolTip(str(tool.get("description", "")).strip()[:700])
             self.tools.addItem(item)
-        self.toolsLabel.setText(
-            tr("사용할 도구") if s.tools else tr("연결하면 도구 목록이 나옵니다")
-        )
+        self.update_tool_count()
         self.filling = False
+
+    def update_tool_count(self):
+        total = self.tools.count()
+        checked = sum(
+            self.tools.item(i).checkState() == Qt.Checked for i in range(total)
+        )
+        self.toolsLabel.setText(
+            tr("사용할 도구  ·  {0} / {1}", checked, total)
+            if total
+            else tr("연결하면 도구 목록이 나옵니다")
+        )
 
     def show_steps(self, s):
         ready = mcp.blender_ready(self.hub.root)
@@ -510,9 +756,11 @@ class McpDialog(QDialog):
             self.items,
             self.pane,
             self.access,
+            self.pictures,
             self.add,
             self.blender,
             self.closeButton,
+            self.saveButton,
         ]
         for x in locked:
             x.setEnabled(False)
@@ -527,6 +775,7 @@ class McpDialog(QDialog):
             self.tip.setText(error)
             job.deleteLater()
             finished(result, error)
+            self.update_dirty()
 
         job.done.connect(done)
         job.run(task)
@@ -536,9 +785,7 @@ class McpDialog(QDialog):
         if self.filling or not s:
             return
         s.spec[key] = value
-        self.hub.save()
-        if key == "safe" or (key == "enabled" and not value):
-            s.stop()  # Applied the next time the server starts.
+        self.update_dirty()
         if key != "confirm":
             self.fill(s)
 
@@ -548,14 +795,25 @@ class McpDialog(QDialog):
             return
         off = set(s.spec.get("off", []))
         (off.discard if item.checkState() == Qt.Checked else off.add)(item.text())
-        s.spec["off"] = sorted(off)
-        self.hub.save()
+        original = self.hub.originals.get(s)
+        if original and set(original.spec.get("off", [])) == off:
+            if "off" in original.spec:
+                s.spec["off"] = original.spec["off"].copy()
+            else:
+                s.spec.pop("off", None)
+        else:
+            s.spec["off"] = sorted(off)
+        self.update_tool_count()
+        self.update_dirty()
 
     def add_blender(self):
         self.fill(self.hub.add_blender())
         self.look_for_blender()
 
     def install(self):
+        s = self.saved_server()
+        if not s:
+            return
         if (
             QMessageBox.question(
                 self,
@@ -568,7 +826,6 @@ class McpDialog(QDialog):
             != QMessageBox.Yes
         ):
             return
-        s = self.server()
         s.stop()
 
         def finished(result, error):
@@ -585,7 +842,10 @@ class McpDialog(QDialog):
                         "Blender에서 편집(Edit) → 환경 설정(Preferences) → 애드온(Add-ons)을 열고 'MCP for Blender'를 켜 주세요."
                     ),
                 )
-            self.fill(s)
+            draft = self.server()
+            draft.process, draft.tools = s.process, s.tools
+            draft.state, draft.error = s.state, s.error
+            self.fill(draft)
 
         self.work(
             tr("설치를 시작합니다"),
@@ -608,7 +868,9 @@ class McpDialog(QDialog):
             QMessageBox.warning(self, tr("Blender 실행 실패"), str(e))
 
     def connect_server(self):
-        s = self.server()
+        s = self.saved_server()
+        if not s:
+            return
         s.stop()
 
         def finished(_, error):
@@ -616,7 +878,10 @@ class McpDialog(QDialog):
                 self.tip.setText(
                     tr("연결했습니다. 채팅 입력창 아래의 도구를 켜고 요청하세요.")
                 )
-            self.fill(s)
+            draft = self.server()
+            draft.process, draft.tools = s.process, s.tools
+            draft.state, draft.error = s.state, s.error
+            self.fill(draft)
 
         self.work(tr("연결하는 중"), lambda _: s.start(), finished)
 
@@ -631,9 +896,6 @@ class McpDialog(QDialog):
     def edit_server(self):
         s = self.server()
         if ServerForm(self, s.spec).exec():
-            s.stop()
-            s.error = ""
-            self.hub.save()
             self.fill(s)
 
     def remove_server(self):
@@ -661,6 +923,18 @@ class McpDialog(QDialog):
         if self.busy:
             self.tip.setText(tr("작업이 끝난 뒤 닫을 수 있습니다."))
             return
+        if (
+            any(self.hub.changes())
+            and QMessageBox.question(
+                self,
+                tr("설정"),
+                tr("저장하지 않은 변경을 버릴까요?"),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            != QMessageBox.Yes
+        ):
+            return
         self.probe.stop()
         super().reject()
 
@@ -669,7 +943,6 @@ class McpDialog(QDialog):
             e.ignore()
             self.reject()
         else:
-            self.probe.stop()
             super().closeEvent(e)
 
 

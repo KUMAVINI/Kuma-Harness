@@ -1,5 +1,6 @@
 """Check that every interface text is translated and no Korean leaks through."""
 
+import app_path
 import ast
 import json
 import os
@@ -11,9 +12,8 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-HERE = Path(__file__).resolve().parent
+SOURCE = app_path.ROOT / "src"
 HANGUL = re.compile("[가-힣]")
-MODULES = "studio interface monitor library model_store strata_setup vision history_ui mcp_tools mcp_ui file_tools"
 
 
 def fields(text):
@@ -21,10 +21,11 @@ def fields(text):
 
 
 def check_catalog():
-    table = json.loads((HERE / "translations.json").read_text("utf8"))
+    table = json.loads((SOURCE / "translations.json").read_text("utf8"))
     used = set()
-    for name in MODULES.split():
-        for node in ast.walk(ast.parse((HERE / f"{name}.py").read_text("utf8"))):
+    for path in [app_path.ROOT / "studio.py", *sorted(SOURCE.glob("*.py"))]:
+        name = path.stem
+        for node in ast.walk(ast.parse(path.read_text("utf8"))):
             if not isinstance(node, ast.Call) or getattr(node.func, "id", "") != "tr":
                 continue
             first = node.args[0]
@@ -95,6 +96,9 @@ def check_window(code):
             scan(app.activeModalWidget())
             app.activeModalWidget().reject()
 
+        w.usageButton.click()
+        scan(w.usageWindow)
+        w.usageWindow.close()
         w.store.show()
         scan(w.store.dialog)
         w.store.dialog.close()
@@ -110,13 +114,49 @@ def check_window(code):
         config = QSettings(str(Path(tmp) / "prefs.ini"), QSettings.IniFormat)
         other = "en" if code != "en" else "zh"
 
+        from PySide6.QtWidgets import QPushButton
+
+        states = []
+
+        def cancel():
+            dialog = app.activeModalWidget()
+            save = next(
+                x
+                for x in dialog.findChildren(QPushButton)
+                if x.text() == tr("설정 저장")
+            )
+            box = next(
+                x for x in dialog.findChildren(QComboBox) if x.findData(other) >= 0
+            )
+            states.append(save.isEnabled())
+            box.setCurrentIndex(box.findData(other))
+            states.append(save.isEnabled())
+            access = next(
+                x
+                for x in dialog.findChildren(QPushButton)
+                if x.text() == tr("파일·도구 권한")
+            )
+            QTimer.singleShot(100, close_modal)
+            access.click()
+            states.append(dialog.isVisible() and box.currentData() == other)
+            dialog.reject()
+
+        QTimer.singleShot(200, cancel)
+        with patch.object(monitor, "prefs", return_value=config):
+            settings_window(w)
+        assert states == [False, True, True] and not config.contains("language")
+
         def pick():
             dialog = app.activeModalWidget()
             box = next(
                 x for x in dialog.findChildren(QComboBox) if x.findData(other) >= 0
             )
             box.setCurrentIndex(box.findData(other))
-            dialog.accept()
+            next(
+                x
+                for x in dialog.findChildren(QPushButton)
+                if x.text() == tr("설정 저장")
+            ).click()
 
         QTimer.singleShot(200, pick)
         with (

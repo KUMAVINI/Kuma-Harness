@@ -308,51 +308,95 @@ def settings_window(w):
     language = Combo()
     for code, name in LANGUAGES.items():
         language.addItem(name, code)
-    language.setCurrentIndex(language.findData(CODE))
+    saved_language = prefs().value("language", CODE)
+    if saved_language not in LANGUAGES:
+        saved_language = CODE
+    language.setCurrentIndex(language.findData(saved_language))
     form.addRow(LANGUAGE_LABEL, language)
     form.addRow(tr("시작할 때 선택할 모델"), default)
     form.addRow(tr("성능 분석 갱신 간격"), period)
     buttons = QHBoxLayout()
 
     def permissions():
-        dlg.reject()
         w.open_tools()
 
     access = btn(tr("파일·도구 권한"), permissions, "plug", "soft")
     access.setEnabled(not w.busy)
     buttons.addWidget(access)
     buttons.addStretch()
-    buttons.addWidget(btn(tr("취소"), dlg.reject))
-    buttons.addWidget(btn(tr("저장"), dlg.accept, kind="primary"))
+    cancel = btn(tr("취소"), dlg.reject)
+    save = btn(tr("설정 저장"), dlg.accept, kind="primary")
+    for button in (access, cancel, save):
+        button.setAutoDefault(False)
+    buttons.addWidget(cancel)
+    buttons.addWidget(save)
+    note = label(tr("시작 모델과 언어는 다음 실행부터 적용됩니다."), "language")
+    note.setWordWrap(True)
+    v.addWidget(note)
     v.addLayout(buttons)
-    if dlg.exec():
+
+    def values():
+        return {
+            "default_model": default.currentText(),
+            "interval": INTERVALS[period.currentIndex()],
+            "language": language.currentData(),
+        }
+
+    original = values()
+    save.setEnabled(False)
+    for box in (default, period, language):
+        box.currentIndexChanged.connect(lambda _: save.setEnabled(values() != original))
+    while dlg.exec():
         config = prefs()
-        config.setValue("default_model", default.currentText())
-        config.setValue("interval", INTERVALS[period.currentIndex()])
-        config.setValue("language", language.currentData())
+        changes = {k: v for k, v in values().items() if v != original[k]}
+        if not changes:
+            return
+        previous = {k: config.value(k) for k in changes}
+        for key, value in changes.items():
+            config.setValue(key, value)
         config.sync()
-        if w.metrics and w.metrics.isVisible():
-            w.metrics.set_rate()
-        w.status.setText(tr("설정을 저장했습니다."))
-        if (
-            language.currentData() != CODE
-            and QMessageBox.question(
+        if config.status() != QSettings.NoError:
+            for key, value in previous.items():
+                if value is None:
+                    config.remove(key)
+                else:
+                    config.setValue(key, value)
+            config.sync()
+            QMessageBox.warning(
                 w,
-                tr("언어 변경"),
-                tr("언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?"),
+                tr("설정 저장"),
+                tr("설정을 저장하지 못했습니다. 쓰기 권한을 확인하세요."),
             )
-            == QMessageBox.Yes
-        ):
-            w.restart = True
-            w.close()
+            continue
+        break
+    else:
+        return
+    if w.metrics and w.metrics.timer.isActive():
+        w.metrics.set_rate()
+    w.status.setText(tr("설정을 저장했습니다."))
+    if (
+        "language" in changes
+        and language.currentData() != CODE
+        and not w.busy
+        and QMessageBox.question(
+            w,
+            tr("언어 변경"),
+            tr("언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?"),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        == QMessageBox.Yes
+    ):
+        w.restart = True
+        w.close()
 
 
-class Performance(QDialog):
+class Performance(QWidget):
+    sampled = Signal(object)
+
     def __init__(self, w):
         super().__init__(w)
-        self.setWindowTitle(tr("kuma-harness · 성능 분석"))
-        self.resize(940, 675)
-        self.setMinimumWidth(844)
+        self.paused = False
         self.worker = Sampler(self)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.request)
@@ -368,6 +412,7 @@ class Performance(QDialog):
         h.addWidget(self.pause)
         v.addLayout(h)
         self.hardware = label(tr("시스템 정보를 확인하고 있습니다."))
+        self.hardware.setWordWrap(True)
         v.addWidget(self.hardware)
         cards = QHBoxLayout()
         cards.setSpacing(10)
@@ -410,6 +455,7 @@ class Performance(QDialog):
                 "PC 전체 기준입니다. 입출력은 물리 디스크 단위이며 같은 디스크의 파티션에는 같은 속도가 표시됩니다."
             )
         )
+        self.note.setWordWrap(True)
         v.addWidget(self.note)
         self.worker.ready.connect(self.update_data)
         self.worker.error.connect(self.note.setText)
@@ -423,14 +469,16 @@ class Performance(QDialog):
         self.info.setText(tr("최근 60초   ·   {0}초 간격", interval()))
 
     def toggle(self):
-        if self.timer.isActive():
+        self.paused = self.timer.isActive()
+        if self.paused:
             self.timer.stop()
             self.pause.setText(tr("계속 측정"))
         else:
             self.begin()
 
     def begin(self):
-        self.worker.previous = None
+        if not self.worker.isRunning():
+            self.worker.previous = None
         for m in self.meters:
             m.graph.values.clear()
         self.pause.setText(tr("일시 정지"))
@@ -438,13 +486,12 @@ class Performance(QDialog):
         self.timer.start()
         self.request()
 
-    def showEvent(self, e):
-        super().showEvent(e)
-        self.begin()
-
-    def hideEvent(self, e):
-        self.timer.stop()
-        super().hideEvent(e)
+    def set_active(self, active):
+        """The overview and the full monitor share one sampling session."""
+        if not active:
+            self.timer.stop()
+        elif not self.paused and not self.timer.isActive():
+            self.begin()
 
     def update_data(self, sample):
         if not self.timer.isActive():
@@ -475,6 +522,7 @@ class Performance(QDialog):
                 time.strftime("%H:%M:%S"),
             )
         )
+        self.sampled.emit(drives)
         self.table.setRowCount(len(drives))
         for i, (letter, usage, read, write) in enumerate(drives):
             for j, val in enumerate(
@@ -501,11 +549,3 @@ class Performance(QDialog):
                     item = QTableWidgetItem(val)
                     item.setTextAlignment(Qt.AlignCenter)
                     self.table.setItem(i, j, item)
-
-
-def open_monitor(w):
-    if not w.metrics:
-        w.metrics = Performance(w)
-    w.metrics.showNormal()
-    w.metrics.raise_()
-    w.metrics.activateWindow()

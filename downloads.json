@@ -1,0 +1,37 @@
+[
+  {
+    "url": "https://www.python.org/ftp/python/3.14.5/python-3.14.5-embed-amd64.zip",
+    "sha256": "ba6bd811c4eedb19195cf275770ef127e893d63701e24152606e2cb76f6d876a",
+    "dest": "python"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/6f/f0/8db372b4730d9a847edd7c1007f23a468e5ee529a322a2e7d26fc788186f/pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
+    "dest": "python/Lib/site-packages"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/b4/90/e2159492b5426be0c1fef7acba807a03511f97c5f86b3caeda6ad92351a7/psutil-7.2.2-cp37-abi3-win_amd64.whl",
+    "sha256": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988",
+    "dest": "python/Lib/site-packages"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/06/2d/ed933f51fb38d0a4e72e2fa148aafcb5a0158a96f115639f1693f4af782e/nvidia_ml_py-13.620.70-py3-none-any.whl",
+    "sha256": "fc0f62c93a180e6b19ab3f95942aca08d6139ed4208968c95863af499605d201",
+    "dest": "python/Lib/site-packages"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff",
+    "dest": "python/Lib/site-packages"
+  },
+  {
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-vulkan-x64.zip",
+    "sha256": "71436f810fce3195ce5f90603184cc14da31f5401c60d1624ef8c723ff74a0cd",
+    "dest": "llama"
+  },
+  {
+    "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1237-98f6b26/sd-master-98f6b26-bin-win-vulkan-x64.zip",
+    "sha256": "10a2ccaedcbe3f9c0dedd7e5f27229641e19d66381a4e5cb60a5aa805411252c",
+    "dest": "Image"
+  }
+]

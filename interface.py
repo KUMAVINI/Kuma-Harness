@@ -8,6 +8,8 @@ from PySide6.QtWidgets import *
 from PySide6.QtCore import QUrl
 
 paths = {
+    "chart": "M3 3v18h18M8 16v-5M13 16V5M18 16V8",
+    "settings": "M3 7h5m4 0h9M3 17h10m4 0h4M8 7a2 2 0 1 1 4 0a2 2 0 1 1-4 0M13 17a2 2 0 1 1 4 0a2 2 0 1 1-4 0",
     "plus": "M12 5v14M5 12h14",
     "chat": "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2M8 9h8M8 13h5",
     "image": "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 17l5-5 4 4 4-6 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
@@ -307,6 +309,19 @@ def build(w, models, out):
     )
     w.unload = btn("  GPU 메모리 해제", w.release, "cpu", "nav")
     side.addWidget(w.unload)
+    from monitor import open_monitor, settings_window, prefs
+
+    w.metrics = None
+    row_buttons = QHBoxLayout()
+    w.analysisButton = btn(
+        " 성능 분석", lambda: open_monitor(w), "chart", "soft", "#ffb36d"
+    )
+    w.analysisButton.setShortcut("Ctrl+Shift+M")
+    w.analysisButton.setToolTip("실시간 성능 분석 · Ctrl+Shift+M")
+    w.settingsButton = btn(" 설정", lambda: settings_window(w), "settings", "soft")
+    row_buttons.addWidget(w.analysisButton, 3)
+    row_buttons.addWidget(w.settingsButton, 2)
+    side.addLayout(row_buttons)
     side.addWidget(label("  ●   로컬 연결   ·   127.0.0.1", "local"))
     page, main = frame("main", 0, 0)
     row.addWidget(page, 1)
@@ -318,8 +333,15 @@ def build(w, models, out):
     h.addWidget(w.title)
     h.addStretch()
     w.model = QComboBox()
-    w.model.addItems(models)
+    w.model.setMaximumWidth(195)
+    w.model.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    w.model.setCurrentText(prefs().value("default_model", "Compact"))
     w.model.setMinimumWidth(147)
+    from library import manage
+
+    w.addModel = btn(" 모델 추가", lambda: manage(w), "plus", "soft")
+    w.addModel.setToolTip("로컬 모델 추가 및 관리")
+    h.addWidget(w.addModel)
     h.addWidget(w.model)
     w.badge = label("256K", "badge")
     h.addWidget(w.badge)
@@ -425,7 +447,7 @@ def build(w, models, out):
     settings.addWidget(label("생성 설정", "cardtitle"))
     settings.addSpacing(6)
     w.artModel = QComboBox()
-    w.artModel.addItems(["WAI Illustrious v17", "SDXL Turbo"])
+    w.artModel.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     w.sizebox = QComboBox()
     w.seed = QSpinBox()
     w.seed.setRange(-1, 2147483647)
@@ -441,7 +463,7 @@ def build(w, models, out):
     settings.addWidget(w.negLabel)
     settings.addWidget(w.negative)
     w.artModel.currentIndexChanged.connect(w.artOptions)
-    w.artOptions(0)
+
     w.translate = QCheckBox("한국어 자동 번역")
     w.translate.setChecked(True)
     settings.addWidget(w.translate)

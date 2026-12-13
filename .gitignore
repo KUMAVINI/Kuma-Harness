@@ -8,3 +8,10 @@
 !verify_ui.py
 !interface.py
 !test_workspace.py
+!monitor.py
+!test_monitor.py
+!library.py
+!test_library.py
+!Install.cmd
+!install.ps1
+!downloads.json

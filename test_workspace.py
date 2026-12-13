@@ -17,6 +17,10 @@ with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     studio.APP = studio.OUT = root
     w = studio.Studio()
+    if not w.model.count():
+        w.model.addItem("test", "test")
+    if not w.artModel.count():
+        w.artModel.addItem("WAI Illustrious v17", {"turbo": False})
     w.show()
     project = root / "demo"
     project.mkdir()

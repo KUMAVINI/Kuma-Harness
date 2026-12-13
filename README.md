@@ -1,65 +1,117 @@
 # kuma-harness
 
-PySide6로 만든 Windows용 로컬 코딩·이미지 생성 앱입니다. Strata와 stable-diffusion.cpp를 필요할 때 시작하고, 모델 전환 시 앱이 실행한 프로세스를 종료해 VRAM을 비웁니다.
+Windows에서 로컬 언어 모델로 코드를 읽고, SDXL로 이미지를 만드는 PySide6 데스크톱 앱입니다. 모델을 전환할 때 앱이 실행한 엔진을 종료해 GPU 메모리를 비웁니다.
 
-## 기능
+**이미 설치했다면 바탕화면의 kuma-harness를 두 번 클릭하세요.** 새로 설치하는 분은 아래 순서대로 진행하세요.
 
-- Qwen4-35B-A3B Compact, Balanced, Heretic v3 중 선택
-- 파일 검색, 다중 참조, 기본 파일 한 개의 색상별 변경점 검토와 마지막 적용 취소
-- 파일 적용 전 백업, 대화 기록 복원, 메시지와 코드별 복사, 프로젝트 폴더에서 수동 터미널 열기
-- WAI Illustrious v17 및 SDXL Turbo 이미지 생성, 해상도와 시드 선택
-- 한국어 입력을 Compact가 로컬에서 영문 이미지 태그로 변환
+## 1. 설치하기
 
-## 시작하기
+1. [최신 소스 ZIP 다운로드](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)를 누릅니다. 저장소의 **Code → Download ZIP**으로 받아도 됩니다.
+2. ZIP을 **모두 압축 풀기**로 해제하고 README.md가 있는 폴더를 엽니다.
+3. **Install.cmd**를 두 번 클릭합니다. Python을 따로 설치할 필요는 없습니다. 처음에는 인터넷이 필요합니다.
+4. 창에 **Installed**가 보이면 바탕화면에서 **kuma-harness**를 실행합니다.
+5. 처음에는 모델 목록이 비어 있습니다. **모델 추가 → 파일 추가**로 아래에서 설명하는 모델을 등록하세요.
 
-Windows x64에서 Python 3.14와 아래 런타임을 준비합니다. 엔진, 모델 가중치, 개인 설정은 저장소에 포함되지 않습니다. 런타임이 이미 준비되어 있으면 앱 폴더에서 다음 명령으로 실행합니다.
+지원 환경은 Windows 11 x64, Vulkan을 지원하는 최신 그래픽 드라이버입니다. 설치 프로그램은 curl.exe와 tar.exe를 사용합니다. Python 3.14.5, PySide6, 모니터링 라이브러리, llama.cpp 및 stable-diffusion.cpp Windows Vulkan 엔진을 내려받아 SHA-256을 확인한 후 현재 사용자 폴더에 설치합니다. 관리자 권한은 필요하지 않습니다. 모델 가중치는 포함하지 않습니다.
+
+바로가기가 보이지 않으면 **Win + R**을 누른 뒤 아래 경로를 입력합니다.
+
+~~~text
+%LOCALAPPDATA%\kuma-harness\kuma-harness.cmd
+~~~
+
+## 2. 첫 모델 추가하기
+
+모델은 신뢰하는 배포처에서 받으세요. 각 모델의 라이선스와 이용 조건을 확인하고 계속 사용할 폴더에 저장하세요. 등록 시 원본 경로를 기억하므로 파일을 옮긴 경우 등록을 해제하고 다시 추가합니다. **등록 해제**는 원본을 삭제하지 않습니다.
+
+| 하고 싶은 일 | 준비할 파일 | 설정 |
+|---|---|---|
+| 대화 및 코딩 | 언어 모델 GGUF | 처음에는 8,192 토큰을 권장합니다. |
+| 일러스트 | SDXL 전체 체크포인트 .safetensors | 일반 SDXL은 24단계, Turbo는 4단계를 선택합니다. |
+| 기존 Strata 연동 | Qwen4-35B-A3B .strata 팩, PLE Q4, 기준 프로필 | 아래 선택 설치를 먼저 읽어 주세요. |
+
+### 첫 대화
+
+1. 설치 확인용으로 [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main)의 **qwen2.5-0.5b-instruct-q4_k_m.gguf** 파일을 받습니다. 작은 모델이라 복잡한 코딩에는 더 큰 코딩용 모델을 권장합니다.
+2. 상단 **모델 추가 → 파일 추가**에서 GGUF를 선택하고 표시 이름과 컨텍스트를 확인한 뒤 **등록하고 선택**을 누릅니다.
+3. **코드 · 대화**에서 질문을 입력하고 **Ctrl + Enter**를 누릅니다. 첫 요청 때 모델을 로드합니다.
+
+분할 GGUF는 모든 조각을 같은 폴더에 두세요. 형식 확인을 통과해도 엔진이 지원하지 않는 아키텍처나 양자화 방식은 실행되지 않을 수 있습니다. 컨텍스트는 모델 한도와 실제 메모리에 맞춰 선택하세요.
+
+### 첫 이미지
+
+1. 예를 들어 [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo/tree/main)의 **sd_xl_turbo_1.0_fp16.safetensors**를 받습니다.
+2. **모델 추가 → 파일 추가**에서 파일을 선택하고 **Turbo**로 등록합니다. [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170)은 일반 SDXL로 등록합니다. LoRA, 단독 VAE, 분리된 UNet 파일은 지원하지 않습니다.
+3. **이미지 스튜디오**에서 모델과 해상도를 확인합니다. 영어로 `a blue teapot on a wooden table, soft daylight`를 입력하고 **생성하기**를 누릅니다.
+4. **결과 폴더**에서 PNG와 설정을 확인합니다. 왼쪽의 최근 이미지 항목을 선택하면 저장된 프롬프트와 시드, 해상도 등을 다시 불러옵니다.
+
+대화 요청은 이미지로 자동 전환되지 않습니다. 한국어 자동 번역은 Compact가 등록돼 있으면 이를 우선 사용하고, 없으면 선택한 대화 모델을 사용합니다. 언어 모델이 없다면 번역을 끄고 영어로 작성하세요. 직접 만든 영문 프롬프트를 붙여 넣어도 됩니다.
+
+## 3. 코드 검토와 수정
+
+- **Ctrl + O**로 프로젝트를 열고 파일명을 검색합니다. Ctrl 또는 Shift로 여러 파일을 선택할 수 있습니다. 검색으로 가려진 파일도 선택이 유지되므로 첨부 버튼의 도움말에서 목록을 확인하세요.
+- 첨부 파일은 UTF-8 기준 합계 400KB까지입니다. 모델의 실제 컨텍스트가 더 작을 수 있습니다. 최근 8회 대화와 현재 선택한 파일을 모델에 보냅니다.
+- **수정안**을 켜면 기본 파일 하나의 수정안을 요청합니다. 나머지 파일은 참고용입니다. **변경 검토**에서 삭제된 줄과 추가된 줄을 확인합니다. 전체 파일 교체 방식이므로 긴 파일의 누락을 확인하세요.
+- 승인하면 원본을 Outputs에 백업합니다. 같은 프로젝트에서 마지막 적용 이후 파일이 바뀌지 않았다면 **적용 취소**로 되돌립니다. 터미널에서 명령은 사용자가 직접 실행합니다.
+- **Ctrl + N**으로 새 대화를 시작합니다. 이전 대화는 **대화 기록**에서 다시 엽니다. 대화 복원 시 첨부 파일은 다시 선택하세요.
+
+## 4. 설정과 성능 분석
+
+**설정**에서 RAM·VRAM, 활성 페이지 파일과 Windows에 저장된 설정을 비교하고 시작 모델과 갱신 간격을 지정합니다. 앱은 Windows 가상 메모리 설정을 변경하지 않습니다.
+
+**성능 분석** 또는 **Ctrl + Shift + M**으로 최근 60초의 CPU, GPU, RAM, VRAM과 드라이브별 저장 공간, 물리 디스크 읽기·쓰기 속도를 확인합니다. PC 전체 기준입니다. GPU 수치는 NVIDIA NVML의 첫 번째 장치를 사용합니다. 지원하지 않는 장치는 값이 비어 있을 수 있습니다.
+
+## 선택 설치 · 기존 Strata 사용자
+
+기본 설치의 GGUF는 llama.cpp를 사용합니다. [Strata Terminal](https://github.com/Niko1221/Strata)을 이미 구성했다면 앱 실행 전 사용자 환경 변수 **KUMA_STRATA_ROOT**를 아래 구조의 런타임 폴더로 지정할 수 있습니다. 기본 설치의 런타임 위치는 %LOCALAPPDATA%\kuma-harness입니다. 다른 위치를 지정하면 모든 엔진과 Outputs가 해당 위치를 기준으로 동작합니다.
+
+~~~text
+runtime/
+  control/strata.py
+  control/python/python.exe
+  balanced.json
+  compact.json
+  heretic.json
+  llama/llama-server.exe
+  Image/sd-cli.exe
+  Outputs/
+~~~
+
+Strata에서 먼저 모델별 실행을 확인한 뒤 각 serve 프로필 JSON을 위 이름으로 복사하세요. 프로필에 기록된 엔진, 모델, 토크나이저 경로가 유효해야 합니다. 출처가 불분명한 실행 프로필을 사용하지 마세요.
+
+- [Compact와 Balanced](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata)는 각각 별도 팩입니다. 기준 balanced.json과 PLE Q4가 있다면 모델 추가에서 같은 구조의 Qwen4-35B-A3B Compact, Balanced, Ultra 팩을 등록할 수 있습니다. PLE Q4 파일은 팩 폴더 또는 런타임 루트에 둡니다.
+- [Heretic v3 UD-IQ4_XS](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF)는 별도 배포 모델입니다. 기존 Compact와 Balanced는 변경되지 않습니다. Strata에서 사용자 GGUF로 준비한 프로필을 heretic.json으로 사용합니다.
+- 256K 설정은 충분한 메모리와 호환 모델이 필요합니다. 한 PC에서의 동작이 모든 PC에서 보장되지는 않습니다.
+
+## 업데이트, 개인 데이터, 삭제
+
+앱을 종료하고 새 ZIP의 Install.cmd를 실행하면 기본 설치 위치의 코드와 엔진을 갱신합니다. 사용자 파일은 따로 백업하세요. **기존 개발용 설치를 쓰는 경우** 별도 설치를 실행하면 같은 이름의 바탕화면 바로가기가 새 설치를 가리킬 수 있습니다.
+
+- 기본 설치의 Harness 폴더에 대화(session.json, chats), 모델 경로(models.json), 실행 로그가 평문으로 저장됩니다. Outputs에는 이미지, 프롬프트와 파일 백업이 저장됩니다. 외부 공유 전 내용을 확인하세요.
+- 앱이 실행한 모델 서버는 127.0.0.1:8080을 사용합니다. 같은 PC의 다른 프로세스도 접근할 수 있습니다.
+- 제거할 때는 앱을 종료하고 필요한 결과, 백업, 모델을 먼저 보존한 뒤 설치 폴더와 바로가기를 삭제하세요. 기본 모델과 갱신 간격은 사용자별 Qt 설정에 남을 수 있습니다.
+
+## 문제가 생기면
+
+| 증상 | 확인할 내용 |
+|---|---|
+| 설치 중 다운로드 실패 | 인터넷 연결을 확인하고 Install.cmd를 재실행합니다. 검증된 캐시는 재사용합니다. |
+| 앱 시작 실패 또는 DLL 누락 | [Microsoft Visual C++ 런타임 x64](https://aka.ms/vs/17/release/vc_redist.x64.exe)와 그래픽 드라이버를 확인하세요. |
+| 모델 로딩 실패 | Harness/model.log 또는 image.log를 확인합니다. 메모리가 부족하면 컨텍스트나 해상도를 낮춥니다. |
+| 8080 포트 사용 중 | 별도로 실행한 모델 서버를 종료하고 다시 시도합니다. |
+| 등록한 모델을 찾지 못함 | 원본 파일이 이동됐는지 확인하고 현재 경로로 재등록합니다. |
+
+## 개발자용
+
+Windows x64, Python 3.14에서 아래처럼 실행할 수 있습니다. 소스 실행에서는 저장소 상위 폴더가 기본 런타임입니다. 설치된 엔진을 재사용하려면 KUMA_STRATA_ROOT를 지정하세요.
 
 ~~~powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:KUMA_STRATA_ROOT = "$env:LOCALAPPDATA\kuma-harness"
 .\.venv\Scripts\python.exe studio.py
 ~~~
 
-앱 폴더의 상위 폴더가 기본 런타임 위치입니다. 다른 위치를 사용하려면 환경 변수 KUMA_STRATA_ROOT를 지정하세요.
+test_monitor.py는 실제 Windows 성능 정보를 조회합니다. test_library.py에 모델 파일 경로를 인수로 주면 해당 엔진과 모델을 사용해 실제 추론을 검사합니다. verify_ui.py와 test_workspace.py는 UI와 파일 변경 흐름을 확인합니다.
 
-~~~text
-runtime/
-  kuma-harness/     이 저장소
-  control/
-    python/python.exe
-    strata.py
-  compact.json
-  balanced.json
-  heretic.json
-  Image/
-    sd-cli.exe
-    sd_xl_turbo_1.0_fp16.safetensors
-    waiIllustriousSDXL_v170.safetensors
-  Outputs/          실행 중 자동 생성
-~~~
-
-[Strata Terminal](https://github.com/Niko1221/Strata)의 Windows 패키지를 control에 풀고 사용하는 GPU 엔진을 설치하세요. 각 모델을 Strata에서 먼저 설정하고, 생성된 serve 프로필 JSON을 위 이름으로 복사하세요. 해당 PC의 모델, 토크나이저, 엔진 경로가 유효해야 합니다. 앱은 127.0.0.1 포트 8080을 사용합니다. 기존 서버가 있으면 종료한 다음 실행하세요.
-
-- [Compact와 Balanced](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata)는 PLE Q4와 함께 준비합니다. 테스트한 설정은 컨텍스트 262144, KV INT8, 병렬 1, MTP와 Vision 꺼짐입니다.
-- [Heretic v3 UD-IQ4_XS](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF)는 별도의 사용자 GGUF 프로필입니다. 두 조각을 Strata에서 준비해야 합니다. 원본 모델 파일을 변경하지 않습니다.
-- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)의 Windows Vulkan 빌드와 동봉 DLL을 Image에 풀고 [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo) 또는 [WAI v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170)을 준비하세요. 모델별 이용 조건을 확인하세요.
-
-## 사용 및 데이터
-
-Ctrl + Enter로 전송합니다. 코드 대화는 최근 8회와 현재 첨부 파일을 사용합니다. Ctrl 또는 Shift로 여러 파일을 선택합니다. 첨부는 UTF-8 기준 합계 400KB 이내입니다. 검색으로 가려진 파일도 선택이 유지되므로 첨부 버튼의 도움말에서 목록을 확인하세요. 수정 대상은 사이드바 하단에 표시됩니다. 마지막 적용 취소는 같은 프로젝트에서 해당 파일의 내용이 그대로일 때만 작동합니다. 파일 수정 시 전체 파일을 반환하는 방식이라 긴 파일은 변경점에서 누락을 확인하세요. 모델이 명령을 자동 실행하지 않습니다.
-
-대화는 앱 폴더의 session.json에 평문으로 저장됩니다. 새 대화(Ctrl+N)를 시작하거나 프로젝트(Ctrl+O)를 바꾸면 직전 대화가 chats 폴더에 평문으로 보관됩니다. 대화 기록에서 복원할 수 있으며 파일은 다시 선택합니다. 기록을 완전히 삭제하려면 앱을 종료하고 session.json과 chats 폴더의 해당 기록을 삭제하세요. 이미지와 프롬프트, 백업 파일은 Outputs에 저장됩니다. 개인 자료를 공유할 때는 이 폴더와 로그를 제외하세요.
-
-이미지 스튜디오에서 최근 이미지 항목을 선택하면 저장된 영문 프롬프트, 모델, 시드, 해상도와 제외할 요소를 다시 불러옵니다. 변형이 필요하면 무작위 시드를 누르세요.
-
-## 확인
-
-기본 UI와 기록, 다중 파일, 실행 취소, 이미지 설정 복원은 가상 환경에서 python test_workspace.py로 검사할 수 있습니다.
-
-~~~powershell
-.\.venv\Scripts\python.exe verify_ui.py -platform offscreen
-.\.venv\Scripts\python.exe smoke.py Compact -platform offscreen
-.\.venv\Scripts\python.exe smoke.py anime -platform offscreen
-~~~
-
-첫 검사는 임시 파일에서 수정안 적용과 백업을 검사합니다. 나머지 검사는 실제 로컬 모델과 GPU를 사용합니다.
+주요 구성 요소는 [PySide6](https://doc.qt.io/qtforpython-6/), [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [psutil](https://github.com/giampaolo/psutil)입니다. 다운로드 주소와 고정 해시는 downloads.json에 있습니다. 각 구성 요소와 모델에는 해당 배포처의 라이선스가 적용됩니다.

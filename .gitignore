@@ -29,6 +29,9 @@
 !monitor.py
 !test_monitor.py
 !library.py
+!model_store.py
+!strata_setup.py
+!test_store.py
 !test_library.py
 !Install.cmd
 !install.ps1

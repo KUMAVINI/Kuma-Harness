@@ -157,17 +157,17 @@ with tempfile.TemporaryDirectory() as temp:
     w.artModel.clear()
     w.artModel.addItem("Turbo", {"turbo": True, "name": "Turbo", "path": "t"})
     w.artModel.addItem("WAI", {"turbo": False, "name": "WAI", "path": "w"})
-    krea = {"turbo": False, "krea": True, "name": "Krea 2 Edit", "path": "k"}
-    w.artModel.addItem("Krea 2 Edit", krea)
+    krea = {"turbo": False, "krea": True, "name": "Krea 2", "path": "k"}
+    w.artModel.addItem("Krea 2", krea)
     w.artModel.setCurrentText("Turbo")
     w.mode(1)
     assert w.input.attach.isVisible() and w.editBox.isVisible()
     drop(w, loose / "app.py")
     assert w.base is None and "이미지만" in w.input.notice.text()
     drop(w.negative.viewport().window(), loose / "photo.png")
-    assert w.base is not None and w.artModel.currentText() == "Krea 2 Edit"
+    assert w.base is not None and w.artModel.currentText() == "Krea 2"
     assert not w.input.tray.isVisible() and w.baseDetail.isVisible()
-    assert "Krea 2 Edit" in w.status.text()
+    assert "Krea 2" in w.status.text()
 
     # Nothing is attached while a task runs.
     w.mode(0)

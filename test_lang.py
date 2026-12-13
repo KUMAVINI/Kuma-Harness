@@ -13,9 +13,7 @@ from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 HANGUL = re.compile("[가-힣]")
-MODULES = (
-    "studio interface monitor library vision history_ui mcp_tools mcp_ui file_tools"
-)
+MODULES = "studio interface monitor library model_store strata_setup vision history_ui mcp_tools mcp_ui file_tools"
 
 
 def fields(text):
@@ -97,6 +95,9 @@ def check_window(code):
             scan(app.activeModalWidget())
             app.activeModalWidget().reject()
 
+        w.store.show()
+        scan(w.store.dialog)
+        w.store.dialog.close()
         for show in (manage, settings_window):
             QTimer.singleShot(200, close_modal)
             show(w)

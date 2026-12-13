@@ -1,18 +1,36 @@
 # kuma-harness
 
+![kuma-harness](docs/images/banner.jpg)
+
 [English](README.md) | **한국어** | [简体中文](README.zh-CN.md)
 
-Windows에서 로컬 언어 모델로 코드를 읽고, SDXL로 이미지를 만드는 PySide6 데스크톱 앱입니다. 모델을 전환할 때 앱이 실행한 엔진을 종료해 GPU 메모리를 비웁니다.
+Windows에서 로컬 언어 모델로 대화하고 코드를 고치며, Krea 2와 SDXL로 이미지를 만들고 수정하는 PySide6 데스크톱 앱입니다. 모델은 내 PC에서 실행됩니다. 모델을 전환할 때 앱이 실행한 엔진을 종료해 GPU 메모리를 비웁니다.
 
 화면은 한국어, 영어, 중국어(간체)를 지원합니다.
 
-![파일을 만들기 전에 확인을 요청하는 대화 화면](docs/images/chat-ko.png)
+![파일을 수정하기 전에 확인을 요청하는 대화 화면](docs/images/chat-ko.png)
 
-| 이미지 스튜디오 | Qwen4가 Blender에서 만든 모델 |
+![여우에 빨간 목도리를 두른 이미지 스튜디오 화면](docs/images/image-ko.png)
+
+### 문장으로 이미지 만들기
+
+| 한국어로 입력하고 앱에서 번역 | 사진 같은 풍경, 22초 |
 |---|---|
-| ![이미지 스튜디오와 생성한 도자기 여우](docs/images/image-ko.png) | ![세로 살대 등받이가 있는 나무 의자](docs/images/chair.png) |
+| ![비 오는 골목의 라면 가게와 우산을 쓴 검은 고양이](docs/images/krea-ramen.jpg) | ![해 질 녘 얼어붙은 호숫가의 통나무집](docs/images/krea-cabin.jpg) |
 
-여우는 앱에서 SDXL Turbo로 생성했습니다. 의자는 요청 한 번으로 Strata Qwen4 Compact가 만들었고, 조명과 렌더링은 Blender에서 따로 했습니다.
+### 원하는 부분만 바꾸기
+
+| 원본 | “여우 목에 빨간 털목도리를 둘러줘” | “배경을 눈 내린 숲으로 바꿔줘” |
+|---|---|---|
+| ![도자기 여우 원본](docs/images/krea-fox.jpg) | ![빨간 목도리를 두른 같은 여우](docs/images/krea-fox-scarf.jpg) | ![눈밭에 있는 같은 여우](docs/images/krea-fox-snow.jpg) |
+
+배너, 라면 가게, 통나무집, 여우는 RTX 5070 12GB에서 Krea 2로 만들었습니다. 여우 수정은 같은 뜻의 영어로 요청했습니다.
+
+### Blender에서 모델링하기
+
+![세로 살대 등받이가 있는 나무 의자](docs/images/chair.png)
+
+요청 한 번으로 Qwen4 Compact가 만든 의자입니다. 조명과 렌더링은 Blender에서 따로 했습니다.
 
 **이미 설치했다면 바탕화면의 kuma-harness를 두 번 클릭하세요.** 새로 설치하는 분은 아래 순서대로 진행하세요.
 
@@ -40,8 +58,37 @@ Windows에서 로컬 언어 모델로 코드를 읽고, SDXL로 이미지를 만
 |---|---|---|
 | 대화 및 코딩 | 언어 모델 GGUF | 처음에는 8,192 토큰을 권장합니다. |
 | 일러스트 | SDXL 전체 체크포인트 .safetensors | 일반 SDXL은 24단계, Turbo는 4단계를 선택합니다. |
-| 이미지 수정 | Krea 2 Turbo와 편집용 LoRA | [파일 5개를 따로 넣습니다](#말로-이미지-수정하기-krea-2). 비상업용으로만 쓸 수 있습니다. |
-| 기존 Strata 연동 | Qwen4-35B-A3B .strata 팩, PLE Q4, 기준 프로필 | 아래 선택 설치를 먼저 읽어 주세요. |
+| 문장으로 이미지 생성, 이미지 수정 | Krea 2 Turbo와 편집용 LoRA | [파일 5개](#krea-2로-이미지-만들기와-수정하기)가 필요합니다. 비상업용으로만 쓸 수 있습니다. |
+| 더 큰 Qwen4 모델 | Compact, Balanced, Heretic v3 | [앱에서 받습니다](#qwen4-모델과-strata). NVIDIA GPU가 필요합니다. |
+
+### 앱에서 모델 받기
+
+**모델 추가 → 모델 받기**에서 이 앱으로 시험한 모델을 바로 받을 수 있습니다. 파일은 각 배포처에서 받아 SHA-256으로 확인한 뒤 모델 목록에 추가합니다. 받는 동안 앱을 계속 쓸 수 있고, 멈췄다가 이어받을 수 있습니다. 여러 개를 누르면 차례로 받습니다.
+
+![모델 받기 창](docs/images/models-ko.png)
+
+| 모델 | 크기 | 용도와 라이선스 |
+|---|---|---|
+| Strata | 0.8 GB | Qwen4 모델용 엔진, 모델과 함께 설치 · MIT, NVIDIA CUDA와 Microsoft 런타임 포함 |
+| Qwen2.5 0.5B | 0.5 GB | 설치 확인용 작은 대화 모델 · Apache-2.0 |
+| Compact | 23.0 GB | Qwen4 대화와 코딩 · Apache-2.0 |
+| Balanced | 34.2 GB | Qwen4 대화와 코딩, RAM을 많이 사용 · Apache-2.0 |
+| Qwen4 Vision | 0.9 GB | Qwen4 모델의 이미지 보기 · Apache-2.0 |
+| Heretic v3 | 32.0 GB | 거절을 줄인 Qwen4 변형, 변환에 21GB가 더 필요 · Apache-2.0 |
+| WAI Illustrious v17 | 6.9 GB | 애니 이미지 · 기반 모델 조건도 확인 |
+| SDXL Turbo | 6.9 GB | 빠른 이미지 · 상업적 이용은 조건 있음 |
+| Krea 2 | 11.5 GB | 이미지 만들기와 말로 수정 · 비상업용만 가능 |
+
+**Compact**와 **Balanced**는 11.5GB 파일을 함께 쓰므로 두 번째 모델은 그만큼 덜 받습니다. 사용하기 전에 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에서 라이선스를 확인하세요.
+
+### Qwen4 모델과 Strata
+
+Compact, Balanced, Qwen4 Vision, Heretic v3는 별도 오픈소스 엔진인 [Strata](https://github.com/Niko1221/Strata)로 실행합니다. 이 중 하나를 처음 받을 때 앱이 공식 배포본 Strata 0.1.79도 설치하고, Strata의 설치 도구로 모델을 준비합니다. 따로 설정할 것은 없습니다. 파일이 이미 있으면 **준비하기**를 누르세요.
+
+- GTX 10 이상의 NVIDIA 그래픽카드와 576.02 이상의 드라이버가 필요합니다. 그래픽카드에 맞춰 CUDA 13 또는 CUDA 12 엔진을 고릅니다. AMD나 Intel은 Strata를 직접 설치한 뒤 [아래 설명](#선택-설치--기존-strata-사용자)을 참고하세요.
+- 엔진은 Strata가 기본으로 찾는 `%LOCALAPPDATA%\Strata\components`에 설치하며 1.2~2.3GB를 차지합니다. 나머지는 앱의 런타임 폴더에 둡니다. 이미 있는 Strata나 실행 프로필은 덮어쓰지 않습니다.
+- RTX 5070 12GB, RAM 32GB에서 다운로드를 빼고 엔진 설치와 네 항목 준비에 약 3분이 걸렸습니다. 대화 모델 세 개 모두 글 질문과 사진 질문에 답했습니다. CUDA 12 엔진은 시험하지 않았습니다.
+- RAM 32GB에서는 Balanced와 Heretic v3가 빠듯합니다. 먼저 다른 프로그램을 닫으세요.
 
 ### 첫 대화
 
@@ -60,7 +107,7 @@ Windows에서 로컬 언어 모델로 코드를 읽고, SDXL로 이미지를 만
 - **PDF와 오피스 문서**는 읽을 수 없습니다. 텍스트로 저장하거나 화면을 캡처해 첨부하세요.
 - 첨부하지 못한 파일은 입력창 위에 이유를 표시합니다.
 
-이미지는 조건이 다릅니다. 이미지를 분석하려면 아래의 **Strata Qwen4 Vision** 구성이 필요합니다. 기본 설치에서 일반 GGUF만 등록한 경우에는 텍스트만 사용할 수 있습니다.
+이미지는 조건이 다릅니다. 이미지를 분석하려면 **모델 받기**에서 Qwen4 모델과 **Qwen4 Vision**을 받아야 합니다. 기본 설치에서 일반 GGUF만 등록한 경우에는 텍스트만 사용할 수 있습니다.
 
 1. **코드 · 대화**에서 Vision을 준비한 Compact, Balanced 또는 Heretic v3를 선택합니다.
 2. 위 방법으로 이미지를 첨부합니다. Windows에서 Win + Shift + S로 캡처한 다음 입력창에서 Ctrl + V를 눌러도 됩니다.
@@ -90,13 +137,13 @@ WAI Illustrious 같은 **일반 SDXL** 모델에서 사용할 수 있습니다. 
 
 해상도는 원본 비율에 맞춰 자동으로 선택합니다. 직접 다른 비율로 바꾸면 가운데를 기준으로 잘립니다. 그림 전체를 다시 그리는 방식이므로 지정한 부분만 바꾸는 기능은 아닙니다.
 
-### 말로 이미지 수정하기 (Krea 2)
+### Krea 2로 이미지 만들기와 수정하기
 
-**Krea 2 Edit**는 요청한 부분만 바꾸고 나머지는 그대로 둡니다. Krea 2 Turbo에 개인이 만든 편집용 LoRA를 더한 비공식 방식이라, 편집 전용 모델보다 결과가 고르지 않을 수 있습니다.
+**Krea 2**는 문장으로 설명한 이미지를 만듭니다. 이미지를 넣으면 요청한 부분만 바꾸고 나머지는 그대로 둡니다. 수정 기능은 Krea 2 Turbo에 개인이 만든 편집용 LoRA를 더한 비공식 방식이라, 편집 전용 모델보다 결과가 고르지 않을 수 있습니다.
 
 > **비상업용으로만 쓸 수 있습니다.** 편집용 LoRA는 개인적, 비상업적 용도에만 무료입니다. 상업적으로 쓰려면 제작자의 허가가 필요합니다. [LoRA 라이선스](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md)와 [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf)를 확인하세요. 실제 인물의 성적인 이미지나 속이기 위한 이미지를 만드는 데 쓰지 마세요.
 
-1. 설치 폴더의 **Image** 폴더 안에 **krea2** 폴더를 만들고(기본 위치 `%LOCALAPPDATA%\kuma-harness\Image\krea2`) 아래 파일 5개를 넣습니다. 합계 약 11GB이며 파일 이름은 바꾸지 마세요.
+1. **모델 추가 → 모델 받기 → Krea 2**에서 받습니다. 직접 넣으려면 설치 폴더의 **Image** 폴더 안에 **krea2** 폴더를 만들고(기본 위치 `%LOCALAPPDATA%\kuma-harness\Image\krea2`) 아래 파일 5개를 넣습니다. 합계 약 11GB이며 파일 이름은 바꾸지 마세요.
 
 | 파일 | 크기 | 받는 곳 |
 |---|---|---|
@@ -106,11 +153,12 @@ WAI Illustrious 같은 **일반 SDXL** 모델에서 사용할 수 있습니다. 
 | mmproj-Qwen3VL-4B-Instruct-F16.gguf | 0.8 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
 | wan_2.1_vae.safetensors | 0.2 GB | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/main/split_files/vae) |
 
-2. 앱을 다시 시작하면 이미지 스튜디오의 모델 목록에 **Krea 2 Edit**가 나타납니다. 빠진 파일이 있으면 **모델 추가** 창에 이름이 표시됩니다.
-3. 이미지를 고르고 바꿀 부분과 그대로 둘 부분을 말합니다. 예: `여우 목에 빨간 목도리를 둘러줘. 나머지는 그대로 둬.`
-4. **수정하기**를 누릅니다. 결과는 새 파일로 저장합니다.
+2. 앱에서 받았으면 바로, 직접 넣었으면 앱을 다시 시작한 뒤 이미지 스튜디오의 모델 목록에 **Krea 2**가 나타납니다. 빠진 파일이 있으면 **모델 추가** 창에 이름이 표시됩니다.
+3. 새로 만들려면 원하는 장면을 설명하고 **생성하기**를 누릅니다. 그림 속에 넣을 글자는 따옴표로 묶으세요. 예: `작은 카페 앞에 "KUMA CAFE"라고 쓴 칠판, 아침 햇살, 사진`
+4. 수정하려면 이미지를 고르고 바꿀 부분과 그대로 둘 부분을 말합니다. 예: `여우 목에 빨간 목도리를 둘러줘. 나머지는 그대로 둬.`
+5. **수정하기**를 누릅니다. 결과는 새 파일로 저장합니다.
 
-한국어로 요청할 때는 **한국어 자동 번역**을 켜 두세요. 번역하지 않으면 간단한 요청은 통하지만 일부 단어를 잘못 알아듣습니다. 시험에서는 배경과 색 바꾸기, 물건 넣기와 지우기, 간판에 영어 글자 넣기가 잘 되었습니다. RTX 5070 12GB, RAM 32GB에서 1024 × 1024 한 장에 54~72초, 번역을 포함하면 98초가 걸렸고 GPU 메모리를 거의 다 사용했습니다. 먼저 게임 등 GPU를 쓰는 프로그램을 닫으세요. 해상도는 가로와 세로 모두 16의 배수여야 합니다.
+한국어로 요청할 때는 **한국어 자동 번역**을 켜 두세요. 번역하지 않으면 간단한 요청은 통하지만 일부 단어를 잘못 알아듣습니다. 시험에서는 배경과 색 바꾸기, 물건 넣기와 지우기, 간판에 영어 글자 넣기가 잘 되었습니다. RTX 5070 12GB, RAM 32GB에서 생성은 1024 × 1024에 22초, 1536 × 1024에 29초가 걸렸습니다. 수정은 1024 × 1024 한 장에 54~72초, 번역을 포함하면 98초가 걸렸고 GPU 메모리를 거의 다 사용했습니다. 먼저 게임 등 GPU를 쓰는 프로그램을 닫으세요. 해상도는 가로와 세로 모두 16의 배수여야 합니다.
 
 ## 파일 권한과 프로그램 연결
 
@@ -165,7 +213,7 @@ WAI Illustrious 같은 **일반 SDXL** 모델에서 사용할 수 있습니다. 
 
 ## 선택 설치 · 기존 Strata 사용자
 
-기본 설치의 GGUF는 llama.cpp를 사용합니다. [Strata Terminal](https://github.com/Niko1221/Strata)을 이미 구성했다면 앱 실행 전 사용자 환경 변수 **KUMA_STRATA_ROOT**를 아래 구조의 런타임 폴더로 지정할 수 있습니다. 기본 설치의 런타임 위치는 %LOCALAPPDATA%\kuma-harness입니다. 다른 위치를 지정하면 모든 엔진과 Outputs가 해당 위치를 기준으로 동작합니다.
+앱에서 Qwen4 모델을 받았다면 이 설정은 필요 없습니다. [Strata Terminal](https://github.com/Niko1221/Strata)을 이미 구성했다면 앱 실행 전 사용자 환경 변수 **KUMA_STRATA_ROOT**를 아래 구조의 런타임 폴더로 지정할 수 있습니다. 기본 설치의 런타임 위치는 %LOCALAPPDATA%\kuma-harness입니다. 다른 위치를 지정하면 모든 엔진과 Outputs가 해당 위치를 기준으로 동작합니다.
 
 ~~~text
 runtime/

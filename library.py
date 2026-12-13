@@ -9,8 +9,8 @@ from PySide6.QtCore import Qt
 from interface import Combo, btn, label
 
 
-# Krea 2 image editing needs all of these in Image/krea2.
-KREA = "Krea 2 Edit"
+# Krea 2 needs all of these in Image/krea2.
+KREA = "Krea 2"
 KREA_FILES = {
     "model_path": "krea2_turbo-Q4_K_M.gguf",
     "text_path": "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
@@ -80,14 +80,9 @@ def inspect_model(p, root):
                 raise ValueError(
                     tr("Qwen4-35B-A3B Compact, Balanced, Ultra 팩만 지원합니다.")
                 )
-        if (
-            not (root / "balanced.json").exists()
-            or not (root / "control/strata.py").exists()
-        ):
+        if not base_profile(root).exists() or not (root / "control/strata.py").exists():
             raise ValueError(
-                tr(
-                    "Strata Terminal 및 balanced.json 기준 프로필이 필요합니다. README의 선택 설치를 확인하세요."
-                )
+                tr("모델 받기에서 Compact 또는 Balanced를 먼저 받아 주세요.")
             )
         ple = next(
             (
@@ -139,8 +134,14 @@ def inspect_model(p, root):
     return record
 
 
+def base_profile(root):
+    """The run profile that added .strata packs are based on."""
+    balanced = root / "balanced.json"
+    return balanced if balanced.exists() else root / "compact.json"
+
+
 def profile(entry, root, app):
-    config = json.loads((root / "balanced.json").read_text("utf-8-sig"))
+    config = json.loads(base_profile(root).read_text("utf-8-sig"))
     for group in ("args", "args_written", "args_derived"):
         args = config.get(group, [])
         for flag, key in (("--model", "path"), ("--ple-gguf", "ple")):
@@ -158,9 +159,30 @@ class Catalog:
         self.app = app
         self.root = root
         self.path = app / "models.json"
+        self.models = models
+        self.scan()
+        self.items = {}
+        self.problem = ""
+        if self.path.exists():
+            try:
+                entries = json.loads(self.path.read_text("utf-8-sig"))
+                if not isinstance(entries, list):
+                    raise ValueError
+            except ValueError:
+                entries = []
+                self.set_aside(tr("모델 목록이 손상되어"))
+            for entry in entries:
+                if self.usable(entry):
+                    self.items[entry["id"]] = entry
+            if len(self.items) < len(entries):
+                self.set_aside(tr("모델 목록 일부를 읽지 못해"))
+
+    def scan(self):
+        """Find the models whose files are in their expected places."""
+        root = self.root
         self.base = {
             k: v
-            for k, v in models.items()
+            for k, v in self.models.items()
             if (root / (v + ".json")).is_file()
             and (root / "control/strata.py").exists()
         }
@@ -178,21 +200,6 @@ class Catalog:
             self.images[KREA] = str(krea / KREA_FILES["model_path"])
         elif len(self.krea_missing) == len(KREA_FILES):
             self.krea_missing = []  # Not set up at all, so there is nothing to report.
-        self.items = {}
-        self.problem = ""
-        if self.path.exists():
-            try:
-                entries = json.loads(self.path.read_text("utf-8-sig"))
-                if not isinstance(entries, list):
-                    raise ValueError
-            except ValueError:
-                entries = []
-                self.set_aside(tr("모델 목록이 손상되어"))
-            for entry in entries:
-                if self.usable(entry):
-                    self.items[entry["id"]] = entry
-            if len(self.items) < len(entries):
-                self.set_aside(tr("모델 목록 일부를 읽지 못해"))
 
     @staticmethod
     def usable(e):
@@ -339,7 +346,7 @@ def manage(w):
         it.setToolTip(e["path"])
         items.addItem(it)
     if items.count() == 0:
-        items.addItem(tr("아래 파일 추가 버튼으로 첫 모델을 등록하세요."))
+        items.addItem(tr("모델 받기로 내려받거나, 파일 추가로 가진 파일을 등록하세요."))
     v.addWidget(
         label(
             tr("원본 파일은 이동하거나 복사하지 않습니다. 신뢰하는 모델만 추가하세요.")
@@ -435,7 +442,12 @@ def manage(w):
         except Exception as ex:
             QMessageBox.warning(dlg, tr("등록 실패"), str(ex))
 
+    def download():
+        dlg.accept()
+        w.store.show()
+
     controls.addWidget(btn(tr("등록 해제"), remove))
     controls.addStretch()
+    controls.addWidget(btn(tr("모델 받기"), download, "arrow", "soft"))
     controls.addWidget(btn(tr("파일 추가"), add, "plus", "primary", "#281809"))
     dlg.exec()

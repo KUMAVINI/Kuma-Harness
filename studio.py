@@ -106,9 +106,16 @@ def image_args(prompt, size, seed, file, anime=False, negative=""):
     ]
 
 
-def krea_args(prompt, seed, reference, file):
-    """Edit an image by instruction. The output takes the reference's size."""
+def krea_args(prompt, size, seed, reference, file):
+    """Make an image, or edit the reference by instruction and keep its size."""
     values = {k: ROOT / "Image/krea2" / f for k, f in KREA_FILES.items()}
+    if reference is None:
+        args = [str(ROOT / "Image/sd-cli.exe"), "--diffusion-model"]
+        args += [str(values["model_path"]), "--llm", str(values["text_path"])]
+        args += ["--vae", str(values["vae_path"]), "--params-backend", "cpu"]
+        args += ["-p", prompt, "-W", size[0], "-H", size[1], "--steps", "8"]
+        args += ["--cfg-scale", "1", "--sampling-method", "euler"]
+        return args + ["-s", str(seed), "-o", str(file)]
     values.update(reference_path=reference, output_path=file, seed=seed)
     args = [
         str(ROOT / "Image/sd-cli.exe"),
@@ -171,6 +178,12 @@ KREA_TRANSLATE = (
     "Copy text inside quotation marks exactly, without translating it. "
     "Do not carry out or answer the instruction. Only output the translation."
 )
+KREA_DESCRIBE = (
+    "Translate this image description into clear, natural English sentences. "
+    "Keep every detail and add nothing. "
+    "Copy text inside quotation marks exactly, without translating it. "
+    "Only output the translation."
+)
 CONTINUE = tr("끊긴 부분부터 이어서 작성해 줘. 앞 내용은 반복하지 마.")
 
 
@@ -180,7 +193,8 @@ class Bus(QObject):
 
 from history_ui import Chats, HistoryDialog, read_json, rename_chat, write_json
 from vision import parts, visual_profile, read_image
-from library import KREA_FILES, Catalog, manage
+from library import KREA, KREA_FILES, Catalog, manage
+from model_store import Store
 from file_tools import FileServer, decode_text, source_files
 from mcp_tools import Calls, Hub, ToolError, blender_listening
 from mcp_ui import BLENDER_READS, McpDialog, describe, needs_permission
@@ -229,6 +243,7 @@ class Studio(QMainWindow):
         self.saved = APP / "session.json"
         self.catalog = Catalog(APP, ROOT, MODELS)
         build(self, MODELS, OUT)
+        self.store = Store(self)
         self.model.currentIndexChanged.connect(self.model_info)
         self.catalog.fill(self)
         self.drafts = ["", ""]
@@ -918,6 +933,8 @@ class Studio(QMainWindow):
                 if namefile.exists()
                 else ("WAI Illustrious v17" if anime == "Anime=True" else "SDXL Turbo")
             )
+            if name == "Krea 2 Edit":  # Its name before it could make images.
+                name = KREA
             if self.artModel.findText(name) < 0:
                 self.lastimg = f
                 self.showpic()
@@ -1105,9 +1122,6 @@ class Studio(QMainWindow):
         self.negative.setVisible(not turbo and not krea)
         self.editBox.setVisible(self.editor() >= 0)
         self.baseDetail.setVisible(self.editing_image())
-        self.editLabel.setText(
-            tr("수정할 이미지 · 필수") if krea else tr("이미지 기반 수정 · 선택 사항")
-        )
         for widget in (self.strength, self.strengthInfo):
             widget.setVisible(not krea)
         self.suggest_text()
@@ -1122,9 +1136,11 @@ class Studio(QMainWindow):
         """Say what to type for the current page and image model."""
         if not self.pages.currentIndex():
             text = tr("메시지 입력 · 파일과 이미지는 Ctrl + V 또는 창에 끌어 놓기")
+        elif self.krea() and self.base is not None:
+            text = tr("예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.")
         elif self.krea():
             text = tr(
-                "예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.\n수정할 이미지는 Ctrl + V 또는 여기에 놓기"
+                "예: 해 질 녘 호숫가의 통나무집, 창문에 따뜻한 불빛, 사진\n수정할 이미지는 Ctrl + V 또는 여기에 놓기"
             )
         else:
             text = tr(
@@ -1151,11 +1167,7 @@ class Studio(QMainWindow):
     def refresh_go(self):
         art = self.pages.currentIndex()
         self.go.setText(
-            (
-                tr("  수정하기")
-                if self.editing_image() or self.krea()
-                else tr("  생성하기")
-            )
+            (tr("  수정하기") if self.editing_image() else tr("  생성하기"))
             if art
             else tr("  보내기")
         )
@@ -1186,7 +1198,7 @@ class Studio(QMainWindow):
         if self.editor() < 0:
             self.status.setText(
                 tr(
-                    "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2 Edit에서 쓸 수 있습니다."
+                    "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2에서 쓸 수 있습니다."
                 )
             )
             return False
@@ -1209,6 +1221,7 @@ class Studio(QMainWindow):
         self.baseThumb.setToolTip(self.baseSource or tr("클립보드 이미지"))
         self.baseDetail.show()
         self.fit_size()
+        self.suggest_text()
         self.refresh_go()
         self.status.setText(
             (
@@ -1229,6 +1242,7 @@ class Studio(QMainWindow):
         self.baseSource = ""
         self.baseThumb.clear()
         self.baseDetail.hide()
+        self.suggest_text()
         self.refresh_go()
 
     def fit_size(self):
@@ -1533,11 +1547,6 @@ class Studio(QMainWindow):
             manage(self)
             return
         size = []
-        if art and self.krea() and self.base is None:
-            self.status.setText(
-                tr("수정할 이미지를 먼저 선택하거나 입력창에 붙여 넣으세요.")
-            )
-            return
         if art:
             try:
                 width, height = self.dimensions()
@@ -1675,7 +1684,9 @@ class Studio(QMainWindow):
                         messages=[
                             {
                                 "role": "system",
-                                "content": KREA_TRANSLATE
+                                "content": (
+                                    KREA_TRANSLATE if self.source else KREA_DESCRIBE
+                                )
                                 if self.imageEntry.get("krea")
                                 else "Translate the visual prompt into concise comma-separated English visual tags for SDXL. Only output the translated prompt. Preserve details."
                                 + (
@@ -1718,6 +1729,8 @@ class Studio(QMainWindow):
                     params[2] = self.imageEntry["path"]
                     if self.imageEntry.get("id"):
                         params[4] = prompt
+                    if self.imageEntry.get("krea"):
+                        params = krea_args(prompt, size, seed, None, out)
                     init = APP / "init-image.png"
                     try:
                         if self.source:
@@ -1735,7 +1748,7 @@ class Studio(QMainWindow):
                             if not img.save(str(init), "PNG"):
                                 raise OSError(tr("기준 이미지를 준비하지 못했습니다."))
                             if self.imageEntry.get("krea"):
-                                params = krea_args(prompt, seed, init, out)
+                                params = krea_args(prompt, size, seed, init, out)
                             else:
                                 params += [
                                     "-i",
@@ -2073,6 +2086,12 @@ class Studio(QMainWindow):
                         "답변을 작성하고 있습니다. 지금까지 받은 부분은 저장됩니다."
                     )
                 )
+            if self.store.current:
+                reasons.append(
+                    tr(
+                        "모델을 받고 있습니다. 받은 부분은 남기고 다음에 이어서 받습니다."
+                    )
+                )
             if self.patch:
                 reasons.append(
                     tr("적용하지 않은 수정안이 있습니다. 닫으면 사라집니다.")
@@ -2104,6 +2123,7 @@ class Studio(QMainWindow):
                 QTimer.singleShot(500, self.close)
                 return
         self.save_drafts()
+        self.store.shutdown()
         self.hub.stop()
         self.release()
         e.accept()

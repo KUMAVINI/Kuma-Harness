@@ -33,15 +33,19 @@ The app uses Qt through the separate, unmodified PySide6 libraries. They are ins
 
 MCP for Blender runs as a separate process and installs its own Blender add-on. Its Python dependencies are under their own licenses. Blender itself is installed by the user and is licensed under the [GNU GPL](https://www.blender.org/about/license/). The small Blender startup script that kuma-harness adds is part of this repository and is under the MIT License, which is compatible with the GPL.
 
-## Used only if you already have it
+## Downloaded only if you get a Qwen4 model
 
-| Component | License |
-|---|---|
-| [Strata](https://github.com/Niko1221/Strata) | MIT, Copyright (c) 2026 Niko1221 and the Strata contributors |
+| Component | Version | License |
+|---|---|---|
+| [Strata](https://github.com/Niko1221/Strata) control and Qwen4 engine | 0.1.79 | MIT, Copyright (c) 2026 Niko1221 and the Strata contributors |
+| NVIDIA CUDA runtime libraries in the engine package | CUDA 13 or 12 | NVIDIA CUDA Toolkit EULA |
+| Microsoft Visual C++ runtime in the engine package | | Microsoft redistributable terms |
+
+Both packages come unmodified from the official Strata release on GitHub; kuma-harness does not redistribute them. The engine package includes these license texts and those of its built-in components in its `licenses` folder. The control package also includes Python and Python packages under their own licenses.
 
 ## Models mentioned in the README
 
-No model is included or downloaded automatically. Read the model's own page before using it, especially for commercial use or redistribution.
+No model is included or downloaded automatically. **Get models** in the app downloads the models you choose from their publishers on Hugging Face. Heretic v3 and Qwen4 Vision are also converted on your PC for use with Strata. Read the model's own page before using it, especially for commercial use or redistribution.
 
 | Model | License stated by the publisher |
 |---|---|

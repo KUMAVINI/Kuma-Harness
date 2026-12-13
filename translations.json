@@ -1055,10 +1055,6 @@
   "en": "GGUF text models  ·  Qwen4 .strata  ·  SDXL .safetensors",
   "zh": "GGUF 文本模型  ·  Qwen4 .strata  ·  SDXL .safetensors"
  },
- "아래 파일 추가 버튼으로 첫 모델을 등록하세요.": {
-  "en": "Use Add file below to register your first model.",
-  "zh": "请用下方的“添加文件”按钮注册第一个模型。"
- },
  "원본 파일은 이동하거나 복사하지 않습니다. 신뢰하는 모델만 추가하세요.": {
   "en": "Files are not moved or copied. Add only models you trust.",
   "zh": "不会移动或复制原文件。请只添加可信的模型。"
@@ -1134,10 +1130,6 @@
  "분할 파일이 필요합니다. {0}": {
   "en": "A split file is missing: {0}",
   "zh": "缺少分卷文件：{0}"
- },
- "Strata Terminal 및 balanced.json 기준 프로필이 필요합니다. README의 선택 설치를 확인하세요.": {
-  "en": "Strata Terminal and a base balanced.json profile are required. See the optional Strata section in the README.",
-  "zh": "需要 Strata Terminal 和基准配置 balanced.json。请查看 README 中的 Strata 可选设置。"
  },
  "같은 폴더에 Qwen4-35B-A3B-PLE-Q4.gguf를 넣어 주세요.": {
   "en": "Put Qwen4-35B-A3B-PLE-Q4.gguf in the same folder.",
@@ -1226,14 +1218,6 @@
  "이미지": {
   "en": "Image",
   "zh": "图像"
- },
- "GGUF용 strata-vision.exe와 Qwen4 mmproj 파일이 필요합니다.": {
-  "en": "strata-vision.exe and the Qwen4 mmproj file are needed for GGUF.",
-  "zh": "GGUF 需要 strata-vision.exe 和 Qwen4 mmproj 文件。"
- },
- "런타임 폴더에 Qwen4-35B-A3B-Vision.strata가 필요합니다.": {
-  "en": "Qwen4-35B-A3B-Vision.strata is needed in the runtime folder.",
-  "zh": "运行时文件夹中需要 Qwen4-35B-A3B-Vision.strata。"
  },
  "PNG, JPG, BMP, WebP 파일을 선택하세요.": {
   "en": "Choose PNG, JPG, BMP or WebP files.",
@@ -1867,10 +1851,6 @@
   "en": "Multiples of {0}, at least 64",
   "zh": "不小于 64 的 {0} 的倍数"
  },
- "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2 Edit에서 쓸 수 있습니다.": {
-  "en": "Image editing needs a regular SDXL model such as WAI, or Krea 2 Edit.",
-  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型或 Krea 2 Edit。"
- },
  "/    말로 이미지 수정    ·    기본": {
   "en": "/    Edit images by instruction    ·    Built-in",
   "zh": "/    用文字修改图像    ·    默认"
@@ -1879,21 +1859,9 @@
   "en": "{0} · Missing files: {1}",
   "zh": "{0} · 缺少文件：{1}"
  },
- "수정할 이미지 · 필수": {
-  "en": "Image to edit · Required",
-  "zh": "要修改的图像 · 必选"
- },
- "예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.\n수정할 이미지는 Ctrl + V 또는 여기에 놓기": {
-  "en": "Example: Change the background to a snowy forest. Keep the rest unchanged.\nPaste an image to edit with Ctrl + V, or drop it here",
-  "zh": "例如：把背景换成下雪的森林，其余保持不变。\n用 Ctrl + V 粘贴或拖入要修改的图像"
- },
  "이미지 준비됨 · 바꿀 부분과 그대로 둘 부분을 말해 주세요.": {
   "en": "Image ready · Say what to change and what to keep.",
   "zh": "图像已就绪 · 请说明要修改和保留的部分。"
- },
- "수정할 이미지를 먼저 선택하거나 입력창에 붙여 넣으세요.": {
-  "en": "First choose an image to edit, or paste it into the input box.",
-  "zh": "请先选择要修改的图像，或将其粘贴到输入框。"
  },
  "첨부": {
   "en": "Attach",
@@ -1982,5 +1950,225 @@
  "메시지 입력 · 파일과 이미지는 Ctrl + V 또는 창에 끌어 놓기": {
   "en": "Type a message · Paste (Ctrl + V) or drop files and images anywhere",
   "zh": "输入消息 · 可用 Ctrl + V 粘贴或拖入文件和图像"
+ },
+ "모델 받기로 내려받거나, 파일 추가로 가진 파일을 등록하세요.": {
+  "en": "Choose Get models to download one, or Add file to use a file you have.",
+  "zh": "点击“下载模型”获取模型，或点击“添加文件”使用已有文件。"
+ },
+ "모델 받기": {
+  "en": "Get models",
+  "zh": "下载模型"
+ },
+ "모델 받기 창 열기": {
+  "en": "Open the model downloads",
+  "zh": "打开模型下载窗口"
+ },
+ "모델을 받고 있습니다. 받은 부분은 남기고 다음에 이어서 받습니다.": {
+  "en": "A model is downloading. The finished part is kept and can be resumed later.",
+  "zh": "正在下载模型。已下载的部分会保留，下次可继续。"
+ },
+ "작은 대화 모델 · 설치 확인용": {
+  "en": "Small chat model · For checking the setup",
+  "zh": "小型对话模型 · 用于确认安装"
+ },
+ "Qwen4 대화 · 코딩 · 가벼운 쪽": {
+  "en": "Qwen4 chat and coding · The lighter one",
+  "zh": "Qwen4 对话和编程 · 较轻量"
+ },
+ "Qwen4 대화 · 코딩 · RAM을 많이 사용": {
+  "en": "Qwen4 chat and coding · Needs a lot of RAM",
+  "zh": "Qwen4 对话和编程 · 占用大量内存"
+ },
+ "애니 이미지 만들기와 수정": {
+  "en": "Create and edit anime images",
+  "zh": "生成和修改动漫图像"
+ },
+ "CDLA-Permissive-2.0 · 기반 모델 조건도 확인": {
+  "en": "CDLA-Permissive-2.0 · Check the base model's terms too",
+  "zh": "CDLA-Permissive-2.0 · 请同时查看基础模型的条款"
+ },
+ "이미지를 빠르게 만들기": {
+  "en": "Create images quickly",
+  "zh": "快速生成图像"
+ },
+ "Stability AI Community · 상업적 이용은 조건 있음": {
+  "en": "Stability AI Community · Conditions on commercial use",
+  "zh": "Stability AI Community · 商业使用有条件限制"
+ },
+ "비상업용만 가능 · Krea 2 Community 및 LoRA 라이선스": {
+  "en": "Non-commercial use only · Krea 2 Community and LoRA licenses",
+  "zh": "仅限非商业用途 · Krea 2 Community 和 LoRA 许可证"
+ },
+ "배포처에서 파일을 받을 수 없습니다 (HTTP {0}).": {
+  "en": "The publisher's site refused the file (HTTP {0}).",
+  "zh": "无法从发布者处下载文件（HTTP {0}）。"
+ },
+ "디스크 공간이 부족합니다.": {
+  "en": "The disk is full.",
+  "zh": "磁盘空间不足。"
+ },
+ "연결이 계속 끊깁니다. 인터넷을 확인하고 이어받기를 누르세요.": {
+  "en": "The connection keeps dropping. Check your internet, then press Resume.",
+  "zh": "连接持续中断。请检查网络，然后点击“继续下载”。"
+ },
+ "받은 파일이 손상되어 지웠습니다. 다시 받아 주세요.": {
+  "en": "The downloaded file was damaged and has been deleted. Please download it again.",
+  "zh": "下载的文件已损坏并被删除，请重新下载。"
+ },
+ "디스크 공간이 부족합니다. {0}가 더 필요합니다.": {
+  "en": "Not enough disk space. {0} more is needed.",
+  "zh": "磁盘空间不足，还需要 {0}。"
+ },
+ "같은 이름의 다른 파일이 있습니다. 옮긴 뒤 다시 시도하세요: {0}": {
+  "en": "A different file with this name exists. Move it and try again: {0}",
+  "zh": "已存在同名的其他文件，请移走后重试：{0}"
+ },
+ "{0} 받기 실패 · {1}": {
+  "en": "Couldn't download {0} · {1}",
+  "zh": "{0} 下载失败 · {1}"
+ },
+ "{0} 받기 완료": {
+  "en": "{0} downloaded",
+  "zh": "{0} 下载完成"
+ },
+ "이미 받은 부분 확인 중": {
+  "en": "Checking the part already downloaded",
+  "zh": "正在检查已下载的部分"
+ },
+ "· 약 {0}분 남음": {
+  "en": "· About {0} min left",
+  "zh": "· 约剩 {0} 分钟"
+ },
+ "{0} 받는 중 {1}%": {
+  "en": "Downloading {0} {1}%",
+  "zh": "正在下载 {0} {1}%"
+ },
+ "이 창을 닫아도 계속 받습니다. 앱을 끄면 멈추고, 다음에 이어서 받습니다.": {
+  "en": "Downloads continue when you close this window. They stop when you quit the app and can be resumed later.",
+  "zh": "关闭此窗口后会继续下载。退出应用时会停止，下次可继续。"
+ },
+ "배포처": {
+  "en": "Publisher",
+  "zh": "发布者"
+ },
+ "받던 파일 삭제": {
+  "en": "Delete partial file",
+  "zh": "删除未完成的文件"
+ },
+ "받기": {
+  "en": "Download",
+  "zh": "下载"
+ },
+ "라이선스: {0}": {
+  "en": "License: {0}",
+  "zh": "许可证：{0}"
+ },
+ "{0}을(를) 받을까요?\n\n크기: {1}\n저장 위치: {2}\n라이선스: {3}\n\n받기 전에 배포처에서 이용 조건을 확인하세요.": {
+  "en": "Download {0}?\n\nSize: {1}\nSave to: {2}\nLicense: {3}\n\nCheck the terms on the publisher's page before downloading.",
+  "zh": "要下载 {0} 吗？\n\n大小：{1}\n保存位置：{2}\n许可证：{3}\n\n下载前请在发布者页面查看使用条款。"
+ },
+ "각 모델의 배포처에서 바로 받습니다. 남은 디스크 공간 {0}": {
+  "en": "Models come straight from their publishers. Free disk space: {0}",
+  "zh": "直接从各模型的发布者处下载。剩余磁盘空间：{0}"
+ },
+ "대기 취소": {
+  "en": "Cancel",
+  "zh": "取消等待"
+ },
+ "받음": {
+  "en": "Downloaded",
+  "zh": "已下载"
+ },
+ "이어받기": {
+  "en": "Resume",
+  "zh": "继续下载"
+ },
+ "앞의 모델을 다 받으면 시작합니다.": {
+  "en": "Starts when the model ahead of it is done.",
+  "zh": "前面的模型下载完成后开始。"
+ },
+ "{0} 중 {1} 받음": {
+  "en": "{1} of {0} downloaded",
+  "zh": "已下载 {1}，共 {0}"
+ },
+ "받을 크기 {0}": {
+  "en": "Download size {0}",
+  "zh": "下载大小 {0}"
+ },
+ "모델 받기에서 Compact 또는 Balanced를 먼저 받아 주세요.": {
+  "en": "Get Compact or Balanced in Download models first.",
+  "zh": "请先在“下载模型”中下载 Compact 或 Balanced。"
+ },
+ "모델 받기에서 Qwen4 Vision을 받아 주세요.": {
+  "en": "Get Qwen4 Vision in Download models.",
+  "zh": "请在“下载模型”中下载 Qwen4 Vision。"
+ },
+ "Qwen4 모델을 실행하는 엔진 · 모델을 받으면 함께 설치됩니다": {
+  "en": "Runs the Qwen4 models · Installed along with them",
+  "zh": "运行 Qwen4 模型的引擎 · 下载模型时会一并安装"
+ },
+ "MIT · NVIDIA CUDA와 Microsoft 런타임 포함": {
+  "en": "MIT · Includes NVIDIA CUDA and Microsoft runtimes",
+  "zh": "MIT · 包含 NVIDIA CUDA 和 Microsoft 运行库"
+ },
+ "Qwen4 모델의 이미지 보기 기능": {
+  "en": "Lets the Qwen4 models see images",
+  "zh": "让 Qwen4 模型能够查看图像"
+ },
+ "거절을 줄인 Qwen4 변형 · 변환에 21 GB가 더 필요": {
+  "en": "Qwen4 variant with fewer refusals · Conversion needs another 21 GB",
+  "zh": "减少拒答的 Qwen4 变体 · 转换还需要 21 GB"
+ },
+ "Strata에는 GTX 10 이상의 NVIDIA 그래픽카드와 576.02 이상의 드라이버가 필요합니다. 드라이버를 업데이트한 뒤 앱을 다시 켜 주세요.": {
+  "en": "Strata needs an NVIDIA GTX 10 or newer graphics card and driver 576.02 or later. Update the driver, then restart the app.",
+  "zh": "Strata 需要 NVIDIA GTX 10 或更新的显卡，以及 576.02 或更高版本的驱动。请更新驱动后重新启动应用。"
+ },
+ "Strata를 먼저 설치해 주세요.": {
+  "en": "Install Strata first.",
+  "zh": "请先安装 Strata。"
+ },
+ "모델 준비 실패: {0} · 기록: {1}": {
+  "en": "Could not prepare the model: {0} · Log: {1}",
+  "zh": "模型准备失败：{0} · 日志：{1}"
+ },
+ "설치와 변환 중 · 몇 분 걸릴 수 있습니다": {
+  "en": "Installing and converting · May take a few minutes",
+  "zh": "正在安装和转换 · 可能需要几分钟"
+ },
+ "{0} 준비 중": {
+  "en": "Preparing {0}",
+  "zh": "正在准备 {0}"
+ },
+ "이 모델에 필요한 Strata 엔진도 먼저 설치합니다 ({0}, {1}).": {
+  "en": "The Strata engine this model needs is installed first ({0}, {1}).",
+  "zh": "将先安装此模型所需的 Strata 引擎（{0}，{1}）。"
+ },
+ "준비하기": {
+  "en": "Prepare",
+  "zh": "准备"
+ },
+ "파일은 받음 · 준비하기를 누르면 쓸 수 있습니다.": {
+  "en": "Files downloaded · Click Prepare to use it",
+  "zh": "文件已下载 · 点击“准备”后即可使用"
+ },
+ "설치 안 됨": {
+  "en": "Not installed",
+  "zh": "未安装"
+ },
+ "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2에서 쓸 수 있습니다.": {
+  "en": "Image editing needs a regular SDXL model such as WAI, or Krea 2.",
+  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型或 Krea 2。"
+ },
+ "예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.": {
+  "en": "Example: Change the background to a snowy forest. Keep the rest unchanged.",
+  "zh": "例如：把背景换成下雪的森林，其余保持不变。"
+ },
+ "예: 해 질 녘 호숫가의 통나무집, 창문에 따뜻한 불빛, 사진\n수정할 이미지는 Ctrl + V 또는 여기에 놓기": {
+  "en": "e.g. A log cabin by a lake at dusk, warm light in the windows, photograph\nPaste an image to edit with Ctrl + V, or drop it here",
+  "zh": "例如：黄昏湖畔的小木屋，窗户透出温暖的灯光，照片\n用 Ctrl + V 粘贴或拖入要修改的图像"
+ },
+ "이미지 만들기와 말로 수정하기": {
+  "en": "Makes images and edits them by instruction",
+  "zh": "生成图像，并用文字指令修改图像"
  }
 }

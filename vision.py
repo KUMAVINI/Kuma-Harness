@@ -23,9 +23,7 @@ def visual_profile(cfg, root, app, key):
         reader = root / "strata-vision.exe"
         proj = root / "mmproj-Qwen4-35B-A3B-Vision.gguf"
         if not reader.exists() or not proj.exists():
-            raise ValueError(
-                tr("GGUF용 strata-vision.exe와 Qwen4 mmproj 파일이 필요합니다.")
-            )
+            raise ValueError(tr("모델 받기에서 Qwen4 Vision을 받아 주세요."))
         data["vision"] = dict(
             exe=str(reader),
             model=args[args.index("--native") + 1],
@@ -37,9 +35,7 @@ def visual_profile(cfg, root, app, key):
     else:
         vision = root / "Qwen4-35B-A3B-Vision.strata"
         if not vision.exists():
-            raise ValueError(
-                tr("런타임 폴더에 Qwen4-35B-A3B-Vision.strata가 필요합니다.")
-            )
+            raise ValueError(tr("모델 받기에서 Qwen4 Vision을 받아 주세요."))
         args.extend(["--vision", str(vision), "--vision-device", "cpu"])
     options = root / "vision-options.json"
     if options.is_file() and "--model" in args and "--ram-reserve-mib" in args:

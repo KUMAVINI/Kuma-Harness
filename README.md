@@ -1,18 +1,36 @@
 # kuma-harness
 
+![kuma-harness](docs/images/banner.jpg)
+
 **English** | [한국어](README.ko.md) | [简体中文](README.zh-CN.md)
 
-A PySide6 desktop app for Windows that reads and edits code with a local language model and creates images with SDXL. When you switch models, it stops the engine it started to free GPU memory.
+A PySide6 desktop app for Windows that chats and edits code with local language models, and makes and edits images with Krea 2 and SDXL. Models run on your own PC. When you switch models, it stops the engine it started to free GPU memory.
 
 The interface is available in English, Korean and Simplified Chinese.
 
 ![Chat asking for approval before it edits a file](docs/images/chat-en.png)
 
-| Image Studio | Modeled in Blender by Qwen4 |
-|---|---|
-| ![Image Studio with a generated ceramic fox](docs/images/image-en.png) | ![Wooden chair with a slatted backrest](docs/images/chair.png) |
+![Image Studio with a fox that was given a red scarf](docs/images/image-en.png)
 
-The fox was generated in the app with SDXL Turbo. The chair was built by Strata Qwen4 Compact from one request, then lit and rendered separately in Blender.
+### Make images from a sentence
+
+| Typed in Korean and translated in the app | Photographic scene, 22 seconds |
+|---|---|
+| ![A ramen shop in a rainy alley with a black cat holding an umbrella](docs/images/krea-ramen.jpg) | ![A log cabin by a frozen lake at dusk](docs/images/krea-cabin.jpg) |
+
+### Change only what you ask for
+
+| Original | “Put a red knitted scarf around the fox's neck” | “Change the background to a snowy forest” |
+|---|---|---|
+| ![Original ceramic fox](docs/images/krea-fox.jpg) | ![The same fox with a red scarf](docs/images/krea-fox-scarf.jpg) | ![The same fox in the snow](docs/images/krea-fox-snow.jpg) |
+
+The banner, ramen shop, cabin and fox were made with Krea 2 on an RTX 5070 12 GB.
+
+### Build in Blender
+
+![Wooden chair with a slatted backrest](docs/images/chair.png)
+
+Qwen4 Compact built this chair from one request. It was then lit and rendered separately in Blender.
 
 ## 1. Install
 
@@ -38,8 +56,37 @@ Download models from publishers you trust, check their license and terms, and ke
 |---|---|---|
 | Chat and coding | Language model in GGUF format | Start with 8,192 tokens. |
 | Illustration | Full SDXL checkpoint in .safetensors format | Use 24 steps for regular SDXL or 4 for Turbo. |
-| Image editing | Krea 2 Turbo with an editing LoRA | [Five files, set up separately](#edit-an-image-by-instruction-krea-2). Non-commercial use only. |
-| Existing Strata setup | Qwen4-35B-A3B .strata pack, PLE Q4 and a base profile | Read the optional Strata section first. |
+| Images from sentences, image editing | Krea 2 Turbo with an editing LoRA | [Five files](#make-and-edit-images-with-krea-2). Non-commercial use only. |
+| Larger Qwen4 models | Compact, Balanced or Heretic v3 | [Get them in the app](#qwen4-models-and-strata). Needs an NVIDIA GPU. |
+
+### Download models in the app
+
+Choose **Add model → Get models** to download the models this app was tested with. Files come straight from their publishers, are checked against a SHA-256 hash, and then appear in the model list. Downloads run in the background, can be stopped and resumed, and wait their turn if you start several.
+
+![Get models window](docs/images/models-en.png)
+
+| Model | Size | Use and license |
+|---|---|---|
+| Strata | 0.8 GB | Engine for the Qwen4 models, installed along with them · MIT, includes NVIDIA CUDA and Microsoft runtimes |
+| Qwen2.5 0.5B | 0.5 GB | Small chat model for checking the setup · Apache-2.0 |
+| Compact | 23.0 GB | Qwen4 chat and coding · Apache-2.0 |
+| Balanced | 34.2 GB | Qwen4 chat and coding, uses a lot of RAM · Apache-2.0 |
+| Qwen4 Vision | 0.9 GB | Lets the Qwen4 models see images · Apache-2.0 |
+| Heretic v3 | 32.0 GB | Qwen4 variant with fewer refusals, conversion needs another 21 GB · Apache-2.0 |
+| WAI Illustrious v17 | 6.9 GB | Anime images · check the base model too |
+| SDXL Turbo | 6.9 GB | Fast images · conditions on commercial use |
+| Krea 2 | 11.5 GB | Making images and editing by instruction · non-commercial use only |
+
+**Compact** and **Balanced** share an 11.5 GB file, so the second one needs less. Check each license in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before use.
+
+### Qwen4 models and Strata
+
+Compact, Balanced, Qwen4 Vision and Heretic v3 run on [Strata](https://github.com/Niko1221/Strata), a separate open-source engine. The first time you get one of them, the app also installs Strata 0.1.79 from its official release and prepares the model with Strata's own setup. There is nothing to configure. If a file was already in place, click **Prepare**.
+
+- You need an NVIDIA GTX 10 or newer graphics card and driver 576.02 or later. The app picks the CUDA 13 or CUDA 12 engine for your card. For AMD or Intel cards, set up Strata yourself and see [the section below](#optional-use-an-existing-strata-setup).
+- The engine goes to `%LOCALAPPDATA%\Strata\components`, where Strata itself looks for it, and takes 1.2 to 2.3 GB. Everything else stays in the app's runtime folder. An existing Strata setup or profile is never overwritten.
+- On an RTX 5070 12 GB with 32 GB of RAM, installing the engine and preparing all four took about three minutes after the download. All three chat models then answered a text question and a question about a photo. The CUDA 12 engine has not been tested here.
+- Balanced and Heretic v3 are tight on 32 GB of RAM. Close other programs first.
 
 ### First chat
 
@@ -58,7 +105,7 @@ Click **Attach** below the input box, drop files anywhere on the window, or past
 - **PDF and Office documents** can't be read. Save them as text or attach a screenshot.
 - If something can't be attached, the reason appears above the input box.
 
-Images work differently. Understanding them needs the **Strata Qwen4 Vision** setup described below. Regular GGUF models added to a basic installation are text only.
+Images work differently. Understanding them needs a Qwen4 model and **Qwen4 Vision** from **Get models**. Regular GGUF models added to a basic installation are text only.
 
 1. In **Code · Chat**, select Compact, Balanced or Heretic v3 with Vision set up.
 2. Attach an image as described above, or paste a screenshot with Ctrl + V.
@@ -88,13 +135,13 @@ This works with **regular SDXL** models such as WAI Illustrious. If Turbo is sel
 
 The app picks a resolution that matches the original's aspect ratio. If you choose another ratio, the image is cropped around its center. The whole picture is redrawn, so this cannot change only a selected area.
 
-### Edit an image by instruction (Krea 2)
+### Make and edit images with Krea 2
 
-**Krea 2 Edit** changes what you ask for and keeps the rest of the picture. This is an unofficial combination of Krea 2 Turbo and a community editing LoRA, so results are less predictable than with a model made for editing.
+**Krea 2** makes an image from a description in full sentences. If you add an image, it changes what you ask for and keeps the rest of the picture. Editing uses an unofficial combination of Krea 2 Turbo and a community editing LoRA, so results are less predictable than with a model made for editing.
 
 > **Non-commercial use only:** the editing LoRA is free for personal and non-commercial use. Commercial use needs a license from its author. See the [LoRA license](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md) and the [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf). Do not use it to make sexual or deceptive images of real people.
 
-1. Create a **krea2** folder inside the **Image** folder of your install (by default `%LOCALAPPDATA%\kuma-harness\Image\krea2`) and put these five files in it, about 11 GB in total. Keep the file names.
+1. Choose **Add model → Get models → Krea 2**. To add the files yourself instead, create a **krea2** folder inside the **Image** folder of your install (by default `%LOCALAPPDATA%\kuma-harness\Image\krea2`) and put these five files in it, about 11 GB in total. Keep the file names.
 
 | File | Size | Download from |
 |---|---|---|
@@ -104,11 +151,12 @@ The app picks a resolution that matches the original's aspect ratio. If you choo
 | mmproj-Qwen3VL-4B-Instruct-F16.gguf | 0.8 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
 | wan_2.1_vae.safetensors | 0.2 GB | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/main/split_files/vae) |
 
-2. Restart the app. **Krea 2 Edit** appears in the Image Studio model list. If a file is missing, **Add model** shows its name.
-3. Choose an image, then say what to change and what to keep. Example: `Put a red scarf around the fox's neck. Keep everything else unchanged.`
-4. Click **Edit**. The result is saved as a new file.
+2. After a download, **Krea 2** appears by itself. If you added the files yourself, restart the app. It appears in the Image Studio model list. If a file is missing, **Add model** shows its name.
+3. To make an image, describe it and click **Generate**. Put text that should appear in the picture in quotation marks. Example: `A chalkboard sign that reads "KUMA CAFE" outside a small cafe, morning light, photograph`
+4. To edit, choose an image, then say what to change and what to keep. Example: `Put a red scarf around the fox's neck. Keep everything else unchanged.`
+5. Click **Edit**. The result is saved as a new file.
 
-Leave **automatic translation** on for Korean or Chinese requests. Without it, Krea 2 understood simple requests but misread some words. Changing backgrounds and colors, adding and removing objects, and adding English text to a sign worked in our tests. On an RTX 5070 12 GB with 32 GB of RAM, a 1024 × 1024 edit took 54 to 72 seconds, or 98 seconds with translation, and used almost all of the GPU memory. Close games and other GPU programs first. Both sides of the resolution must be multiples of 16.
+Leave **automatic translation** on for Korean or Chinese requests. Without it, Krea 2 understood simple requests but misread some words. Changing backgrounds and colors, adding and removing objects, and adding English text to a sign worked in our tests. On an RTX 5070 12 GB with 32 GB of RAM, making an image took 22 seconds at 1024 × 1024 and 29 seconds at 1536 × 1024. A 1024 × 1024 edit took 54 to 72 seconds, or 98 seconds with translation, and used almost all of the GPU memory. Close games and other GPU programs first. Both sides of the resolution must be multiples of 16.
 
 ## 3. File access and connected programs
 
@@ -163,7 +211,7 @@ Click **Add server** and enter a command or paste an mcpServers JSON block. Only
 
 ## Optional: use an existing Strata setup
 
-GGUF models in a basic installation run on llama.cpp. If you already use [Strata Terminal](https://github.com/Niko1221/Strata), set the user environment variable **KUMA_STRATA_ROOT** to a runtime folder with this layout before starting the app. The default is %LOCALAPPDATA%\kuma-harness. All engines and Outputs are then located relative to that folder.
+You don't need this section if you get the Qwen4 models in the app. If you already use [Strata Terminal](https://github.com/Niko1221/Strata), set the user environment variable **KUMA_STRATA_ROOT** to a runtime folder with this layout before starting the app. The default is %LOCALAPPDATA%\kuma-harness. All engines and Outputs are then located relative to that folder.
 
 ~~~text
 runtime/

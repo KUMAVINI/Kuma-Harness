@@ -1,18 +1,36 @@
 # kuma-harness
 
+![kuma-harness](docs/images/banner.jpg)
+
 [English](README.md) | [한국어](README.ko.md) | **简体中文**
 
-kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地语言模型阅读和修改代码，并用 SDXL 生成图像。切换模型时，它会关闭由自己启动的引擎，释放显存。
+kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地语言模型对话和修改代码，并用 Krea 2 和 SDXL 生成、修改图像。模型在您自己的电脑上运行。切换模型时，它会关闭由自己启动的引擎，释放显存。
 
 界面支持英语、韩语和简体中文。
 
 ![修改文件前请求确认的对话画面](docs/images/chat-zh.png)
 
-| 图像工作室 | Qwen4 在 Blender 中制作的模型 |
-|---|---|
-| ![图像工作室和生成的陶瓷狐狸](docs/images/image-zh.png) | ![带竖条靠背的木椅](docs/images/chair.png) |
+![图像工作室：给狐狸围上红色围巾](docs/images/image-zh.png)
 
-狐狸图像由应用使用 SDXL Turbo 生成。椅子由 Strata Qwen4 Compact 根据一次请求制作，之后在 Blender 中另行布光并渲染。
+### 用一句话生成图像
+
+| 用韩语输入，由应用翻译 | 照片风格的风景，22 秒 |
+|---|---|
+| ![雨巷里的拉面店和撑伞的黑猫](docs/images/krea-ramen.jpg) | ![黄昏时冰湖边的小木屋](docs/images/krea-cabin.jpg) |
+
+### 只修改您要求的部分
+
+| 原图 | “给狐狸围上红色针织围巾” | “把背景换成下过雪的森林” |
+|---|---|---|
+| ![陶瓷狐狸原图](docs/images/krea-fox.jpg) | ![围着红色围巾的同一只狐狸](docs/images/krea-fox-scarf.jpg) | ![雪地里的同一只狐狸](docs/images/krea-fox-snow.jpg) |
+
+横幅、拉面店、小木屋和狐狸均在 RTX 5070 12 GB 上用 Krea 2 生成。修改狐狸时使用的是相同含义的英文指令。
+
+### 在 Blender 中建模
+
+![带竖条靠背的木椅](docs/images/chair.png)
+
+这把椅子由 Qwen4 Compact 根据一次请求制作，之后在 Blender 中另行布光并渲染。
 
 ## 1. 安装
 
@@ -38,8 +56,37 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 |---|---|---|
 | 对话和编程 | GGUF 格式的语言模型 | 建议先使用 8,192 个 token。 |
 | 插画 | .safetensors 格式的完整 SDXL 检查点 | 普通 SDXL 用 24 步，Turbo 用 4 步。 |
-| 图像修改 | Krea 2 Turbo 和编辑 LoRA | [需另外放入五个文件](#用文字指令修改图像krea-2)。仅限非商业用途。 |
-| 已有的 Strata 环境 | Qwen4-35B-A3B .strata 包、PLE Q4 和基准配置 | 请先阅读下文的 Strata 可选设置。 |
+| 用句子生成图像、修改图像 | Krea 2 Turbo 和编辑 LoRA | [需要五个文件](#用-krea-2-生成和修改图像)。仅限非商业用途。 |
+| 更大的 Qwen4 模型 | Compact、Balanced 或 Heretic v3 | [在应用中下载](#qwen4-模型与-strata)。需要 NVIDIA GPU。 |
+
+### 在应用中下载模型
+
+选择**添加模型 → 下载模型**，即可下载本应用测试过的模型。文件直接来自各发布者，经 SHA-256 校验后加入模型列表。下载在后台进行，可以停止后继续；同时选择多个时会依次下载。
+
+![下载模型窗口](docs/images/models-zh.png)
+
+| 模型 | 大小 | 用途和许可证 |
+|---|---|---|
+| Strata | 0.8 GB | Qwen4 模型的引擎，随模型一并安装 · MIT，包含 NVIDIA CUDA 和 Microsoft 运行库 |
+| Qwen2.5 0.5B | 0.5 GB | 用于确认安装的小型对话模型 · Apache-2.0 |
+| Compact | 23.0 GB | Qwen4 对话和编程 · Apache-2.0 |
+| Balanced | 34.2 GB | Qwen4 对话和编程，占用大量 RAM · Apache-2.0 |
+| Qwen4 Vision | 0.9 GB | 让 Qwen4 模型能够查看图像 · Apache-2.0 |
+| Heretic v3 | 32.0 GB | 减少拒答的 Qwen4 变体，转换还需要 21 GB · Apache-2.0 |
+| WAI Illustrious v17 | 6.9 GB | 动漫图像 · 请同时查看基础模型 |
+| SDXL Turbo | 6.9 GB | 快速生成图像 · 商业使用有条件限制 |
+| Krea 2 | 11.5 GB | 生成图像并用文字修改 · 仅限非商业用途 |
+
+**Compact** 和 **Balanced** 共用一个 11.5 GB 的文件，因此下载第二个时会更小。使用前请在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 中查看许可证。
+
+### Qwen4 模型与 Strata
+
+Compact、Balanced、Qwen4 Vision 和 Heretic v3 通过独立的开源引擎 [Strata](https://github.com/Niko1221/Strata) 运行。首次下载其中任意一个时，应用还会安装官方发布的 Strata 0.1.79，并用 Strata 自带的安装工具准备模型，无需另行配置。如果文件已经存在，请点击**准备**。
+
+- 需要 NVIDIA GTX 10 或更新的显卡，以及 576.02 或更高版本的驱动。应用会根据显卡选择 CUDA 13 或 CUDA 12 引擎。AMD 或 Intel 显卡请自行安装 Strata，并参阅[下文](#可选使用已有的-strata-环境)。
+- 引擎安装在 Strata 默认查找的 `%LOCALAPPDATA%\Strata\components`，占用 1.2 到 2.3 GB。其余内容保存在应用的运行时文件夹中。已有的 Strata 和运行配置不会被覆盖。
+- 在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，不计下载时间，安装引擎并准备全部四项约需三分钟。三个对话模型都正确回答了文字问题和照片问题。CUDA 12 引擎尚未测试。
+- 32 GB RAM 运行 Balanced 和 Heretic v3 时较为紧张，请先关闭其他程序。
 
 ### 第一次对话
 
@@ -58,7 +105,7 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 - 无法读取 **PDF 和 Office 文档**。请另存为文本，或附加截图。
 - 无法附加的文件会在输入框上方显示原因。
 
-图像的要求不同。理解图像需要下文的 **Strata Qwen4 Vision** 配置。在基本安装中添加的普通 GGUF 模型只支持文本。
+图像的要求不同。理解图像需要在**下载模型**中获取 Qwen4 模型和 **Qwen4 Vision**。在基本安装中添加的普通 GGUF 模型只支持文本。
 
 1. 在**代码 · 对话**中选择已配置 Vision 的 Compact、Balanced 或 Heretic v3。
 2. 用上述方式附加图像，或用 Ctrl + V 粘贴截图。
@@ -88,13 +135,13 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 
 应用会按原图比例自动选择分辨率。若改用其他比例，图像会以中心为准裁剪。此功能会重绘整张图，不能只修改指定区域。
 
-### 用文字指令修改图像（Krea 2）
+### 用 Krea 2 生成和修改图像
 
-**Krea 2 Edit** 只修改您要求的部分，其余保持不变。它由 Krea 2 Turbo 和社区制作的编辑 LoRA 组合而成，属于非官方方式，效果可能不如专门的编辑模型稳定。
+**Krea 2** 可以根据句子描述生成图像。添加图像后，它只修改您要求的部分，其余保持不变。修改功能由 Krea 2 Turbo 和社区制作的编辑 LoRA 组合而成，属于非官方方式，效果可能不如专门的编辑模型稳定。
 
 > **仅限非商业用途：** 编辑 LoRA 仅对个人和非商业用途免费，商业使用需要获得作者许可。请查看 [LoRA 许可证](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md)和 [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf)。请勿用它制作真实人物的色情或欺骗性图像。
 
-1. 在安装目录的 **Image** 文件夹中新建 **krea2** 文件夹（默认位置为 `%LOCALAPPDATA%\kuma-harness\Image\krea2`），放入以下五个文件，共约 11 GB。请勿更改文件名。
+1. 选择**添加模型 → 下载模型 → Krea 2** 进行下载。如需自行放置文件，请在安装目录的 **Image** 文件夹中新建 **krea2** 文件夹（默认位置为 `%LOCALAPPDATA%\kuma-harness\Image\krea2`），放入以下五个文件，共约 11 GB。请勿更改文件名。
 
 | 文件 | 大小 | 下载位置 |
 |---|---|---|
@@ -104,11 +151,12 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 | mmproj-Qwen3VL-4B-Instruct-F16.gguf | 0.8 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
 | wan_2.1_vae.safetensors | 0.2 GB | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/main/split_files/vae) |
 
-2. 重新启动应用后，图像工作室的模型列表中会出现 **Krea 2 Edit**。如果缺少文件，**添加模型**窗口会显示文件名。
-3. 选择图像，然后说明要修改和保留的部分。例如：`给狐狸围上红色围巾，其余保持不变。`
-4. 点击**修改**。结果保存为新文件。
+2. 在应用中下载后会直接显示；自行放置文件时请重新启动应用。图像工作室的模型列表中会出现 **Krea 2**。如果缺少文件，**添加模型**窗口会显示文件名。
+3. 若要生成图像，请描述画面并点击**生成**。需要出现在画面中的文字请加引号。例如：`小咖啡馆门前写着"KUMA CAFE"的黑板，清晨的阳光，照片`
+4. 若要修改，请选择图像，然后说明要修改和保留的部分。例如：`给狐狸围上红色围巾，其余保持不变。`
+5. 点击**修改**。结果保存为新文件。
 
-使用中文或韩语时，请保持**提示词自动译成英文**开启。不翻译时，简单的韩语要求可以理解，但有些词会被误解。在测试中，更换背景和颜色、添加和移除物体、在牌子上添加英文文字均能正常完成。在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，修改一张 1024 × 1024 的图像需要 54 到 72 秒，包含翻译时为 98 秒，并会占用几乎全部显存。请先关闭游戏等使用 GPU 的程序。宽和高都必须是 16 的倍数。
+使用中文或韩语时，请保持**提示词自动译成英文**开启。不翻译时，简单的韩语要求可以理解，但有些词会被误解。在测试中，更换背景和颜色、添加和移除物体、在牌子上添加英文文字均能正常完成。在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，生成 1024 × 1024 的图像需要 22 秒，1536 × 1024 需要 29 秒。修改一张 1024 × 1024 的图像需要 54 到 72 秒，包含翻译时为 98 秒，并会占用几乎全部显存。请先关闭游戏等使用 GPU 的程序。宽和高都必须是 16 的倍数。
 
 ## 3. 文件权限与程序连接
 
@@ -163,7 +211,7 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 
 ## 可选：使用已有的 Strata 环境
 
-基本安装中的 GGUF 模型使用 llama.cpp。如果您已经配置了 [Strata Terminal](https://github.com/Niko1221/Strata)，可在启动应用前将用户环境变量 **KUMA_STRATA_ROOT** 设为具有以下结构的运行时文件夹。默认位置是 %LOCALAPPDATA%\kuma-harness。指定其他位置后，所有引擎和 Outputs 都以该文件夹为准。
+如果在应用中下载了 Qwen4 模型，则无需进行此设置。如果您已经配置了 [Strata Terminal](https://github.com/Niko1221/Strata)，可在启动应用前将用户环境变量 **KUMA_STRATA_ROOT** 设为具有以下结构的运行时文件夹。默认位置是 %LOCALAPPDATA%\kuma-harness。指定其他位置后，所有引擎和 Outputs 都以该文件夹为准。
 
 ~~~text
 runtime/

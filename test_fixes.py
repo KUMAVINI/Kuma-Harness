@@ -241,22 +241,30 @@ with tempfile.TemporaryDirectory() as temp:
         ask(w, "1girl")
         assert "-i" not in runs[-1] and "생성" in w.go.text()
 
-        # Krea 2 edits by instruction: image required, no strength.
+        # Krea 2 makes images, and edits by instruction without a strength.
         w.artModel.addItem(
-            "Krea 2 Edit",
-            {"turbo": False, "krea": True, "name": "Krea 2 Edit", "path": "k"},
+            "Krea 2",
+            {"turbo": False, "krea": True, "name": "Krea 2", "path": "k"},
         )
-        w.artModel.setCurrentText("Krea 2 Edit")
+        w.artModel.setCurrentText("Krea 2")
         assert w.negative.isHidden() and not w.translate.isHidden()
         assert w.strength.isHidden() and not w.editBox.isHidden()
-        assert "배경" in w.input.placeholderText() and "수정" in w.go.text()
+        assert "호숫가" in w.input.placeholderText() and "생성" in w.go.text()
         sizes = [w.sizebox.itemText(i) for i in range(w.sizebox.count())]
         assert "1080 × 1920" not in sizes and "1024 × 1024" in sizes
         count, sent = len(runs), len(requests)
-        ask(w, "배경을 바꿔줘")
-        assert len(runs) == count and "먼저 선택" in w.status.text()
+        ask(w, "a cabin by a lake")
+        made = runs[-1]
+        assert len(runs) == count + 1 and "--script" not in made
+        assert made[made.index("-p") + 1] == "a cabin by a lake"
+        assert made[made.index("-W") + 1] == "1024" and "--llm" in made
+        w.lastimg.with_suffix(".model").write_text("Krea 2 Edit", "utf8")  # Old name.
+        w.reuse(w.gallery.item(0))
+        assert w.artModel.currentText() == "Krea 2"
+        count = len(runs)
         odd = photo.scaled(1000, 1000)
         assert w.set_base(odd) and w.dimensions() == (1024, 1024)
+        assert "배경" in w.input.placeholderText() and "수정" in w.go.text()
         w.sizebox.setCurrentText("1000x1000")
         ask(w, "배경을 바꿔줘")
         assert len(runs) == count and "16" in w.status.text()
@@ -297,7 +305,7 @@ with tempfile.TemporaryDirectory() as temp:
     for name in names[1:]:
         (folder / name).touch()
     partial = studio.Catalog(root, root, {})
-    assert partial.krea_missing == names[:1] and "Krea 2 Edit" not in partial.images
+    assert partial.krea_missing == names[:1] and "Krea 2" not in partial.images
     (folder / names[0]).touch()
-    assert "Krea 2 Edit" in studio.Catalog(root, root, {}).images
+    assert "Krea 2" in studio.Catalog(root, root, {}).images
 print("fixes OK")

@@ -6,3 +6,5 @@
 !requirements.txt
 !smoke.py
 !verify_ui.py
+!interface.py
+!test_workspace.py

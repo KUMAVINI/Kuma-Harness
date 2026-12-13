@@ -1,6 +1,9 @@
 import sys, os, json, time, subprocess as sp, threading, urllib.request as url, urllib.error, difflib, shutil, traceback
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, Signal, QObject, QUrl, QLockFile
+import re
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QTextCharFormat, QTextDocument, QImageReader
+from PySide6.QtCore import QSize, Qt, QTimer, Signal, QObject, QUrl, QLockFile
 from PySide6.QtGui import (
     QFont,
     QPixmap,
@@ -93,12 +96,15 @@ class Bus(QObject):
     event = Signal(str, str)
 
 
+from interface import build, STYLE, icon
+
+
 class Studio(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowIcon(QIcon(str(APP / "kuma.ico")))
+        self.setWindowIcon(icon("bear", size=96))
         self.setWindowTitle("kuma-harness")
-        self.resize(1160, 790)
+        self.resize(1280, 860)
         self.setMinimumSize(915, 635)
         self.server = self.task = None
         self.active = ""
@@ -109,174 +115,22 @@ class Studio(QMainWindow):
         self.folder = None
         self.file = None
         self.busy = False
-        self.original = None
+        self.undo_entry = None
+        self.notes = []
         self.patch = None
         self.lastimg = None
+        self.preview = None
         self.saved = APP / "session.json"
-        outer = QWidget()
-        self.setCentralWidget(outer)
-        row = QHBoxLayout(outer)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(0)
-        rail = QFrame()
-        rail.setObjectName("rail")
-        rail.setFixedWidth(248)
-        row.addWidget(rail)
-        side = QVBoxLayout(rail)
-        side.setContentsMargins(19, 25, 19, 22)
-        side.setSpacing(10)
-
-        def label(s, key="muted"):
-            w = QLabel(s)
-            w.setObjectName(key)
-            return w
-
-        def button(s, func, kind=""):
-            w = QPushButton(s)
-            w.setObjectName(kind)
-            w.clicked.connect(lambda: func())
-            w.setCursor(Qt.PointingHandCursor)
-            return w
-
-        side.addWidget(label("◈  KUMA", "brand"))
-        side.addWidget(label("kuma-harness    /    LOCAL"))
-        side.addSpacing(20)
-        self.nav = []
-        for i, s in enumerate(["  〈/〉   코드 · 대화", "  ◇     이미지 생성"]):
-            w = button(s, lambda i=i: self.mode(i), "nav")
-            w.setCheckable(True)
-            side.addWidget(w)
-            self.nav.append(w)
-        side.addSpacing(20)
-        side.addWidget(label("QWEN4   /   256K"))
-        self.model = QComboBox()
-        self.model.addItems(MODELS)
-        side.addWidget(self.model)
-        self.unload = button("GPU 메모리 비우기", self.release)
-        side.addWidget(self.unload)
-        side.addSpacing(16)
-        side.addWidget(label("WORKSPACE"))
-        self.project = button("프로젝트 폴더 선택", self.choose)
-        side.addWidget(self.project)
-        self.files = QTreeWidget()
-        self.files.setHeaderHidden(True)
-        self.files.itemClicked.connect(self.pick)
-        side.addWidget(self.files, 1)
-        side.addWidget(
-            button(
-                "결과 폴더 열기",
-                lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(OUT))),
-            )
-        )
-        side.addWidget(label("●   127.0.0.1   ·   로컬 전용", "local"))
-        main = QVBoxLayout()
-        main.setContentsMargins(26, 24, 26, 20)
-        main.setSpacing(13)
-        row.addLayout(main, 1)
-        header = QHBoxLayout()
-        self.title = label("", "heading")
-        header.addWidget(self.title)
-        header.addStretch()
-        self.new = button("새 대화", self.reset)
-        header.addWidget(self.new)
-        self.copy = button(
-            "답변 복사",
-            lambda: QApplication.clipboard().setText(
-                self.history[-1]["content"] if self.history else ""
-            ),
-        )
-        header.addWidget(self.copy)
-        main.addLayout(header)
-        self.pages = QStackedWidget()
-        main.addWidget(self.pages, 1)
-        chat = QWidget()
-        layout = QVBoxLayout(chat)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.text = QPlainTextEdit()
-        self.text.setReadOnly(True)
-        self.text.setPlaceholderText(
-            "  작업할 파일을 왼쪽에서 선택하거나 바로 질문하세요.\n\n  선택한 파일 하나와 대화 내용만 모델에 보냅니다.\n  코드 변경은 차이를 검토한 뒤 적용할 수 있습니다."
-        )
-        layout.addWidget(self.text)
-        bar = QHBoxLayout()
-        self.attachment = button("첨부 없음", self.detach)
-        self.edit = QCheckBox("파일 수정안 만들기")
-        self.review = button("변경점 검토", self.diff)
-        self.review.setEnabled(False)
-        bar.addWidget(self.attachment)
-        bar.addWidget(self.edit)
-        bar.addStretch()
-        bar.addWidget(self.review)
-        bar.addWidget(button("터미널", self.terminal))
-        layout.addLayout(bar)
-        self.pages.addWidget(chat)
-        art = QWidget()
-        a = QVBoxLayout(art)
-        a.setContentsMargins(0, 0, 0, 0)
-        modelsBar = QHBoxLayout()
-        self.artModel = QComboBox()
-        self.artModel.addItems(["WAI Illustrious v17  ·  애니", "SDXL Turbo  ·  시안"])
-        modelsBar.addWidget(self.artModel)
-        self.negative = QLineEdit("low quality, blurry, watermark, text, bad anatomy")
-        self.negative.setPlaceholderText("제외할 요소 · Negative prompt")
-        self.negative.setToolTip("제외할 요소 · Negative prompt")
-        modelsBar.addWidget(self.negative, 1)
-        a.addLayout(modelsBar)
-        self.canvas = label(
-            "LOCAL IMAGE\n\n한국어나 영어로 원하는 장면을 입력하세요.\n이미지 생성 시 대화 모델을 메모리에서 내립니다.",
-            "canvas",
-        )
-        self.canvas.setAlignment(Qt.AlignCenter)
-        self.canvas.setMinimumSize(200, 170)
-        self.canvas.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
-        a.addWidget(self.canvas, 1)
-        opts = QHBoxLayout()
-        self.sizebox = QComboBox()
-        self.artModel.currentIndexChanged.connect(self.artOptions)
-        self.artOptions(0)
-        self.seed = QSpinBox()
-        self.seed.setRange(-1, 2147483647)
-        self.seed.setValue(-1)
-        self.seed.setSpecialValueText("무작위")
-        opts.addWidget(label("해상도"))
-        opts.addWidget(self.sizebox)
-        opts.addWidget(label("시드"))
-        opts.addWidget(self.seed)
-        self.translate = QCheckBox("한국어 → 영어")
-        self.translate.setChecked(True)
-        opts.addWidget(self.translate)
-        opts.addStretch()
-        opts.addWidget(button("이미지 열기", self.openpic))
-        a.addLayout(opts)
-        self.pages.addWidget(art)
-        self.input = QPlainTextEdit()
-        self.input.setFixedHeight(102)
-        main.addWidget(self.input)
-        bottom = QHBoxLayout()
-        self.status = label("준비됨")
-        self.status.setWordWrap(True)
-        bottom.addWidget(self.status, 1)
-        self.abort = button("중지", self.interrupt)
-        self.abort.setEnabled(False)
-        bottom.addWidget(self.abort)
-        self.go = button("", self.start, "primary")
-        self.go.setShortcut("Ctrl+Return")
-        bottom.addWidget(self.go)
-        main.addLayout(bottom)
+        build(self, MODELS, OUT)
         self.drafts = ["", ""]
         self.mode(0)
         if self.saved.exists():
             try:
                 self.history = json.loads(self.saved.read_text("utf8"))
-                for m in self.history:
-                    self.text.appendPlainText(
-                        ("나" if m["role"] == "user" else "Qwen4")
-                        + "\n"
-                        + m["content"]
-                        + "\n"
-                    )
+                assert isinstance(self.history, list)
             except Exception:
                 self.history = []
+        self.render_chat()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
 
@@ -284,12 +138,23 @@ class Studio(QMainWindow):
         if self.busy:
             return
         self.drafts[self.pages.currentIndex()] = self.input.toPlainText()
+        self.sidepages.setCurrentIndex(i)
+        self.sessions.setVisible(not i)
+        if i:
+            self.refresh_gallery()
         self.pages.setCurrentIndex(i)
         self.input.setPlainText(self.drafts[i])
         for n, w in enumerate(self.nav):
             w.setChecked(i == n)
-        self.title.setText(["코드 · 대화", "이미지 생성"][i])
-        self.go.setText(["보내기   ↵", "이미지 생성   ↵"][i])
+        self.title.setText(["코드 · 대화", "이미지 스튜디오"][i])
+        self.go.setText(["  보내기", "  생성하기"][i])
+        for widget in self.chatTools + [self.model, self.badge, self.undoButton]:
+            widget.setVisible(not i)
+        self.openImage.setVisible(bool(i))
+        self.randomSeed.setVisible(bool(i))
+        if i and not self.lastimg and self.gallery.count():
+            self.preview = Path(self.gallery.item(0).data(Qt.UserRole))
+
         self.input.setPlaceholderText(
             [
                 "메시지를 입력하세요    ·    Ctrl + Enter",
@@ -299,6 +164,7 @@ class Studio(QMainWindow):
         self.copy.setVisible(not i)
         self.new.setVisible(not i)
         self.model.setEnabled(not i)
+        QTimer.singleShot(20, self, self.showpic)
         if i:
             self.showpic()
 
@@ -308,13 +174,18 @@ class Studio(QMainWindow):
         tmp.replace(self.saved)
 
     def reset(self):
+        if self.history and self.saved.exists():
+            archive = self.saved.parent / "chats"
+            archive.mkdir(exist_ok=True)
+            shutil.copyfile(self.saved, archive / f"{time.time_ns()}.json")
         self.history = []
-        self.text.clear()
+        self.render_chat()
         self.save()
         self.detach()
         self.input.clear()
 
     def detach(self):
+        self.files.clearSelection()
         self.file = None
         self.edit.setChecked(False)
         self.attachment.setText("첨부 없음")
@@ -326,6 +197,9 @@ class Studio(QMainWindow):
         if not d:
             return
         self.reset()
+        self.undo_entry = None
+        self.undoButton.setEnabled(False)
+        self.search.clear()
         self.folder = Path(d).resolve()
         self.project.setText(self.folder.name[:19] + "  ▾")
         self.files.clear()
@@ -353,10 +227,150 @@ class Studio(QMainWindow):
                 if count >= 1500:
                     return
 
-    def pick(self, item, col):
-        self.detach()
-        self.file = self.folder / item.text(0)
-        self.attachment.setText(self.file.name[:24] + "   ×")
+    def prefill(self, prompt):
+        self.input.setPlainText(prompt)
+        self.input.setFocus()
+
+    def filter_files(self, q):
+        for i in range(self.files.topLevelItemCount()):
+            item = self.files.topLevelItem(i)
+            item.setHidden(q.casefold() not in item.text(0).casefold())
+        self.pick()
+
+    def selected(self):
+        return (
+            [
+                self.folder / self.files.topLevelItem(i).text(0)
+                for i in range(self.files.topLevelItemCount())
+                if self.files.topLevelItem(i).isSelected()
+            ]
+            if self.folder
+            else []
+        )
+
+    def pick(self):
+        paths = self.selected()
+        current = self.files.currentItem()
+        path = self.folder / current.text(0) if current and self.folder else None
+        previous = self.file
+        self.file = path if path in paths else (paths[-1] if paths else None)
+        if previous != self.file:
+            self.patch = None
+            self.review.setEnabled(False)
+        self.attachment.setText(
+            f"{len(paths)}개 · {self.file.name[:15]}  ×" if paths else "첨부 없음"
+        )
+        self.attachment.setToolTip("\n".join(map(str, paths)))
+        self.hint.setText(
+            "수정 대상 · " + self.file.name[:18]
+            if paths
+            else "Ctrl + 클릭으로 참조 파일 추가"
+        )
+        if not paths:
+            self.edit.setChecked(False)
+
+    def render_chat(self):
+        self.copy.setEnabled(bool(self.history))
+        self.suggest.setVisible(not self.history)
+        self.text.setVisible(bool(self.history))
+        self.text.clear()
+        for m in self.history:
+            self.text.message(
+                m["role"] == "user", m["content"], m.get("display", "Qwen4")
+            )
+
+    def restore_chat(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("대화 기록")
+        dialog.resize(590, 430)
+        v = QVBoxLayout(dialog)
+        items = QListWidget()
+        v.addWidget(items)
+        for path in sorted((self.saved.parent / "chats").glob("*.json"), reverse=True):
+            try:
+                hist = json.loads(path.read_text("utf8"))
+                stamp = time.strftime(
+                    "%m.%d  %H:%M", time.localtime(path.stat().st_mtime)
+                )
+                item = QListWidgetItem(
+                    stamp + "    " + hist[0]["content"].replace("\n", " ")[:45]
+                )
+                item.setData(Qt.UserRole, hist)
+                items.addItem(item)
+            except (ValueError, KeyError, IndexError, OSError, TypeError):
+                continue
+        if not items.count():
+            self.status.setText("새 대화를 시작하면 이전 대화가 기록에 보관됩니다.")
+            return
+        btn = QPushButton("선택한 대화 이어가기")
+        btn.clicked.connect(dialog.accept)
+        v.addWidget(btn)
+        items.setCurrentRow(0)
+        items.itemDoubleClicked.connect(dialog.accept)
+        if dialog.exec():
+            self.reset()
+            self.history = items.currentItem().data(Qt.UserRole)
+            self.save()
+            self.render_chat()
+
+    def refresh_gallery(self):
+        self.gallery.clear()
+        for f in sorted(OUT.glob("*.png"), reverse=True)[:40]:
+            if not f.with_suffix(".txt").exists() or f.is_symlink():
+                continue
+            reader = QImageReader(str(f))
+            reader.setScaledSize(reader.size().scaled(55, 55, Qt.KeepAspectRatio))
+            icon = QIcon(QPixmap.fromImage(reader.read()))
+            item = QListWidgetItem(
+                icon,
+                time.strftime("%m.%d   %H:%M:%S", time.localtime(f.stat().st_mtime)),
+            )
+            item.setData(Qt.UserRole, str(f))
+            self.gallery.addItem(item)
+
+    def reuse(self, item):
+        f = Path(item.data(Qt.UserRole))
+        try:
+            content = f.with_suffix(".txt").read_text("utf8")
+            prompt, meta = content.rsplit("\nSeed ", 1)
+            seed, dims, anime, negative = meta.split("\n", 3)
+            size = " × ".join(re.findall(r"\d+", dims))
+            self.artModel.setCurrentIndex(int(anime != "Anime=True"))
+            self.sizebox.setCurrentText(size)
+            self.seed.setValue(int(seed))
+            if anime == "Anime=True":
+                self.negative.setPlainText(negative.removeprefix("Negative="))
+            self.prefill(prompt)
+            self.lastimg = f
+            self.showpic()
+            self.status.setText(
+                "생성 설정을 불러왔습니다. 변형하려면 시드를 무작위로 바꾸세요."
+            )
+        except (ValueError, OSError):
+            self.status.setText("이미지 설정을 읽을 수 없습니다.")
+
+    def undo_edit(self):
+        if not self.undo_entry:
+            return
+        p, before, after = self.undo_entry
+        try:
+            if (
+                p.is_symlink()
+                or not p.resolve().is_relative_to(self.folder)
+                or p.read_bytes() != after
+            ):
+                raise ValueError("적용 후 파일이 변경되어 취소할 수 없습니다.")
+            import tempfile
+
+            with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as tmp:
+                tmp.write(before)
+            shutil.copymode(p, tmp.name)
+            os.replace(tmp.name, p)
+            self.undo_entry = None
+            self.undoButton.setEnabled(False)
+            self.status.setText("마지막 적용을 취소했습니다.")
+        except (OSError, ValueError) as e:
+            self.status.setText(str(e))
 
     def terminal(self):
         if self.folder:
@@ -387,6 +401,21 @@ class Studio(QMainWindow):
                 )
             )
         )
+        box.setFont(QFont("Consolas", 11))
+        selections = []
+        block = box.document().firstBlock()
+        while block.isValid():
+            color = {"+": "#174437", "-": "#502735", "@": "#243b5f"}.get(
+                block.text()[:1]
+            )
+            if color:
+                sel = QTextEdit.ExtraSelection()
+                sel.cursor = QTextCursor(block)
+                sel.cursor.select(QTextCursor.BlockUnderCursor)
+                sel.format.setBackground(QColor(color))
+                selections.append(sel)
+            block = block.next()
+        box.setExtraSelections(selections)
         v.addWidget(box)
         apply = QPushButton("원본 백업 후 적용")
         apply.clicked.connect(dlg.accept)
@@ -415,6 +444,8 @@ class Studio(QMainWindow):
                 )
             shutil.copymode(p, f.name)
             os.replace(f.name, p)
+            self.undo_entry = (p, old, p.read_bytes())
+            self.undoButton.setEnabled(True)
             self.status.setText("적용 완료 · 원본은 Outputs 폴더에 보관했습니다.")
             self.detach()
         except Exception as e:
@@ -427,34 +458,60 @@ class Studio(QMainWindow):
             if i
             else ["1024 × 1024", "832 × 1216", "1216 × 832", "768 × 768"]
         )
+        self.negLabel.setVisible(not i)
         self.negative.setVisible(not i)
 
     def openpic(self):
-        if self.lastimg:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.lastimg)))
+        path = self.lastimg or self.preview
+        if path:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     def showpic(self):
-        if self.lastimg:
+        path = self.lastimg or self.preview
+        if path:
             self.canvas.setPixmap(
-                QPixmap(str(self.lastimg)).scaled(
-                    self.canvas.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+                QPixmap(str(path)).scaled(
+                    self.canvas.size() - QSize(24, 24),
+                    Qt.KeepAspectRatio,
+                    Qt.SmoothTransformation,
                 )
             )
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if getattr(self, "lastimg", None):
+        if getattr(self, "lastimg", None) or getattr(self, "preview", None):
             self.showpic()
 
     def tick(self):
-        self.status.setText(
-            f"{self.stage}   ·   {int(time.monotonic() - self.started)}초"
-        )
+        stage = self.stage
+        if stage == "입력 읽는 중":
+            try:
+                with (APP / "model.log").open("rb") as log:
+                    log.seek(0, 2)
+                    if log.tell() < self.offset:
+                        self.offset = 0
+                    log.seek(max(self.offset, log.tell() - 4096))
+                    readings = re.findall(
+                        rb"reading the prompt: ([\d,]+) of ([\d,]+)", log.read()
+                    )
+                    if readings:
+                        n, total = [int(x.replace(b",", b"")) for x in readings[-1]]
+                        self.progress.setRange(0, total)
+                        self.progress.setValue(n)
+                        stage = f"입력 처리  {n:,} / {total:,} 토큰"
+            except OSError:
+                pass
+        self.status.setText(f"{stage}   ·   {int(time.monotonic() - self.started)}초")
 
     def lock(self, b):
         self.busy = b
         for w in [
             *self.nav,
+            self.randomSeed,
+            self.sessions,
+            self.gallery,
+            self.search,
+            self.suggest,
             self.go,
             self.project,
             self.files,
@@ -471,9 +528,18 @@ class Studio(QMainWindow):
         ]:
             w.setEnabled(not b)
         self.model.setEnabled(not b and not self.pages.currentIndex())
+        self.undoButton.setEnabled(not b and bool(self.undo_entry))
+        self.abort.setVisible(b)
         self.abort.setEnabled(b)
+        self.progress.setVisible(b)
+        self.progress.setRange(0, 0)
         if b:
             self.started = time.monotonic()
+            self.offset = (
+                (APP / "model.log").stat().st_size
+                if self.active and (APP / "model.log").exists()
+                else 0
+            )
             self.stage = "준비 중"
             self.timer.start(500)
             self.tick()
@@ -517,8 +583,30 @@ class Studio(QMainWindow):
         except Exception as e:
             self.status.setText(str(e))
             return
+        self.notes = []
+        if not art and data is not None:
+            total = len(data)
+            try:
+                for ref in self.selected():
+                    if ref == self.file:
+                        continue
+                    total += ref.stat().st_size
+                    if (
+                        ref.is_symlink()
+                        or not ref.resolve().is_relative_to(self.folder)
+                        or total > 400000
+                    ):
+                        raise ValueError(
+                            "프로젝트 파일을 합계 400KB 이내로 선택하세요."
+                        )
+                    self.notes.append(
+                        (str(ref.relative_to(self.folder)), ref.read_text("utf-8-sig"))
+                    )
+            except (OSError, ValueError) as e:
+                self.status.setText(str(e))
+                return
         self.anime = self.artModel.currentIndex() == 0
-        self.neg = self.negative.text()
+        self.neg = self.negative.toPlainText()
         self.autoTranslate = self.translate.isChecked()
         self.pending = (self.file, data, editing, prompt, art)
         self.patch = None
@@ -527,13 +615,10 @@ class Studio(QMainWindow):
         self.lock(True)
         self.reply = ""
         if not art:
-            self.text.appendPlainText(
-                "나   ·   "
-                + (self.file.name if data is not None else self.model.currentText())
-                + "\n"
-                + prompt
-                + "\n\nQwen4"
-            )
+            self.suggest.hide()
+            self.text.show()
+            self.text.message(True, prompt)
+            self.text.message(False, "", self.model.currentText(), live=True)
         self.job = threading.Thread(
             target=self.work,
             args=(
@@ -663,11 +748,25 @@ class Studio(QMainWindow):
                 system += "\nReturn the complete revised file only, in a single fenced code block. Never omit unchanged parts."
             msg = prompt
             if data is not None:
-                msg += "\n\nFile " + file.name + ":\n" + data.decode("utf-8-sig")
+                msg += (
+                    "\n\nPrimary file: "
+                    + str(file.relative_to(self.folder))
+                    + ":\n"
+                    + data.decode("utf-8-sig")
+                )
+                for name, source in self.notes:
+                    msg += "\n\nRead-only reference: " + name + "\n" + source
+                if editing:
+                    system += (
+                        " Modify only the primary file; reference files are read-only."
+                    )
             payload = dict(
                 model=models(),
                 messages=[dict(role="system", content=system)]
-                + self.history[-16:]
+                + [
+                    dict(role=m["role"], content=m["content"])
+                    for m in self.history[-16:]
+                ]
                 + [dict(role="user", content=msg)],
                 stream=True,
                 temperature=0.3,
@@ -714,31 +813,38 @@ class Studio(QMainWindow):
         if kind == "token":
             self.stage = "답변 작성 중"
             self.reply += s
-            self.text.moveCursor(QTextCursor.End)
-            self.text.insertPlainText(s)
+            self.text.stream(s)
             return
         self.lock(False)
         p, old, editing, prompt, art = self.pending
         if kind == "error":
             self.status.setText(s)
+            if not art:
+                self.render_chat()
             return
         if kind == "image":
+            self.refresh_gallery()
             self.lastimg = Path(s)
             self.showpic()
             self.status.setText("저장됨  ·  " + self.lastimg.name)
             return
         if not self.reply:
+            self.render_chat()
             self.status.setText("빈 응답 · 모델 로그를 확인하세요.")
             return
         self.history.extend(
             [
                 dict(role="user", content=prompt),
-                dict(role="assistant", content=self.reply),
+                dict(
+                    role="assistant",
+                    content=self.reply,
+                    display="Qwen4  ·  " + self.model.currentText(),
+                ),
             ]
         )
         self.save()
         self.input.clear()
-        self.text.appendPlainText("\n")
+        self.render_chat()
         self.status.setText(
             f"완료   ·   {time.monotonic() - self.started:.1f}초   ·   최근 8회 대화 사용"
         )
@@ -766,29 +872,6 @@ class Studio(QMainWindow):
         e.accept()
 
 
-STYLE = """
-QWidget{font-family:'Malgun Gothic';font-size:14px;background:#101419;color:#e6ecf2}
-#rail,#rail QLabel{background:#171e25}
-#rail{border-right:1px solid #29323d}
-#brand{font-size:26px;font-weight:800;letter-spacing:3px;color:#67e1bd}
-#heading{font-size:23px;font-weight:700}
-#muted{font-size:12px;color:#9dabbc}
-#local{font-size:12px;color:#65d7b5}
-QPushButton,QComboBox,QSpinBox,QLineEdit{background:#222c36;border:1px solid #32404c;border-radius:8px;padding:9px 12px}
-QPushButton:hover{background:#334452}
-QPushButton:disabled{color:#718191}
-#nav{text-align:left;border:0;background:transparent;padding:13px;font-weight:700}
-#nav:checked{background:#204239;color:#87f2d2}
-#primary{background:#68dfba;color:#08281d;font-weight:800;padding:11px 23px}
-#primary:disabled{background:#345e52}
-QTreeWidget{background:#171e25;border:0;font-size:13px}
-QTreeWidget::item{padding:5px}
-QPlainTextEdit,#canvas{background:#161d24;border:1px solid #2c3945;border-radius:12px;padding:14px;selection-background-color:#246c5a}
-QPlainTextEdit:focus{border:1px solid #55bda1}
-#canvas{color:#91a6bd;font-size:16px}
-QScrollBar:vertical{width:9px;background:#17212b}
-QScrollBar::handle:vertical{background:#445361;border-radius:4px;min-height:30px}
-"""
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyle("Fusion")

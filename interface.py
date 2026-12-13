@@ -1,0 +1,542 @@
+"""Local desktop workspace and message components."""
+
+import re
+from PySide6.QtCore import Qt, QSize, QTimer
+from PySide6.QtGui import QIcon, QPainter, QPixmap, QTextDocument, QDesktopServices
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import *
+from PySide6.QtCore import QUrl
+
+paths = {
+    "plus": "M12 5v14M5 12h14",
+    "chat": "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2M8 9h8M8 13h5",
+    "image": "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 17l5-5 4 4 4-6 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
+    "folder": "M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2ZM4 10h16",
+    "send": "M12 20V4M5 11l7-7 7 7",
+    "history": "M3 5v5h5M4 9a9 9 0 1 1 0 7M12 7v6l4 2",
+    "code": "M7 6l-5 6 5 6M17 6l5 6-5 6M14 4l-4 16",
+    "bug": "M7 9q0-4 5-4t5 4v7q0 5-5 5t-5-5ZM7 11h10M4 8l3 2M20 8l-3 2M3 14h4M17 14h4M4 20l3-3M20 20l-3-3M8 3l2 2M16 3l-2 2",
+    "test": "M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8",
+    "copy": "M9 9h12v12H9zM15 6V3H3v12h3",
+    "cpu": "M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3",
+    "terminal": "M4 5l7 7-7 7M13 19h7",
+    "stop": "M6 6h12v12H6z",
+    "arrow": "M5 19 19 5M7 5h12v12",
+    "undo": "M9 5 3 11l6 6M4 11h10q7 0 7 8",
+    "star": "M10 4q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8M19 2v6M16 5h6",
+    "panel": "M3 4h18v16H3zM10 4v16",
+}
+
+
+def icon(name, color="#b5bbca", size=18):
+    if name == "bear":
+        body = """<g fill="#ffb36d"><circle cx="5.4" cy="6.4" r="4"/><circle cx="18.6" cy="6.4" r="4"/><rect x="2" y="4" width="20" height="18" rx="8.6"/></g>
+        <g fill="#342238"><circle cx="7.9" cy="11.8" r="1.12"/><circle cx="16.1" cy="11.8" r="1.12"/></g>
+        <ellipse cx="12" cy="16.1" rx="4.9" ry="3.7" fill="#ffe5bb"/><path fill="#342238" d="M10.2 14.6Q12 13.5 13.8 14.6Q12 18.2 10.2 14.6"/>
+        <path stroke="#342238" stroke-width=".8" stroke-linecap="round" fill="none" d="M12 16v.9q-1 1.5-2 .4M12 16.9q1 1.5 2 .4"/>"""
+    else:
+        body = f'<path d="{paths[name]}" fill="none" stroke="{color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>'
+    svg = QSvgRenderer(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>'.encode()
+    )
+    pix = QPixmap(size * 3, size * 3)
+    pix.fill(Qt.transparent)
+    painter = QPainter(pix)
+    svg.render(painter)
+    painter.end()
+    pix.setDevicePixelRatio(3)
+    return QIcon(pix)
+
+
+def label(text, kind="muted"):
+    w = QLabel(text)
+    w.setObjectName(kind)
+    w.setTextFormat(Qt.PlainText)
+    return w
+
+
+def btn(text, callback, glyph="", kind="flat", color="#b5bbca"):
+    w = QPushButton(text)
+    w.setObjectName(kind)
+    if glyph:
+        w.setIcon(icon(glyph, color))
+        w.setIconSize(QSize(17, 17))
+    w.clicked.connect(lambda: callback())
+    w.setCursor(Qt.PointingHandCursor)
+    return w
+
+
+def frame(key="", pad=0, gap=8, horizontal=False):
+    box = QFrame()
+    box.setObjectName(key)
+    lay = (QHBoxLayout if horizontal else QVBoxLayout)(box)
+    lay.setContentsMargins(pad, pad, pad, pad)
+    lay.setSpacing(gap)
+    return box, lay
+
+
+def face(size):
+    w = QLabel()
+    w.setPixmap(icon("bear", size=size).pixmap(size, size))
+    return w
+
+
+def copy_button(content):
+    def copy():
+        QApplication.clipboard().setText(content)
+        w.setText("복사됨")
+        QTimer.singleShot(1400, w, lambda: w.setText("복사"))
+
+    w = btn("복사", copy, "copy", "tiny")
+    return w
+
+
+from PySide6.QtGui import QSyntaxHighlighter, QColor, QTextCursor
+
+
+class Syntax(QSyntaxHighlighter):
+    tokens = re.compile(
+        r"""(?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<comment>//.*|\#.*)|(?P<keyword>\b(?:from|import|return|def|class|if|else|elif|for|in|of|while|try|catch|except|raise|with|as|async|await|let|var|const|function|export|new|break|continue|yield|pass)\b)|(?P<number>\b(?:\d+(?:\.\d+)?|True|False|true|false|None|null)\b)|(?P<call>\b\w+(?=\())"""
+    )
+    colors = {
+        "string": "#a9dbaf",
+        "comment": "#8896a4",
+        "keyword": "#d8acff",
+        "number": "#ffca8e",
+        "call": "#8ccaff",
+    }
+
+    def highlightBlock(self, line):
+        if len(line) > 12000:
+            return
+        offset = 0
+        prev = 0
+        for match in self.tokens.finditer(line):
+            offset += sum(ord(c) > 65535 for c in line[prev : match.start()])
+            length = len(match[0].encode("utf-16-le")) // 2
+            self.setFormat(
+                match.start() + offset, length, QColor(self.colors[match.lastgroup])
+            )
+            offset += length - len(match[0])
+            prev = match.end()
+
+
+class MessageBody(QTextBrowser):
+    def loadResource(self, kind, url):
+        return None
+
+    def __init__(self, text, code=False, plain=False):
+        super().__init__()
+        self.setObjectName("source" if code else "body")
+        self.setFrameShape(QFrame.NoFrame)
+        self.setOpenLinks(False)
+        self.setOpenExternalLinks(False)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.document().setDocumentMargin(0)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.document().documentLayout().documentSizeChanged.connect(self.fit)
+        if plain or code:
+            self.setPlainText(text)
+            if code:
+                self.syntax = Syntax(self.document())
+        else:
+            self.document().setMarkdown(
+                text,
+                QTextDocument.MarkdownFeature.MarkdownDialectGitHub
+                | QTextDocument.MarkdownFeature.MarkdownNoHTML,
+            )
+
+    def fit(self, size):
+        h = int(size.height()) + 7
+        self.setFixedHeight(min(1200, h))
+        if h > 1200:
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.document().setTextWidth(max(60, self.viewport().width()))
+        self.fit(self.document().size())
+
+
+class Thread(QScrollArea):
+    def __init__(self):
+        super().__init__()
+        self.setFrameShape(QFrame.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.inner, self.flow = frame("", 3, 22)
+        self.setWidget(self.inner)
+        self.flow.setAlignment(Qt.AlignTop)
+        self.live = None
+
+    def clear(self):
+        self.live = None
+        while self.flow.count():
+            w = self.flow.takeAt(0).widget()
+            w.hide()
+            w.deleteLater()
+
+    def bottom(self):
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
+    def message(self, user, text, name="Qwen4", live=False):
+        row, r = frame("", 0, 10, True)
+        if user:
+            r.addStretch(1)
+        else:
+            r.addWidget(face(29), 0, Qt.AlignTop)
+        bubble, v = frame("userBubble" if user else "answer", 14 if user else 0, 7)
+        if user:
+            bubble.setMaximumWidth(max(300, int(self.width() * 0.8)))
+            body = label(text, "question")
+            body.setWordWrap(True)
+            body.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            v.addWidget(body)
+        else:
+            h = QHBoxLayout()
+            h.addWidget(label(name, "author"))
+            h.addStretch()
+            if not live:
+                h.addWidget(copy_button(text))
+            v.addLayout(h)
+            if live:
+                self.live = MessageBody("답변을 준비하고 있습니다…", plain=True)
+                v.addWidget(self.live)
+            else:
+                fence = chr(96) * 3
+                parts = re.split(fence + r"([^\n]*)\n([\s\S]*?)" + fence, text)
+                for i in range(0, len(parts), 3):
+                    if parts[i].strip():
+                        v.addWidget(MessageBody(parts[i].strip()))
+                    if i + 2 < len(parts):
+                        snippet = parts[i + 2].rstrip("\n")
+                        card, c = frame("snippet", 14, 10)
+                        top = QHBoxLayout()
+                        top.addWidget(label(parts[i + 1].strip() or "Code", "language"))
+                        top.addStretch()
+                        top.addWidget(copy_button(snippet))
+                        c.addLayout(top)
+                        c.addWidget(MessageBody(snippet, code=True))
+                        v.addWidget(card)
+        r.addWidget(bubble, 4 if user else 1)
+        self.flow.addWidget(row)
+        QTimer.singleShot(20, self, self.bottom)
+
+    def stream(self, s):
+        if self.live:
+            bar = self.verticalScrollBar()
+            follow = bar.maximum() - bar.value() < 90
+            if not getattr(self.live, "begun", False):
+                self.live.clear()
+                self.live.begun = True
+            self.live.moveCursor(QTextCursor.End)
+            self.live.insertPlainText(s)
+            if follow:
+                QTimer.singleShot(0, self, self.bottom)
+
+
+def build(w, models, out):
+    outer, row = frame("window", 0, 0, True)
+    w.setCentralWidget(outer)
+    rail, side = frame("rail", 16, 8)
+    rail.setFixedWidth(259)
+    row.addWidget(rail)
+    logo = QHBoxLayout()
+    logo.setContentsMargins(6, 4, 4, 10)
+    logo.addWidget(face(34))
+    logo.addSpacing(4)
+    logo.addWidget(label("kuma", "brand"))
+    logo.addWidget(label("harness", "subbrand"))
+    logo.addStretch()
+    side.addLayout(logo)
+    w.nav = []
+    for i, (title, glyph) in enumerate(
+        [("  코드 · 대화", "chat"), ("  이미지 스튜디오", "image")]
+    ):
+        b = btn(title, lambda i=i: w.mode(i), glyph, "nav")
+        b.setCheckable(True)
+        side.addWidget(b)
+        w.nav.append(b)
+    side.addSpacing(9)
+    w.sidepages = QStackedWidget()
+    side.addWidget(w.sidepages, 1)
+    code, cp = frame()
+    w.new = btn("  새 대화", w.reset, "plus", "soft")
+    w.new.setShortcut("Ctrl+N")
+    cp.addWidget(w.new)
+    w.sessions = btn("  대화 기록", w.restore_chat, "history", "nav")
+    cp.addWidget(w.sessions)
+    cp.addSpacing(9)
+    cp.addWidget(label("PROJECT", "section"))
+    w.project = btn("  프로젝트 열기", w.choose, "folder", "nav")
+    w.project.setShortcut("Ctrl+O")
+    w.project.setToolTip("프로젝트 열기 · Ctrl+O")
+    cp.addWidget(w.project)
+    w.search = QLineEdit()
+    w.search.setPlaceholderText("파일 검색")
+    w.search.textChanged.connect(w.filter_files)
+    cp.addWidget(w.search)
+    w.files = QTreeWidget()
+    w.files.setHeaderHidden(True)
+    w.files.setRootIsDecorated(False)
+    w.files.setSelectionMode(QAbstractItemView.ExtendedSelection)
+    w.files.itemSelectionChanged.connect(w.pick)
+    w.files.itemClicked.connect(lambda *_: w.pick())
+    cp.addWidget(w.files, 1)
+    w.hint = label("Ctrl + 클릭으로 참조 파일 추가")
+    cp.addWidget(w.hint)
+    w.sidepages.addWidget(code)
+    art, gp = frame()
+    gp.addWidget(label("최근 이미지", "section"))
+    w.gallery = QListWidget()
+    w.gallery.setIconSize(QSize(63, 63))
+    w.gallery.setSpacing(2)
+    w.gallery.itemClicked.connect(w.reuse)
+    gp.addWidget(w.gallery)
+    gp.addWidget(label("선택하면 생성 설정을 불러옵니다."))
+    w.sidepages.addWidget(art)
+    side.addWidget(
+        btn(
+            "  결과 폴더",
+            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(out))),
+            "folder",
+            "nav",
+        )
+    )
+    w.unload = btn("  GPU 메모리 해제", w.release, "cpu", "nav")
+    side.addWidget(w.unload)
+    side.addWidget(label("  ●   로컬 연결   ·   127.0.0.1", "local"))
+    page, main = frame("main", 0, 0)
+    row.addWidget(page, 1)
+    head, h = frame("head", 14, 10, True)
+    toggle = btn("", lambda: rail.setVisible(rail.isHidden()), "panel")
+    toggle.setToolTip("사이드바 접기 / 펼치기")
+    h.addWidget(toggle)
+    w.title = label("", "title")
+    h.addWidget(w.title)
+    h.addStretch()
+    w.model = QComboBox()
+    w.model.addItems(models)
+    w.model.setMinimumWidth(147)
+    h.addWidget(w.model)
+    w.badge = label("256K", "badge")
+    h.addWidget(w.badge)
+    w.undoButton = btn("적용 취소", w.undo_edit, "undo")
+    w.undoButton.setEnabled(False)
+    h.addWidget(w.undoButton)
+    w.copy = btn(
+        "답변 복사",
+        lambda: QApplication.clipboard().setText(
+            w.history[-1]["content"] if w.history else ""
+        ),
+        "copy",
+    )
+    h.addWidget(w.copy)
+    w.openImage = btn("이미지 열기", w.openpic, "arrow", "soft")
+    h.addWidget(w.openImage)
+    main.addWidget(head)
+    center = QHBoxLayout()
+    center.setContentsMargins(24, 12, 24, 16)
+    body, mid = frame("", 0, 12)
+    body.setMaximumWidth(1080)
+    center.addWidget(body)
+    main.addLayout(center, 1)
+    w.pages = QStackedWidget()
+    mid.addWidget(w.pages, 1)
+    chat, c = frame()
+    w.pages.addWidget(chat)
+    w.text = Thread()
+    c.addWidget(w.text, 1)
+    w.suggest, hero = frame("", 6, 10)
+    c.addWidget(w.suggest, 1)
+    hero.addStretch(3)
+    hero.addWidget(face(74), 0, Qt.AlignCenter)
+    hero.addWidget(label("무엇을 만들어 볼까요?", "hero"), 0, Qt.AlignCenter)
+    hero.addWidget(
+        label("프로젝트를 열거나 아래에서 시작할 작업을 선택하세요.", "lead"),
+        0,
+        Qt.AlignCenter,
+    )
+    hero.addSpacing(18)
+    actions = QHBoxLayout()
+    actions.setSpacing(12)
+    for glyph, title, desc, col, prompt in [
+        (
+            "code",
+            "코드 설명",
+            "실행 흐름 파악",
+            "#8cc6ff",
+            "선택한 코드의 실행 흐름과 핵심 함수를 설명해 줘.",
+        ),
+        (
+            "bug",
+            "버그 검토",
+            "문제와 원인 찾기",
+            "#ffb36d",
+            "선택한 코드에서 실제 버그와 경계 조건을 찾아 근거와 수정 방법을 알려줘.",
+        ),
+        (
+            "test",
+            "테스트 작성",
+            "예외 상황 검증",
+            "#86dabd",
+            "선택한 코드의 핵심 동작과 예외 상황을 검증하는 테스트를 작성해 줘.",
+        ),
+    ]:
+        card = QPushButton()
+        card.setObjectName("card")
+        card.setMinimumHeight(114)
+        card.setCursor(Qt.PointingHandCursor)
+        colbox = QVBoxLayout(card)
+        colbox.setContentsMargins(18, 16, 16, 16)
+        line = QHBoxLayout()
+        ic = QLabel()
+        ic.setPixmap(icon(glyph, col, 24).pixmap(24, 24))
+        line.addWidget(ic)
+        line.addStretch()
+        a = QLabel()
+        a.setPixmap(icon("arrow", "#838998").pixmap(16, 16))
+        line.addWidget(a)
+        colbox.addLayout(line)
+        colbox.addStretch()
+        colbox.addWidget(label(title, "cardtitle"))
+        colbox.addWidget(label(desc, "muted"))
+        card.clicked.connect(lambda _, p=prompt: w.prefill(p))
+        actions.addWidget(card, 1)
+    hero.addLayout(actions)
+    hero.addStretch(4)
+    image, iv = frame("", 0, 12, True)
+    w.pages.addWidget(image)
+    w.canvas = label("이미지 미리보기", "canvas")
+    w.canvas.setAlignment(Qt.AlignCenter)
+    w.canvas.setMinimumSize(160, 130)
+    w.canvas.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+    iv.addWidget(w.canvas, 1)
+    panel, settings = frame("settings", 15, 10)
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    scroll.setFixedWidth(243)
+    scroll.setWidget(panel)
+    iv.addWidget(scroll)
+    settings.addWidget(label("생성 설정", "cardtitle"))
+    settings.addSpacing(6)
+    w.artModel = QComboBox()
+    w.artModel.addItems(["WAI Illustrious v17", "SDXL Turbo"])
+    w.sizebox = QComboBox()
+    w.seed = QSpinBox()
+    w.seed.setRange(-1, 2147483647)
+    w.seed.setValue(-1)
+    w.seed.setSpecialValueText("무작위")
+    w.negative = QPlainTextEdit("low quality, blurry, watermark, text, bad anatomy")
+    w.negative.setFixedHeight(74)
+    w.negative.setObjectName("negative")
+    for t, x in [("이미지 모델", w.artModel), ("해상도", w.sizebox), ("시드", w.seed)]:
+        settings.addWidget(label(t))
+        settings.addWidget(x)
+    w.negLabel = label("제외할 요소")
+    settings.addWidget(w.negLabel)
+    settings.addWidget(w.negative)
+    w.artModel.currentIndexChanged.connect(w.artOptions)
+    w.artOptions(0)
+    w.translate = QCheckBox("한국어 자동 번역")
+    w.translate.setChecked(True)
+    settings.addWidget(w.translate)
+    settings.addStretch()
+    panel.setMinimumHeight(418)
+    composer, cv = frame("composer", 12, 6)
+    mid.addWidget(composer)
+    w.input = QPlainTextEdit()
+    w.input.setObjectName("input")
+    w.input.setFixedHeight(74)
+    cv.addWidget(w.input)
+    tools = QHBoxLayout()
+    tools.setSpacing(7)
+    w.attachment = btn("첨부 없음", w.detach, "folder", "soft")
+    w.attachment.setMaximumWidth(180)
+    w.edit = QCheckBox("수정안")
+    w.edit.setToolTip("선택한 기본 파일의 변경안 만들기")
+    w.review = btn("변경 검토", w.diff, "code", "soft")
+    w.review.setEnabled(False)
+    w.terminalButton = btn("", w.terminal, "terminal")
+    w.terminalButton.setToolTip("폴더에서 터미널 열기")
+    w.chatTools = [w.attachment, w.edit, w.review, w.terminalButton]
+    for x in w.chatTools:
+        tools.addWidget(x)
+    w.randomSeed = btn("무작위 시드", lambda: w.seed.setValue(-1), "star", "soft")
+    tools.addWidget(w.randomSeed)
+    tools.addStretch()
+    w.abort = btn("중지", w.interrupt, "stop")
+    w.abort.hide()
+    w.go = btn("", w.start, "send", "primary", "#2c1d16")
+    w.go.setShortcut("Ctrl+Return")
+    tools.addWidget(w.abort)
+    tools.addWidget(w.go)
+    cv.addLayout(tools)
+    foot = QHBoxLayout()
+    w.status = label("준비됨")
+    w.status.setWordWrap(True)
+    foot.addWidget(w.status, 1)
+    w.progress = QProgressBar()
+    w.progress.setFixedSize(105, 5)
+    w.progress.setTextVisible(False)
+    w.progress.hide()
+    foot.addWidget(w.progress)
+    foot.addWidget(label("Ctrl + Enter로 전송"))
+    mid.addLayout(foot)
+
+
+STYLE = """
+QWidget {background:transparent;color:#e8e9ee;font-family:"Malgun Gothic";font-size:14px}
+QMainWindow,QDialog,QMessageBox,#window {background:#191b21}
+#rail {background:#121419;border-right:1px solid #292c34}
+#head {border-bottom:1px solid #2c2e36}
+#brand {font-family:"Segoe UI";font-size:24px;font-weight:800;color:#fff1de}
+#subbrand {font-family:"Segoe UI";font-weight:500;color:#a3a6b3;font-size:17px}
+#muted,#section {font-size:12px;color:#a2a8b7}
+#section {font-weight:700;letter-spacing:1px;padding-left:7px}
+#local {font-size:12px;color:#89cfb4;padding:6px}
+#title {font-weight:700;font-size:17px}
+#hero {font-weight:800;font-size:30px;letter-spacing:-1px;color:#fff7ef}
+#lead {font-size:14px;color:#afb3c1}
+#cardtitle,#author {font-size:15px;font-weight:700}
+#author {color:#ffd3a7}
+#badge,#language {font-family:"Consolas";font-size:13px;font-weight:700;color:#e9b783}
+#badge {border-radius:5px;background:#372e29;padding:5px 8px}
+QPushButton {border:none;border-radius:8px;padding:8px 10px;color:#c9ced9}
+QPushButton#nav {text-align:left;padding:11px 10px}
+QPushButton#soft,QPushButton#card,#settings {background:#23262f;border:1px solid #343844}
+#settings,#card {border-radius:14px}
+QPushButton:hover,QPushButton#soft:hover,QPushButton#card:hover {background:#30333e;border-color:#656073}
+QPushButton#nav:checked {background:#392d26;color:#ffc28b;font-weight:700}
+QPushButton#primary {background:#ffb473;color:#231914;padding:10px 18px;font-weight:800;border-radius:10px}
+QPushButton#primary:hover {background:#ffd19f}
+QPushButton#tiny {font-size:12px;padding:4px 7px;color:#b0b6c6}
+QPushButton:disabled,QPushButton#soft:disabled,QPushButton#primary:disabled {color:#737b8f;background:#21242c}
+QComboBox,QLineEdit,QSpinBox {padding:8px 10px;border:1px solid #383d49;border-radius:8px;background:#1c1f27}
+QComboBox QAbstractItemView {background:#252934;selection-background-color:#4c4138}
+QLineEdit:focus,QComboBox:focus {border-color:#cf915e}
+QAbstractItemView {border:none;outline:none}
+QTreeWidget::item,QListWidget::item {padding:6px;border-radius:6px}
+QTreeWidget::item:hover,QListWidget::item:hover {background:#2a2f39}
+QTreeWidget::item:selected,QListWidget::item:selected {background:#42372e;color:#ffcc9e}
+#composer {background:#242731;border:1px solid #414553;border-radius:18px}
+#input {font-size:15px;border:0;padding:4px;selection-background-color:#654531}
+#snippet {background:#101218;border:1px solid #30333d;border-radius:12px}
+#source {font-family:Consolas,"Malgun Gothic";color:#bce7db;font-size:14px;border:none}
+#userBubble {background:#37313a;border:1px solid #50444c;border-radius:15px}
+#body,#question {font-size:15px;color:#eeeef4}
+#canvas {background:#101216;border-radius:15px;color:#a8b1c3;padding:10px}
+QScrollBar:vertical {width:8px;background:transparent}
+QScrollBar::handle:vertical {background:#4e5260;border-radius:4px;min-height:32px}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0}
+QProgressBar {background:#323641;border-radius:2px}
+QProgressBar::chunk {background:#ffb473}
+QCheckBox::indicator {width:15px;height:15px;border:1px solid #757d90;background:#191b21;border-radius:4px}
+QCheckBox::indicator:checked {background:#ffb473;border:3px solid #604737;width:11px;height:11px}
+#negative {background:#1c1f27;border:1px solid #383d49;border-radius:8px;padding:6px;font-size:13px}
+QToolTip {background:#282c35;color:#f1f1f4;border:1px solid #4b5160;padding:5px}
+"""

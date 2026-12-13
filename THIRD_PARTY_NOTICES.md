@@ -1,0 +1,56 @@
+# Third-party notices
+
+The [MIT License](LICENSE) covers only the files in this repository. This repository does not contain the programs, libraries or model weights listed below. The installer, the app or the user downloads them from their publishers, and each one stays under its own license.
+
+License information was checked in December 2026. The publisher's current terms always take precedence over this summary.
+
+## Downloaded by the installer
+
+Exact versions, addresses and SHA-256 hashes are in [downloads.json](downloads.json). The files are used unmodified.
+
+| Component | Version | License |
+|---|---|---|
+| [Python](https://www.python.org/) | 3.14.5 | [PSF License](https://docs.python.org/3/license.html) |
+| [PySide6 Essentials and Shiboken6](https://doc.qt.io/qtforpython-6/) (Qt for Python) | 6.12.1 | LGPL-3.0-only, GPL-2.0-only or GPL-3.0-only; used here under [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) |
+| [psutil](https://github.com/giampaolo/psutil) | 7.2.2 | BSD-3-Clause |
+| [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/) | 13.620.70 | BSD |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | b13171 | MIT, Copyright (c) 2023-2026 The ggml authors |
+| [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) | master-1237-98f6b26 | MIT, Copyright (c) 2023 leejet |
+
+These packages can include further components with their own notices, such as Qt modules and the LLVM OpenMP runtime.
+
+### Qt and the LGPL
+
+The app uses Qt through the separate, unmodified PySide6 libraries. They are installed as ordinary files in `python\Lib\site-packages`, so you can replace them with a compatible version of your own. Qt source code is available from [download.qt.io](https://download.qt.io/official_releases/) and the Qt for Python source from [code.qt.io](https://code.qt.io/cgit/pyside/pyside-setup.git/).
+
+## Downloaded only if you set up Blender
+
+| Component | Version | License |
+|---|---|---|
+| [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) | 2.5.2 | GPL-3.0-or-later |
+| [uv](https://github.com/astral-sh/uv) | 0.13.15 | MIT or Apache-2.0 |
+| Python for that environment | 3.13 | PSF License |
+
+MCP for Blender runs as a separate process and installs its own Blender add-on. Its Python dependencies are under their own licenses. Blender itself is installed by the user and is licensed under the [GNU GPL](https://www.blender.org/about/license/). The small Blender startup script that kuma-harness adds is part of this repository and is under the MIT License, which is compatible with the GPL.
+
+## Used only if you already have it
+
+| Component | License |
+|---|---|
+| [Strata](https://github.com/Niko1221/Strata) | MIT, Copyright (c) 2026 Niko1221 and the Strata contributors |
+
+## Models mentioned in the README
+
+No model is included or downloaded automatically. Read the model's own page before using it, especially for commercial use or redistribution.
+
+| Model | License stated by the publisher |
+|---|---|
+| [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) | Apache-2.0 |
+| [Qwen4-35B-A3B Strata packs](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) | Apache-2.0 |
+| [Qwen4-35B-A3B Uncensored Heretic v3 GGUF](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF) | Apache-2.0 |
+| [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | [Stability AI Community License](https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md). Commercial use has conditions, including a revenue limit. |
+| [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) | The page states CDLA-Permissive-2.0. Its listed base model, [Illustrious XL early release v0](https://huggingface.co/OnomaAIResearch/Illustrious-xl-early-release-v0), states the [Fair AI Public License 1.0-SD](https://freedevproject.org/faipl-1.0-sd/), so check both. |
+
+## Trademarks
+
+Blender, NVIDIA, Python, Qt, Qwen, Stability AI, Strata, Windows and other names belong to their respective owners. They are used only to describe compatibility. kuma-harness is an independent project and is not affiliated with or endorsed by them.

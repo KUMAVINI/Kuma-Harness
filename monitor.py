@@ -10,7 +10,7 @@ import psutil
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QSettings, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath, QLinearGradient
 from PySide6.QtWidgets import *
-from interface import frame, label, btn, icon
+from interface import Combo, frame, label, btn, icon
 
 GIB = 1024**3
 MIB = 1024**2
@@ -296,15 +296,23 @@ def settings_window(w):
     form = QFormLayout()
     form.setVerticalSpacing(12)
     v.addLayout(form)
-    default = QComboBox()
+    default = Combo()
     default.addItems([w.model.itemText(i) for i in range(w.model.count())])
     default.setCurrentText(prefs().value("default_model", "Compact"))
-    period = QComboBox()
+    period = Combo()
     period.addItems([f"{n}초" for n in INTERVALS])
     period.setCurrentIndex(INTERVALS.index(interval()))
     form.addRow("시작할 때 선택할 모델", default)
     form.addRow("성능 분석 갱신 간격", period)
     buttons = QHBoxLayout()
+
+    def permissions():
+        dlg.reject()
+        w.open_tools()
+
+    access = btn("파일·도구 권한", permissions, "plug", "soft")
+    access.setEnabled(not w.busy)
+    buttons.addWidget(access)
     buttons.addStretch()
     buttons.addWidget(btn("취소", dlg.reject))
     buttons.addWidget(btn("저장", dlg.accept, kind="primary"))

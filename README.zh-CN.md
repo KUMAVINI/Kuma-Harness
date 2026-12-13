@@ -1,0 +1,201 @@
+# kuma-harness
+
+[English](README.md) | [한국어](README.ko.md) | **简体中文**
+
+kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地语言模型阅读和修改代码，并用 SDXL 生成图像。切换模型时，它会关闭由自己启动的引擎，释放显存。
+
+> 应用界面目前为韩语。本文在括号中标注了各按钮的韩语名称。
+
+## 1. 安装
+
+1. 下载[最新源码 ZIP](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)，或在仓库页面选择 **Code → Download ZIP**。
+2. 解压全部文件，打开 Install.cmd 所在的文件夹。
+3. 双击 **Install.cmd**。无需另外安装 Python，但首次安装需要联网。
+4. 窗口显示 **Installed** 后，从桌面启动 **kuma-harness**。
+5. 模型列表最初是空的。请通过**添加模型（모델 추가）→ 添加文件（파일 추가）**注册下文介绍的模型。
+
+需要 Windows 11 x64 和支持 Vulkan 的较新显卡驱动。安装程序使用 curl.exe 和 tar.exe，下载 Python 3.14.5、PySide6、监控库，以及 llama.cpp 和 stable-diffusion.cpp 的 Windows Vulkan 版本，校验 SHA-256 后安装到当前用户目录。不需要管理员权限。安装内容不包含模型权重。
+
+如果找不到快捷方式，请按 **Win + R** 并输入：
+
+~~~text
+%LOCALAPPDATA%\kuma-harness\kuma-harness.cmd
+~~~
+
+## 2. 添加第一个模型
+
+请从可信的发布者处下载模型，确认许可证和使用条件，并保存在固定的文件夹中。应用会记住原始路径，移动文件后请取消注册并重新添加。**取消注册（등록 해제）**不会删除原文件。
+
+| 用途 | 所需文件 | 设置 |
+|---|---|---|
+| 对话和编程 | GGUF 格式的语言模型 | 建议先使用 8,192 个 token。 |
+| 插画 | .safetensors 格式的完整 SDXL 检查点 | 普通 SDXL 用 24 步，Turbo 用 4 步。 |
+| 已有的 Strata 环境 | Qwen4-35B-A3B .strata 包、PLE Q4 和基准配置 | 请先阅读下文的 Strata 可选设置。 |
+
+### 第一次对话
+
+1. 若要确认安装是否正常，可从 [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main) 下载 **qwen2.5-0.5b-instruct-q4_k_m.gguf**。这个模型很小，实际编程建议使用更大的代码模型。
+2. 选择**添加模型（모델 추가）→ 添加文件（파일 추가）**，选中 GGUF，确认名称和上下文大小后点击**注册并选择（등록하고 선택）**。
+3. 在**代码 · 对话（코드 · 대화）**中输入问题并按 **Ctrl + Enter**。首次请求时会加载模型。
+
+分卷 GGUF 的所有文件须放在同一文件夹。即使通过格式检查，如果引擎不支持该架构或量化方式，模型仍可能无法运行。请根据模型上限和实际内存选择上下文大小。
+
+### 附加截图和照片
+
+图像理解需要下文的 **Strata Qwen4 Vision** 配置。在基本安装中添加的普通 GGUF 模型只支持文本。
+
+1. 在**代码 · 对话（코드 · 대화）**中选择已配置 Vision 的 Compact、Balanced 或 Heretic v3。
+2. 点击输入框下方的**图像（이미지）**，把文件拖到输入框，或用 Ctrl + V 粘贴截图。
+3. 点击缩略图上的 × 可移除图像。输入问题后按 Ctrl + Enter 发送。不输入问题时，应用会请求描述图像。
+
+一次最多可附加四张 PNG、JPG、BMP 或 WebP 图像。长边会缩小到最多 1280 像素，因此文字较小时请只截取需要的部分。首次图像请求可能会重新加载引擎。图像本身不会保存到对话记录，后续问题需要时请重新附加。问题和回答会保存。
+
+### 生成第一张图像
+
+1. 下载一个检查点，例如 [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo/tree/main) 的 **sd_xl_turbo_1.0_fp16.safetensors**。其许可证对商业使用有条件限制。
+2. 选择**添加模型（모델 추가）→ 添加文件（파일 추가）**，将其注册为 **Turbo**。[WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) 请注册为普通 SDXL。不支持 LoRA、单独的 VAE 和分离的 UNet 文件。
+3. 在**图像工作室（이미지 스튜디오）**中确认模型和分辨率，输入英文提示词，例如 `a blue teapot on a wooden table, soft daylight`，然后点击**生成（생성하기）**。
+4. 在**结果文件夹（결과 폴더）**中查看 PNG 和设置。点击最近的图像可放大。双击图像或点击**加载设置（설정 불러오기）**可恢复提示词、种子和分辨率。点击垃圾桶按钮或按 Delete 键，会将图像及其设置移到 Windows 回收站。
+
+普通 SDXL 有 21 种预设分辨率，Turbo 有 8 种。也可以直接输入 1344x768 这样的尺寸，或用 ⇄ 交换宽高。宽和高都必须是 8 的倍数且不小于 64。超过 160 万像素时会显示内存警告。
+
+对话请求不会自动转为图像生成。韩语提示词自动翻译成英语时优先使用已注册的 Compact，否则使用当前选择的对话模型。直接用英语编写提示词则不需要此功能。
+
+### 修改已有图像
+
+此功能适用于 WAI Illustrious 等**普通 SDXL** 模型。使用 Turbo 时不显示。
+
+1. 点击**修改当前图像（보이는 이미지 수정）**或**选择文件（파일에서 선택）**。也可以把图像粘贴或拖到输入框。
+2. 请描述**完成后的整个画面**，而不只是要修改的部分。例如：`1girl, blue hair, school uniform, night city`
+3. 调整**修改强度（변경 강도）**。数值越低越接近原图，默认值为 55%。
+4. 点击**修改（수정하기）**。结果保存为新文件，不会改动原图。
+
+应用会按原图比例自动选择分辨率。若改用其他比例，图像会以中心为准裁剪。此功能会重绘整张图，不能只修改指定区域。
+
+## 3. 文件权限与程序连接
+
+打开对话输入框下方的**工具（도구）**后，模型可以使用您允许的文件操作和已连接的程序。
+
+### 读取、修改和创建文件
+
+在**工具与权限（도구와 권한）→ 文件访问（파일 접근）**中，可将读取、修改和创建分别设为**允许（허용）**、**执行前询问（실행 전에 묻기）**或**禁止（차단）**。默认允许读取，修改和创建前会询问。
+
+- 文件工具只能在已打开的项目和您添加的文件夹中使用。
+- 设为询问时，应用会先在对话中显示改动再执行。原文件备份到 Outputs，**撤销（적용 취소）**可恢复最近一次修改。
+- 没有删除文件的功能。Git 内部文件，以及看起来像 .env、密钥或凭据的文件始终禁止访问。
+
+这些限制只适用于应用自带的文件工具。您另外添加的 MCP 服务器以您的用户权限运行，不受此限制。
+
+### Blender 和其他程序（MCP）
+
+需要支持工具调用的模型。目前已用 Strata Qwen4 测试。
+
+#### Blender
+
+1. 安装 [Blender](https://www.blender.org/download/)。
+2. 选择**工具与权限（도구와 권한）→ 添加 Blender（Blender 추가）→ 安装（설치）**。此步骤需要联网，会安装 [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) 及其 Blender 插件。
+3. 点击**打开 Blender（Blender 열기）**，检测到后点击**连接（연결하기）**。
+4. 打开输入框下方的**工具（도구）**，然后提出“制作一把木椅模型”之类的请求。
+
+模型要运行的代码会显示在对话中，点击**执行（실행）**后才会生效。点击**本次回答全部允许（이번 답변은 모두 허용）**后，在该回答结束前不再询问。配置了 Vision 的 Qwen4 可以查看 Blender 画面来检查结果。每次回答首次改动前，会在 Outputs 中保存场景副本，并保留最近 10 份。重要的工作请自行保存。
+
+默认关闭遥测并开启安全模式。安全模式会阻止访问文件、互联网和其他程序的代码。它能降低风险，但无法完全消除，请检查代码。付费生成和在线素材工具默认关闭，可在工具列表中开启。
+
+#### 其他 MCP 服务器
+
+点击**添加服务器（서버 추가）**，输入启动命令或粘贴 mcpServers JSON。仅支持在本机运行的 stdio 服务器。服务器以您的用户权限运行，请只添加可信的服务器。设置（包括环境变量）以明文保存在 Harness/mcp.json 中。
+
+## 4. 审查和修改代码
+
+- 按 **Ctrl + O** 打开项目并搜索文件名。可用 Ctrl 或 Shift 选择多个文件。已选文件即使不匹配搜索词也会保留在列表中。列表最多显示 5,000 个文件，更大的项目请打开子文件夹。打开项目不会中断当前对话。
+- 附件须为 UTF-8 或 CP949（EUC-KR）文本，总计不超过 400 KB。修改后保留原编码。模型的实际上下文可能更小。最近 8 轮对话和当前选择的文件会发送给模型。
+- 打开**修改建议（수정안）**可请求修改一个主文件，其他文件仅供参考。在**审查改动（변경 검토）**中检查删除和新增的行。由于会替换整个文件，请确认长文件没有遗漏内容。
+- 批准修改后，原文件会备份到 Outputs。如果仍在同一项目中且文件此后没有变化，可用**撤销（적용 취소）**恢复。终端命令由您自行运行。
+- 点击**停止（중지）**会保留已生成的内容，模型也会留在内存中。如果没有停止，再点击一次可关闭模型。停止或被截断的回答可用**继续（이어서 작성）**接着生成。
+- 关闭应用时会保存未发送的文字，下次启动时恢复。附加的图像和未应用的修改不会保存。
+- 按 **Ctrl + N** 开始新对话。在**对话记录（대화 기록）**中可打开、删除、恢复或永久删除以前的对话。侧边栏中的最近对话可用垃圾桶按钮直接删除，右键点击可置顶或重命名。重新打开对话后请再次选择附件。
+
+## 5. 设置与性能分析
+
+**设置（설정）**中可查看 RAM、显存和页面文件信息，并指定启动模型和刷新间隔。应用不会更改 Windows 虚拟内存设置。
+
+**性能分析（성능 분석）**（或按 **Ctrl + Shift + M**）显示整台电脑最近 60 秒的 CPU、GPU、RAM 和显存使用情况，以及存储空间和磁盘速度。GPU 数据来自 NVIDIA NVML 的第一个设备，不支持的硬件可能没有数值。
+
+## 可选：使用已有的 Strata 环境
+
+基本安装中的 GGUF 模型使用 llama.cpp。如果您已经配置了 [Strata Terminal](https://github.com/Niko1221/Strata)，可在启动应用前将用户环境变量 **KUMA_STRATA_ROOT** 设为具有以下结构的运行时文件夹。默认位置是 %LOCALAPPDATA%\kuma-harness。指定其他位置后，所有引擎和 Outputs 都以该文件夹为准。
+
+~~~text
+runtime/
+  control/strata.py
+  control/python/python.exe
+  balanced.json
+  compact.json
+  heretic.json
+  llama/llama-server.exe
+  Image/sd-cli.exe
+  Outputs/
+~~~
+
+请先确认各模型能在 Strata 中运行，再将对应的 serve 配置 JSON 复制为上述名称。配置中的引擎、模型和分词器路径必须有效。请勿使用来源不明的配置。
+
+- [Compact 和 Balanced](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) 是两个独立的包。有基准 balanced.json 和 PLE Q4 时，可以注册相同结构的 Qwen4-35B-A3B Compact、Balanced 和 Ultra 包。PLE Q4 文件请放在包所在文件夹或运行时根目录。
+- [Heretic v3 UD-IQ4_XS](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF) 是另行发布的无审查模型。请在 Strata 中将其配置为自定义 GGUF，并把该配置用作 heretic.json。
+- 256K 上下文需要足够的内存和兼容的模型。在一台电脑上能运行，不代表在所有电脑上都能运行。
+
+### 配置 Strata Qwen4 Vision
+
+对于 Compact 和 Balanced，请从 [Strata 模型页面](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/tree/main)下载 **Qwen4-35B-A3B-Vision.strata**，放入运行时根目录。需要处理图像时，应用会在 CPU 上运行 Vision，不会更改原配置。
+
+Heretic v3 需要包含 --native 的配置、兼容的 strata-vision.exe 和 mmproj-Qwen4-35B-A3B-Vision.gguf。请将 Strata 引擎包中的 strata-vision.exe 放入运行时根目录，并在该目录中用以下命令转换 Vision 文件。已用 Strata Terminal 0.1.79 的转换工具测试。
+
+~~~powershell
+.\control\python\python.exe .\control\tools\qwen4_vision_strata_to_gguf.py --strata .\Qwen4-35B-A3B-Vision.strata --out .\mmproj-Qwen4-35B-A3B-Vision.gguf
+~~~
+
+可以在运行时根目录的 vision-options.json 中为各模型指定 ram_reserve_mib。例如 {"balanced":{"ram_reserve_mib":22000}} 只会更改使用 Vision 时的保留值，且要求 Balanced 配置中已有 --ram-reserve-mib。Heretic 的 --native 配置可用同样方式指定 vram_reserve_mib 和 prefill。请根据可用内存调整。
+
+在 RTX 5070 12 GB 和 32 GB RAM 的电脑上，Compact 能回答关于一张纯色图像的问题，Balanced 和 Heretic v3 能回答关于两张的问题。尚未测试图像与 256K 长文本同时使用的情况。若要重现测试，请准备好配置并运行 python test_vision.py Compact 或 python test_vision.py Balanced pair。
+
+## 更新、个人数据与卸载
+
+更新时请关闭应用，然后运行新 ZIP 中的 Install.cmd。个人文件请另行备份。如果您也从源码运行本应用，单独安装可能会替换同名的桌面快捷方式。
+
+- Harness 文件夹以明文保存对话（session.json、chats）、未发送的文字（session-draft.json）、模型路径（models.json）和日志。Outputs 保存图像、提示词和文件备份。分享前请检查内容。
+- 模型服务器使用 127.0.0.1:8080，同一台电脑上的其他程序也可以访问。
+- 卸载时请先关闭应用，保存需要的结果、备份和模型，再删除安装文件夹和快捷方式。启动模型和刷新间隔可能会留在用户设置中。
+
+## 疑难解答
+
+| 问题 | 检查内容 |
+|---|---|
+| 安装时下载失败 | 检查网络连接并重新运行 Install.cmd。已校验的文件会重复使用。 |
+| 应用无法启动或缺少 DLL | 安装 [Microsoft Visual C++ 运行时 x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) 并更新显卡驱动。 |
+| 模型加载失败 | 点击状态栏的**打开日志（로그 열기）**，或查看 Harness/model.log 或 image.log。内存不足时请降低上下文或分辨率。Strata Balanced 需要较多空闲 RAM，请关闭其他程序后重试。 |
+| 8080 端口被占用 | 关闭其他模型服务器后重试。 |
+| 找不到已注册的模型 | 检查文件是否被移动，并重新注册。 |
+
+## 开发者
+
+可在 Windows x64 和 Python 3.14 上从源码运行。默认运行时是仓库的上一级文件夹。若要复用已安装的引擎，请设置 KUMA_STRATA_ROOT。
+
+~~~powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:KUMA_STRATA_ROOT = "$env:LOCALAPPDATA\kuma-harness"
+.\.venv\Scripts\python.exe studio.py
+~~~
+
+test_monitor.py 会读取真实的 Windows 性能数据。test_library.py 接收模型文件路径并进行真实推理。verify_ui.py 和 test_workspace.py 检查界面和文件修改流程。
+
+## 许可证与版权
+
+kuma-harness 以 [MIT 许可证](LICENSE)发布。Copyright (c) 2026 ggk1035。只要保留版权声明和许可声明，即可使用、修改和分发，包括商业用途。本软件不提供任何保证。
+
+该许可证仅适用于本仓库中的文件。
+
+- **第三方软件：** PySide6（LGPL-3.0）、llama.cpp（MIT）、stable-diffusion.cpp（MIT）、MCP for Blender（GPL-3.0-or-later）等组件不包含在本仓库中，而是从各自的发布者处下载，并遵循各自的许可证。完整列表见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **模型：** 不包含模型权重。每个模型都有各自的条款，可能限制商业使用或再分发，请先查看其发布页面。
+- **输入和结果：** 请只使用您有权使用的图像、代码和文档。生成结果可能有错误，也可能与现有作品、商标或真实人物相似。公开或销售前请自行检查。
+
+Blender、NVIDIA、Python、Qt、Qwen、Stability AI、Strata、Windows 等名称是其各自所有者的商标。kuma-harness 是独立项目，与上述各方没有关联，也未获得其认可。

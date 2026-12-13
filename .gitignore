@@ -1,6 +1,10 @@
 *
 !.gitignore
 !README.md
+!README.ko.md
+!README.zh-CN.md
+!LICENSE
+!THIRD_PARTY_NOTICES.md
 !studio.py
 !kuma.ico
 !requirements.txt
@@ -9,6 +13,12 @@
 !interface.py
 !test_workspace.py
 !test_fixes.py
+!test_comfort.py
+!mcp_tools.py
+!mcp_ui.py
+!test_mcp.py
+!file_tools.py
+!test_files.py
 !monitor.py
 !test_monitor.py
 !library.py

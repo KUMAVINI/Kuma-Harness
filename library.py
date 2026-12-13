@@ -5,7 +5,7 @@ from pathlib import Path
 from compression import zstd
 from PySide6.QtWidgets import *
 from PySide6.QtCore import Qt
-from interface import btn, label
+from interface import Combo, btn, label
 
 
 def gguf(p):
@@ -346,7 +346,7 @@ def manage(w):
                 "파일 크기",
                 label(f"{Path(e['path']).stat().st_size / 1024**3:.2f} GiB"),
             )
-            combo = QComboBox()
+            combo = Combo()
             if e["kind"] == "gguf":
                 combo.addItems(
                     ["4096", "8192", "16384", "32768", "65536", "131072", "262144"]

@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QTextDocument, QDesktopServices
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import *
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QPointF, QUrl
 
 paths = {
     "chart": "M3 3v18h18M8 16v-5M13 16V5M18 16V8",
@@ -26,6 +26,8 @@ paths = {
     "arrow": "M5 19 19 5M7 5h12v12",
     "undo": "M9 5 3 11l6 6M4 11h10q7 0 7 8",
     "star": "M10 4q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8M19 2v6M16 5h6",
+    "plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4",
+    "trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
     "panel": "M3 4h18v16H3zM10 4v16",
 }
 
@@ -93,7 +95,101 @@ def copy_button(content):
     return w
 
 
-from PySide6.QtGui import QSyntaxHighlighter, QColor, QTextCursor
+from PySide6.QtGui import (
+    QSyntaxHighlighter,
+    QShortcut,
+    QColor,
+    QPen,
+    QTextCursor,
+    QTextBlockFormat,
+    QTextCharFormat,
+    QTextFormat,
+    QTextFrameFormat,
+    QTextTable,
+)
+
+
+class Combo(QComboBox):
+    """Combo box with a plain chevron that matches the rest of the icons."""
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(
+            QPen(QColor("#b7bdcb" if self.isEnabled() else "#6f7789"), 1.75)
+        )
+        x, y = self.width() - 16, self.height() / 2
+        painter.drawPolyline(
+            [QPointF(x - 4, y - 2), QPointF(x, y + 2), QPointF(x + 4, y - 2)]
+        )
+
+
+def line_height(document, percent):
+    fmt = QTextBlockFormat()
+    fmt.setLineHeight(percent, QTextBlockFormat.ProportionalHeight.value)
+    cursor = QTextCursor(document)
+    cursor.select(QTextCursor.Document)
+    cursor.mergeBlockFormat(fmt)
+
+
+def polish(document, start=0):
+    """Give rendered Markdown readable spacing, heading sizes and tables."""
+    block = document.findBlock(start)
+    first = block.position()
+    while block.isValid():
+        fmt = block.blockFormat()
+        cursor = QTextCursor(block)
+        level = fmt.headingLevel()
+        table = cursor.currentTable()
+        code = fmt.hasProperty(QTextFormat.BlockCodeFence) or fmt.hasProperty(
+            QTextFormat.BlockCodeLanguage
+        )
+        new = QTextBlockFormat()
+        new.setLineHeight(
+            100 if table else 120 if level or code else 130, QTextBlockFormat.ProportionalHeight.value
+        )
+        if not table:
+            new.setTopMargin(16 if level and block.position() > first else 0)
+            new.setBottomMargin(6 if level else 0 if code else 5 if block.textList() else 10)
+        if code:
+            new.setBackground(QColor("#101218"))
+        cursor.mergeBlockFormat(new)
+        spans = []
+        it = block.begin()
+        while not it.atEnd():
+            part = it.fragment()
+            spans.append((part.position(), part.length(), part.charFormat()))
+            it += 1
+        for position, length, style in spans:
+            if level:
+                # A relative size would override the pixel size, so drop it.
+                style.clearProperty(QTextFormat.FontSizeAdjustment)
+                style.setProperty(
+                    QTextFormat.FontPixelSize, {1: 21, 2: 18}.get(level, 16)
+                )
+            if style.fontFixedPitch():
+                style.setFontFamilies(["Consolas", "Malgun Gothic"])
+                if not code:
+                    style.setBackground(QColor("#2d313c"))
+                    style.setForeground(QColor("#ffd3a7"))
+            elif not level:
+                continue
+            cursor.setPosition(position)
+            cursor.setPosition(position + length, QTextCursor.KeepAnchor)
+            cursor.setCharFormat(style)
+        block = block.next()
+    for child in document.rootFrame().childFrames():
+        if isinstance(child, QTextTable) and child.firstPosition() >= start:
+            table = child.format()
+            table.setBorder(1)
+            table.setBorderCollapse(True)
+            table.setBorderStyle(QTextFrameFormat.BorderStyle_Solid)
+            table.setBorderBrush(QColor("#474c5a"))
+            table.setCellPadding(7)
+            table.setTopMargin(4)
+            table.setBottomMargin(12)
+            child.setFormat(table)
 
 
 class Syntax(QSyntaxHighlighter):
@@ -140,6 +236,7 @@ class MessageBody(QTextBrowser):
         self.document().documentLayout().documentSizeChanged.connect(self.fit)
         if plain or code:
             self.setPlainText(text)
+            line_height(self.document(), 120 if code else 130)
             if code:
                 self.syntax = Syntax(self.document())
         else:
@@ -148,6 +245,7 @@ class MessageBody(QTextBrowser):
                 QTextDocument.MarkdownFeature.MarkdownDialectGitHub
                 | QTextDocument.MarkdownFeature.MarkdownNoHTML,
             )
+            polish(self.document())
 
     def fit(self, size):
         h = int(size.height()) + 7
@@ -171,6 +269,37 @@ class Thread(QScrollArea):
         self.setWidget(self.inner)
         self.flow.setAlignment(Qt.AlignTop)
         self.live = None
+        self.pin = None
+        self.follow = True
+        self.release = QTimer(self)
+        self.release.setSingleShot(True)
+        self.release.setInterval(150)
+        self.release.timeout.connect(self.unpin)
+        bar = self.verticalScrollBar()
+        bar.rangeChanged.connect(self.grown)
+        bar.valueChanged.connect(self.moved)
+
+    def grown(self, low, high):
+        # Heights settle after the text is set, so keep up with each change.
+        if self.pin is not None or self.follow:
+            self.verticalScrollBar().setValue(high if self.pin is None else self.pin)
+
+    def moved(self, value):
+        self.follow = self.verticalScrollBar().maximum() - value < 90
+
+    def unpin(self):
+        self.pin = None
+
+    def hold(self, position):
+        """Rebuild around a reading position, or follow the end if None."""
+        self.pin = position
+        self.follow = position is None
+        self.release.start()
+
+    def reading(self):
+        """Scroll position if the user has moved away from the end."""
+        bar = self.verticalScrollBar()
+        return None if self.follow else bar.value()
 
     def clear(self):
         self.live = None
@@ -180,10 +309,12 @@ class Thread(QScrollArea):
             w.deleteLater()
 
     def bottom(self):
+        if self.pin is None and not self.follow:
+            return
         bar = self.verticalScrollBar()
-        bar.setValue(bar.maximum())
+        bar.setValue(bar.maximum() if self.pin is None else self.pin)
 
-    def message(self, user, text, name="Qwen4", live=False, note="", resume=None):
+    def message(self, user, text, name="Qwen4", live=False, note="", resume=None, steps=None):
         row, r = frame("", 0, 10, True)
         if user:
             r.addStretch(1)
@@ -222,6 +353,16 @@ class Thread(QScrollArea):
                         c.addLayout(top)
                         c.addWidget(MessageBody(snippet, code=True))
                         v.addWidget(card)
+        if steps:
+            used = {}
+            for s in steps:
+                used[s["name"]] = used.get(s["name"], 0) + 1
+            line = QHBoxLayout()
+            names = ", ".join(f"{k} ×{n}" if n > 1 else k for k, n in used.items())
+            line.addWidget(label("도구 사용 · " + names))
+            line.addWidget(btn("실행 내역", lambda: self.details(steps), kind="tiny"))
+            line.addStretch()
+            v.addLayout(line)
         if note:
             end = QHBoxLayout()
             end.addWidget(label(note))
@@ -233,10 +374,45 @@ class Thread(QScrollArea):
         self.flow.addWidget(row)
         QTimer.singleShot(20, self, self.bottom)
 
+    def begun(self):
+        return getattr(self.live, "begun", False)
+
+    def details(self, steps):
+        from mcp_ui import show_steps
+
+        show_steps(self.window(), steps)
+
+    def ask(self, title, text, answer):
+        """Show a tool call inline and wait for the user to allow it."""
+        row, r = frame("", 0, 10, True)
+        r.addSpacing(39)
+        card, v = frame("approval", 16, 10)
+        v.addWidget(label(title, "cardtitle"))
+        body = MessageBody(text, code=True)
+        v.addWidget(body)
+
+        def choose(value):
+            row.setEnabled(False)
+            row.hide()
+            row.deleteLater()
+            self.hold(None)
+            answer(value)
+
+        buttons = QHBoxLayout()
+        allow = btn("실행", lambda: choose("yes"), kind="primary")
+        buttons.addWidget(allow)
+        buttons.addWidget(btn("이번 답변은 모두 허용", lambda: choose("all"), kind="soft"))
+        buttons.addWidget(btn("거부", lambda: choose("no"), kind="danger"))
+        buttons.addStretch()
+        v.addLayout(buttons)
+        r.addWidget(card, 1)
+        self.flow.addWidget(row)
+        self.hold(None)
+        QTimer.singleShot(20, self, self.bottom)
+
     def stream(self, s):
         if self.live:
-            bar = self.verticalScrollBar()
-            follow = bar.maximum() - bar.value() < 90
+            follow = self.follow
             if not getattr(self.live, "begun", False):
                 self.live.clear()
                 self.live.begun = True
@@ -287,11 +463,19 @@ def build(w, models, out):
         b = btn(
             "", lambda i=i: w.switch_chat(w.quick[i].property("key")), kind="recent"
         )
+        b.setContextMenuPolicy(Qt.CustomContextMenu)
+        b.customContextMenuRequested.connect(lambda pos, b=b: w.recent_menu(b, pos))
         w.quick.append(b)
-        recent.addWidget(b)
+        line, r = frame("", 0, 2, True)
+        r.addWidget(b, 1)
+        bin_button = btn("", lambda b=b: w.delete_recent(b), "trash", "bin", "#9aa2b3")
+        bin_button.setToolTip("삭제 · 휴지통에서 복원할 수 있습니다")
+        bin_button.setAccessibleName("대화 삭제")
+        r.addWidget(bin_button)
+        recent.addWidget(line)
     cp.addWidget(w.recentBox)
     cp.addSpacing(9)
-    cp.addWidget(label("PROJECT", "section"))
+    cp.addWidget(label("프로젝트", "section"))
     w.project = btn("  프로젝트 열기", w.choose, "folder", "nav")
     w.project.setShortcut("Ctrl+O")
     w.project.setToolTip("프로젝트 열기 · Ctrl+O")
@@ -326,20 +510,37 @@ def build(w, models, out):
     w.gallery = QListWidget()
     w.gallery.setIconSize(QSize(63, 63))
     w.gallery.setSpacing(2)
-    w.gallery.itemClicked.connect(w.reuse)
-    gp.addWidget(w.gallery)
-    gp.addWidget(label("선택하면 생성 설정을 불러옵니다."))
-    w.sidepages.addWidget(art)
-    side.addWidget(
-        btn(
-            "  결과 폴더",
-            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(out))),
-            "folder",
-            "nav",
-        )
+    w.gallery.currentItemChanged.connect(w.view_image)
+    w.gallery.itemDoubleClicked.connect(w.reuse)
+    QShortcut(
+        "Delete",
+        w.gallery,
+        activated=w.delete_selected_image,
+        context=Qt.WidgetShortcut,
     )
-    w.unload = btn("  GPU 메모리 해제", w.release, "cpu", "nav")
-    side.addWidget(w.unload)
+    gp.addWidget(w.gallery)
+    w.loadButton = btn("설정 불러오기", w.load_settings, "undo", "soft")
+    w.loadButton.setToolTip(
+        "이 이미지의 설명, 시드, 해상도를 불러옵니다. 작성 중인 설명은 바뀝니다. · 더블클릭"
+    )
+    gp.addWidget(w.loadButton)
+    w.sidepages.addWidget(art)
+    w.toolsButton = btn("  도구와 권한", w.open_tools, "plug", "nav")
+    w.toolsButton.setToolTip("파일 권한과 Blender 같은 프로그램 연결 (MCP)")
+    side.addWidget(w.toolsButton)
+    utilities = QHBoxLayout()
+    utilities.setSpacing(0)
+    folder = btn(
+        "결과 폴더",
+        lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(out))),
+        "folder",
+        "nav",
+    )
+    utilities.addWidget(folder)
+    w.unload = btn("GPU 비우기", w.release, "cpu", "nav")
+    w.unload.setToolTip("앱이 실행한 모델을 종료해 GPU 메모리를 비웁니다")
+    utilities.addWidget(w.unload, 1)
+    side.addLayout(utilities)
     from monitor import open_monitor, settings_window, prefs
 
     w.metrics = None
@@ -357,13 +558,13 @@ def build(w, models, out):
     page, main = frame("main", 0, 0)
     row.addWidget(page, 1)
     head, h = frame("head", 14, 10, True)
-    toggle = btn("", lambda: rail.setVisible(rail.isHidden()), "panel")
+    toggle = btn("", w.toggle_rail, "panel")
     toggle.setToolTip("사이드바 접기 / 펼치기")
     h.addWidget(toggle)
     w.title = label("", "title")
     h.addWidget(w.title)
     h.addStretch()
-    w.model = QComboBox()
+    w.model = Combo()
     w.model.setMaximumWidth(195)
     w.model.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     w.model.setCurrentText(prefs().value("default_model", "Compact"))
@@ -387,13 +588,18 @@ def build(w, models, out):
         "copy",
     )
     h.addWidget(w.copy)
+    w.undoButton.setToolTip("마지막 적용 취소")
+    w.copy.setToolTip("마지막 답변 복사")
+    w.headerButtons = [(b, b.text()) for b in (w.addModel, w.undoButton, w.copy)]
+    for b, text in w.headerButtons:
+        b.setAccessibleName(text.strip())
     w.openImage = btn("이미지 열기", w.openpic, "arrow", "soft")
     h.addWidget(w.openImage)
     main.addWidget(head)
     center = QHBoxLayout()
     center.setContentsMargins(24, 12, 24, 16)
     body, mid = frame("", 0, 12)
-    body.setMaximumWidth(1080)
+    body.setMaximumWidth(980)
     center.addWidget(body)
     main.addLayout(center, 1)
     w.pages = QStackedWidget()
@@ -479,9 +685,9 @@ def build(w, models, out):
     iv.addWidget(scroll)
     settings.addWidget(label("생성 설정", "cardtitle"))
     settings.addSpacing(6)
-    w.artModel = QComboBox()
+    w.artModel = Combo()
     w.artModel.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-    w.sizebox = QComboBox()
+    w.sizebox = Combo()
     w.sizebox.setEditable(True)
     w.sizebox.setInsertPolicy(QComboBox.NoInsert)
     w.sizebox.setCompleter(None)
@@ -499,6 +705,7 @@ def build(w, models, out):
     w.seed.setRange(-1, 2147483647)
     w.seed.setValue(-1)
     w.seed.setSpecialValueText("무작위")
+    w.seed.setButtonSymbols(QAbstractSpinBox.NoButtons)
     w.negative = QPlainTextEdit("low quality, blurry, watermark, text, bad anatomy")
     w.negative.setFixedHeight(74)
     w.negative.setObjectName("negative")
@@ -564,11 +771,14 @@ def build(w, models, out):
     w.attachment.setMaximumWidth(180)
     w.edit = QCheckBox("수정안")
     w.edit.setToolTip("선택한 기본 파일의 변경안 만들기")
+    w.toolsBox = QCheckBox("도구")
+    w.toolsBox.setToolTip("허용한 파일 작업과 연결한 프로그램(MCP)을 이 대화에서 사용")
+    w.toolsBox.clicked.connect(w.tools_clicked)
     w.review = btn("변경 검토", w.diff, "code", "soft")
     w.review.setEnabled(False)
     w.terminalButton = btn("", w.terminal, "terminal")
     w.terminalButton.setToolTip("폴더에서 터미널 열기")
-    w.chatTools = [w.input.attach, w.attachment, w.edit, w.review, w.terminalButton]
+    w.chatTools = [w.input.attach, w.attachment, w.edit, w.toolsBox, w.review, w.terminalButton]
     for x in w.chatTools:
         tools.addWidget(x)
     w.randomSeed = btn("무작위 시드", lambda: w.seed.setValue(-1), "star", "soft")
@@ -604,21 +814,28 @@ QMainWindow,QDialog,QMessageBox,#window {background:#191b21}
 #head {border-bottom:1px solid #2c2e36}
 #brand {font-family:"Segoe UI";font-size:24px;font-weight:800;color:#fff1de}
 #subbrand {font-family:"Segoe UI";font-weight:500;color:#a3a6b3;font-size:17px}
-#muted,#section {font-size:12px;color:#a2a8b7}
-#section {font-weight:700;letter-spacing:1px;padding-left:7px}
-#local {font-size:12px;color:#89cfb4;padding:6px}
+#muted,#section {font-size:13px;color:#b7bdcb}
+#section {font-weight:700;padding-left:7px}
+#local {font-size:13px;color:#89cfb4;padding:6px}
 #title {font-weight:700;font-size:17px}
 #hero {font-weight:800;font-size:30px;letter-spacing:-1px;color:#fff7ef}
-#lead {font-size:14px;color:#afb3c1}
+#lead {font-size:15px;color:#bec3d0}
 #cardtitle,#author {font-size:15px;font-weight:700}
 #author {color:#ffd3a7}
 #badge,#language {font-family:"Consolas";font-size:13px;font-weight:700;color:#e9b783}
 #badge {border-radius:5px;background:#372e29;padding:5px 8px}
 QPushButton {border:none;border-radius:8px;padding:8px 10px;color:#c9ced9}
 QPushButton#recent {text-align:left;padding:6px 7px;font-size:13px;color:#ccd1df}
-#conversations::item {padding:8px;border-radius:8px;color:#c8cfdf}
-#conversations::item:selected {background:#47362b;color:#ffcf9b}
+#conversations::item {border-radius:8px}
+#conversations::item:selected {background:#47362b}
 #conversations::item:hover {background:#33323a}
+QPushButton#danger {color:#ff9d94}
+QPushButton#bin {padding:6px}
+QPushButton#bin:hover {background:#4a2b2e}
+QPushButton#danger:hover {background:#4a2b2e;color:#ffc0b9}
+QMenu {background:#252934;border:1px solid #454a58;padding:5px}
+QMenu::item {padding:8px 22px;border-radius:6px}
+QMenu::item:selected {background:#4c4138}
 QPushButton#nav {text-align:left;padding:11px 10px}
 QPushButton#soft,QPushButton#card,#settings {background:#23262f;border:1px solid #343844}
 #settings,#card {border-radius:14px}
@@ -626,9 +843,11 @@ QPushButton:hover,QPushButton#soft:hover,QPushButton#card:hover {background:#303
 QPushButton#nav:checked {background:#392d26;color:#ffc28b;font-weight:700}
 QPushButton#primary {background:#ffb473;color:#231914;padding:10px 18px;font-weight:800;border-radius:10px}
 QPushButton#primary:hover {background:#ffd19f}
-QPushButton#tiny {font-size:12px;padding:4px 7px;color:#b0b6c6}
-QPushButton:disabled,QPushButton#soft:disabled,QPushButton#primary:disabled {color:#737b8f;background:#21242c}
+QPushButton#tiny {font-size:13px;padding:4px 8px;color:#bdc3d1}
+QPushButton:disabled,QPushButton#soft:disabled,QPushButton#primary:disabled,QPushButton#danger:disabled {color:#8b93a6;background:#21242c}
 QComboBox,QLineEdit,QSpinBox {padding:8px 10px;border:1px solid #383d49;border-radius:8px;background:#1c1f27}
+QComboBox::drop-down {border:none;width:26px}
+QComboBox::down-arrow {image:none}
 QComboBox QAbstractItemView {background:#252934;selection-background-color:#4c4138}
 QLineEdit:focus,QComboBox:focus {border-color:#cf915e}
 QAbstractItemView {border:none;outline:none}
@@ -652,6 +871,12 @@ QProgressBar {background:#323641;border-radius:2px}
 QProgressBar::chunk {background:#ffb473}
 QCheckBox::indicator {width:15px;height:15px;border:1px solid #757d90;background:#191b21;border-radius:4px}
 QCheckBox::indicator:checked {background:#ffb473;border:3px solid #604737;width:11px;height:11px}
+#approval {background:#2a2622;border:1px solid #7b5a3c;border-radius:12px}
+QListWidget::indicator {width:15px;height:15px;border:1px solid #757d90;background:#191b21;border-radius:4px}
+QListWidget::indicator:checked {background:#ffb473}
+QTabWidget::pane {border:1px solid #343844;border-radius:8px}
+QTabBar::tab {padding:9px 16px;color:#b7bdcb}
+QTabBar::tab:selected {color:#ffc28b;font-weight:700}
 #negative {background:#1c1f27;border:1px solid #383d49;border-radius:8px;padding:6px;font-size:13px}
 QToolTip {background:#282c35;color:#f1f1f4;border:1px solid #4b5160;padding:5px}
 """

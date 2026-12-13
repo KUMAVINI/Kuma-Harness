@@ -55,6 +55,31 @@ with tempfile.TemporaryDirectory() as tmp:
     assert dlg.row()["id"] == "100"
     dlg.trash_item()
     assert dlg.items.count() == 0
+    # Permanent deletion needs the trash and a confirmation.
+    for key in ("7", "8", "9"):
+        write_json(root / "chats" / f"{key}.json", messages)
+    dlg.scope.setCurrentIndex(0)
+    dlg.refresh()
+    w.book.remove(["7"])
+    assert (root / "chats" / "7.json").exists()
+    dlg.items.clearSelection()
+    for i in range(dlg.items.count()):
+        item = dlg.items.item(i)
+        item.setSelected(item.data(256) in ("7", "8", "9"))
+    assert dlg.trash.text() == "삭제 (3)" and not dlg.open_btn.isEnabled()
+    dlg.trash_item()
+    dlg.scope.setCurrentIndex(2)
+    assert dlg.items.count() == 3 and "3" in dlg.scope.itemText(2)
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        dlg.wipe_items()
+    assert dlg.items.count() == 3
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        dlg.wipe_items()
+        assert dlg.items.count() == 2
+        dlg.empty_trash()
+    assert dlg.items.count() == 0
+    assert not any((root / "chats" / f"{k}.json").exists() for k in "789")
+    assert (root / "chats" / "100.json").exists()
     dlg.close()
     w.switch_chat("100")
     w.close()

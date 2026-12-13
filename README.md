@@ -1,93 +1,129 @@
 # kuma-harness
 
-Windows에서 로컬 언어 모델로 코드를 읽고, SDXL로 이미지를 만드는 PySide6 데스크톱 앱입니다. 모델을 전환할 때 앱이 실행한 엔진을 종료해 GPU 메모리를 비웁니다.
+**English** | [한국어](README.ko.md) | [简体中文](README.zh-CN.md)
 
-**이미 설치했다면 바탕화면의 kuma-harness를 두 번 클릭하세요.** 새로 설치하는 분은 아래 순서대로 진행하세요.
+A PySide6 desktop app for Windows that reads and edits code with a local language model and creates images with SDXL. When you switch models, it stops the engine it started to free GPU memory.
 
-## 1. 설치하기
+> The app's interface is currently in Korean. This guide gives each button's Korean label in parentheses.
 
-1. [최신 소스 ZIP 다운로드](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)를 누릅니다. 저장소의 **Code → Download ZIP**으로 받아도 됩니다.
-2. ZIP을 **모두 압축 풀기**로 해제하고 README.md가 있는 폴더를 엽니다.
-3. **Install.cmd**를 두 번 클릭합니다. Python을 따로 설치할 필요는 없습니다. 처음에는 인터넷이 필요합니다.
-4. 창에 **Installed**가 보이면 바탕화면에서 **kuma-harness**를 실행합니다.
-5. 처음에는 모델 목록이 비어 있습니다. **모델 추가 → 파일 추가**로 아래에서 설명하는 모델을 등록하세요.
+## 1. Install
 
-지원 환경은 Windows 11 x64, Vulkan을 지원하는 최신 그래픽 드라이버입니다. 설치 프로그램은 curl.exe와 tar.exe를 사용합니다. Python 3.14.5, PySide6, 모니터링 라이브러리, llama.cpp 및 stable-diffusion.cpp Windows Vulkan 엔진을 내려받아 SHA-256을 확인한 후 현재 사용자 폴더에 설치합니다. 관리자 권한은 필요하지 않습니다. 모델 가중치는 포함하지 않습니다.
+1. Download the [latest source ZIP](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip), or use **Code → Download ZIP** on the repository page.
+2. Extract the whole ZIP and open the folder that contains Install.cmd.
+3. Double-click **Install.cmd**. You don't need to install Python, but the first run needs an internet connection.
+4. When the window shows **Installed**, start **kuma-harness** from the desktop.
+5. The model list is empty at first. Use **Add model (모델 추가) → Add file (파일 추가)** to register a model as described below.
 
-바로가기가 보이지 않으면 **Win + R**을 누른 뒤 아래 경로를 입력합니다.
+You need Windows 11 x64 and a recent graphics driver with Vulkan support. The installer uses curl.exe and tar.exe. It downloads Python 3.14.5, PySide6, monitoring libraries, and the Windows Vulkan builds of llama.cpp and stable-diffusion.cpp, checks their SHA-256 hashes, and installs them for the current user. Administrator rights are not required. Model weights are not included.
+
+If you can't find the shortcut, press **Win + R** and enter:
 
 ~~~text
 %LOCALAPPDATA%\kuma-harness\kuma-harness.cmd
 ~~~
 
-## 2. 첫 모델 추가하기
+## 2. Add your first model
 
-모델은 신뢰하는 배포처에서 받으세요. 각 모델의 라이선스와 이용 조건을 확인하고 계속 사용할 폴더에 저장하세요. 등록 시 원본 경로를 기억하므로 파일을 옮긴 경우 등록을 해제하고 다시 추가합니다. **등록 해제**는 원본을 삭제하지 않습니다.
+Download models from publishers you trust, check their license and terms, and keep them in a permanent folder. The app remembers the original path, so if you move a file, unregister it and add it again. **Unregister (등록 해제)** does not delete the file.
 
-| 하고 싶은 일 | 준비할 파일 | 설정 |
+| Goal | File you need | Setting |
 |---|---|---|
-| 대화 및 코딩 | 언어 모델 GGUF | 처음에는 8,192 토큰을 권장합니다. |
-| 일러스트 | SDXL 전체 체크포인트 .safetensors | 일반 SDXL은 24단계, Turbo는 4단계를 선택합니다. |
-| 기존 Strata 연동 | Qwen4-35B-A3B .strata 팩, PLE Q4, 기준 프로필 | 아래 선택 설치를 먼저 읽어 주세요. |
+| Chat and coding | Language model in GGUF format | Start with 8,192 tokens. |
+| Illustration | Full SDXL checkpoint in .safetensors format | Use 24 steps for regular SDXL or 4 for Turbo. |
+| Existing Strata setup | Qwen4-35B-A3B .strata pack, PLE Q4 and a base profile | Read the optional Strata section first. |
 
-### 첫 대화
+### First chat
 
-1. 설치 확인용으로 [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main)의 **qwen2.5-0.5b-instruct-q4_k_m.gguf** 파일을 받습니다. 작은 모델이라 복잡한 코딩에는 더 큰 코딩용 모델을 권장합니다.
-2. 상단 **모델 추가 → 파일 추가**에서 GGUF를 선택하고 표시 이름과 컨텍스트를 확인한 뒤 **등록하고 선택**을 누릅니다.
-3. **코드 · 대화**에서 질문을 입력하고 **Ctrl + Enter**를 누릅니다. 첫 요청 때 모델을 로드합니다.
+1. To test the installation, download **qwen2.5-0.5b-instruct-q4_k_m.gguf** from [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main). It is very small, so use a larger coding model for real work.
+2. Choose **Add model (모델 추가) → Add file (파일 추가)**, select the GGUF, check its name and context size, and click **Register and select (등록하고 선택)**.
+3. In **Code · Chat (코드 · 대화)**, type a question and press **Ctrl + Enter**. The model loads on the first request.
 
-분할 GGUF는 모든 조각을 같은 폴더에 두세요. 형식 확인을 통과해도 엔진이 지원하지 않는 아키텍처나 양자화 방식은 실행되지 않을 수 있습니다. 컨텍스트는 모델 한도와 실제 메모리에 맞춰 선택하세요.
+Keep all parts of a split GGUF in the same folder. A file can pass the format check and still fail if the engine doesn't support its architecture or quantization. Choose a context size that fits both the model's limit and your memory.
 
-### 채팅에 스크린샷과 사진 첨부하기
+### Attach screenshots and photos
 
-이미지 분석은 아래의 **Strata Qwen4 Vision** 구성이 필요합니다. 기본 설치에서 일반 GGUF만 등록한 경우에는 텍스트만 사용할 수 있습니다.
+Image understanding needs the **Strata Qwen4 Vision** setup described below. Regular GGUF models added to a basic installation are text only.
 
-1. **코드 · 대화**에서 Vision을 준비한 Compact, Balanced 또는 Heretic v3를 선택합니다.
-2. 입력창 아래 **이미지** 버튼을 누르거나 입력창에 파일을 끌어 놓으세요. Windows에서 Win + Shift + S로 캡처한 다음 입력창에서 Ctrl + V를 눌러도 됩니다.
-3. 썸네일의 ×로 잘못 첨부한 사진을 제거합니다. 예를 들어 “이 스크린샷에서 오류 원인을 찾아줘”라고 입력하고 Ctrl + Enter로 전송합니다. 질문을 생략하면 사진 설명을 요청합니다.
+1. In **Code · Chat (코드 · 대화)**, select Compact, Balanced or Heretic v3 with Vision set up.
+2. Click **Image (이미지)** below the input box, drop a file on the input box, or paste a screenshot with Ctrl + V.
+3. Remove an image with the × on its thumbnail. Type a question and press Ctrl + Enter. If you leave the question empty, the app asks for a description.
 
-한 번에 최대 4장까지 지원합니다. PNG, JPG, BMP, WebP를 읽고 긴 변을 최대 1280픽셀로 줄입니다. 작은 글씨는 필요한 부분만 캡처하세요. 첫 이미지 요청에서 Vision용 엔진을 다시 로드할 수 있습니다. 이미지 자체는 하네스의 대화 기록에 저장하지 않으므로 다음 질문에서 필요하면 다시 첨부하세요. 답변에 포함된 사진 내용과 질문은 대화 기록에 남습니다.
+You can attach up to four PNG, JPG, BMP or WebP images at once. The longest side is reduced to 1280 pixels, so crop screenshots with small text. The first image request may reload the engine. Images are not saved in the chat history, so attach them again if a later question needs them. Your questions and the answers are saved.
 
-### 첫 이미지
+### First image
 
-1. 예를 들어 [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo/tree/main)의 **sd_xl_turbo_1.0_fp16.safetensors**를 받습니다.
-2. **모델 추가 → 파일 추가**에서 파일을 선택하고 **Turbo**로 등록합니다. [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170)은 일반 SDXL로 등록합니다. LoRA, 단독 VAE, 분리된 UNet 파일은 지원하지 않습니다.
-3. **이미지 스튜디오**에서 모델과 해상도를 확인합니다. 영어로 `a blue teapot on a wooden table, soft daylight`를 입력하고 **생성하기**를 누릅니다.
-4. **결과 폴더**에서 PNG와 설정을 확인합니다. 왼쪽의 최근 이미지 항목을 선택하면 저장된 프롬프트와 시드, 해상도 등을 다시 불러옵니다.
+1. Download a checkpoint, for example **sd_xl_turbo_1.0_fp16.safetensors** from [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo/tree/main). Its license sets conditions on commercial use.
+2. Choose **Add model (모델 추가) → Add file (파일 추가)** and register it as **Turbo**. Register [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) as regular SDXL. LoRA, standalone VAE and separate UNet files are not supported.
+3. In **Image Studio (이미지 스튜디오)**, check the model and resolution, enter a prompt such as `a blue teapot on a wooden table, soft daylight`, and click **Generate (생성하기)**.
+4. Find the PNG and its settings in **Results folder (결과 폴더)**. Click a recent image to enlarge it. Double-click it or use **Load settings (설정 불러오기)** to restore its prompt, seed and resolution. The bin button or Delete key moves the image and its settings to the Windows Recycle Bin.
 
-해상도 목록에서 일반 SDXL은 21개, Turbo는 8개를 선택할 수 있습니다. 직접 1344x768처럼 입력하거나 ⇄ 버튼으로 가로와 세로를 바꾸세요. 두 값 모두 64 이상인 8의 배수여야 합니다. 160만 픽셀을 초과하면 메모리 사용 경고가 표시됩니다.
+There are 21 resolution presets for regular SDXL and 8 for Turbo. You can also type a size such as 1344x768 or swap width and height with ⇄. Both sides must be multiples of 8 and at least 64. The app warns about memory use above 1.6 million pixels.
 
-대화 요청은 이미지로 자동 전환되지 않습니다. 한국어 자동 번역은 Compact가 등록돼 있으면 이를 우선 사용하고, 없으면 선택한 대화 모델을 사용합니다. 언어 모델이 없다면 번역을 끄고 영어로 작성하세요. 직접 만든 영문 프롬프트를 붙여 넣어도 됩니다.
+A chat message never starts image generation by itself. Automatic Korean-to-English prompt translation uses Compact if it is registered, or otherwise the selected chat model. You don't need it if you write prompts in English.
 
-### 이미지를 바탕으로 수정하기
+### Edit an existing image
 
-WAI Illustrious 같은 **일반 SDXL** 모델에서 사용할 수 있습니다. Turbo에서는 표시되지 않습니다.
+This works with **regular SDXL** models such as WAI Illustrious. The controls are hidden for Turbo.
 
-1. **보이는 이미지 수정** 또는 **파일에서 선택**을 누릅니다. 입력창에 Ctrl + V로 붙여 넣거나 파일을 끌어 놓아도 됩니다.
-2. 바꿀 부분만 쓰지 말고 **완성된 모습 전체**를 설명합니다. 예: `1girl, blue hair, school uniform, night city`
-3. **변경 강도**를 조절합니다. 낮추면 원본에 가깝고 높이면 크게 바뀝니다. 기본값은 55%입니다.
-4. **수정하기**를 누릅니다. 결과는 새 파일로 저장하며 원본은 바꾸지 않습니다.
+1. Click **Edit shown image (보이는 이미지 수정)** or **Choose file (파일에서 선택)**. You can also paste or drop an image on the input box.
+2. Describe the **whole finished picture**, not only the change. Example: `1girl, blue hair, school uniform, night city`
+3. Set the **change strength (변경 강도)**. Lower values stay closer to the original. The default is 55%.
+4. Click **Edit (수정하기)**. The result is saved as a new file and the original is unchanged.
 
-해상도는 원본 비율에 맞춰 자동으로 선택합니다. 직접 다른 비율로 바꾸면 가운데를 기준으로 잘립니다. 그림 전체를 다시 그리는 방식이므로 지정한 부분만 바꾸는 기능은 아닙니다.
+The app picks a resolution that matches the original's aspect ratio. If you choose another ratio, the image is cropped around its center. The whole picture is redrawn, so this cannot change only a selected area.
 
-## 3. 코드 검토와 수정
+## 3. File access and connected programs
 
-- **Ctrl + O**로 프로젝트를 열고 파일명을 검색합니다. Ctrl 또는 Shift로 여러 파일을 선택할 수 있습니다. 검색으로 가려진 파일도 선택이 유지되므로 첨부 버튼의 도움말에서 목록을 확인하세요.
-- 첨부 파일은 UTF-8 또는 CP949(EUC-KR) 텍스트이며 합계 400KB까지입니다. 수정안은 원본 인코딩으로 저장합니다. 모델의 실제 컨텍스트가 더 작을 수 있습니다. 최근 8회 대화와 현재 선택한 파일을 모델에 보냅니다.
-- **수정안**을 켜면 기본 파일 하나의 수정안을 요청합니다. 나머지 파일은 참고용입니다. **변경 검토**에서 삭제된 줄과 추가된 줄을 확인합니다. 전체 파일 교체 방식이므로 긴 파일의 누락을 확인하세요.
-- 승인하면 원본을 Outputs에 백업합니다. 같은 프로젝트에서 마지막 적용 이후 파일이 바뀌지 않았다면 **적용 취소**로 되돌립니다. 터미널에서 명령은 사용자가 직접 실행합니다.
-- **중지**를 누르면 그때까지의 답변을 남기고 모델은 메모리에 유지합니다. 멈추지 않으면 한 번 더 눌러 모델을 종료합니다. 중지했거나 잘린 답변은 **이어서 작성**으로 계속합니다.
-- **Ctrl + N**으로 새 대화를 시작합니다. 이전 대화는 **대화 기록**에서 다시 엽니다. 대화 복원 시 첨부 파일은 다시 선택하세요.
+Turn on **Tools (도구)** below the chat input to let the model use the file actions you allow and the programs you connect.
 
-## 4. 설정과 성능 분석
+### Read, edit and create files
 
-**설정**에서 RAM·VRAM, 활성 페이지 파일과 Windows에 저장된 설정을 비교하고 시작 모델과 갱신 간격을 지정합니다. 앱은 Windows 가상 메모리 설정을 변경하지 않습니다.
+Open **Tools and permissions (도구와 권한) → File access (파일 접근)** and set reading, editing and creating to **Allow (허용)**, **Ask first (실행 전에 묻기)** or **Block (차단)**. By default, reading is allowed, while editing and creating ask first.
 
-**성능 분석** 또는 **Ctrl + Shift + M**으로 최근 60초의 CPU, GPU, RAM, VRAM과 드라이브별 저장 공간, 물리 디스크 읽기·쓰기 속도를 확인합니다. PC 전체 기준입니다. GPU 수치는 NVIDIA NVML의 첫 번째 장치를 사용합니다. 지원하지 않는 장치는 값이 비어 있을 수 있습니다.
+- File tools work only in the open project and in folders you add.
+- With Ask first, the app shows the change in the chat before making it. The original is backed up to Outputs, and **Undo (적용 취소)** reverts the last edit.
+- There is no delete tool. Git's internal files and files that look like .env files, keys or credentials are always blocked.
 
-## 선택 설치 · 기존 Strata 사용자
+These limits apply to the app's own file tools. MCP servers you add run with your user rights and are not restricted by them.
 
-기본 설치의 GGUF는 llama.cpp를 사용합니다. [Strata Terminal](https://github.com/Niko1221/Strata)을 이미 구성했다면 앱 실행 전 사용자 환경 변수 **KUMA_STRATA_ROOT**를 아래 구조의 런타임 폴더로 지정할 수 있습니다. 기본 설치의 런타임 위치는 %LOCALAPPDATA%\kuma-harness입니다. 다른 위치를 지정하면 모든 엔진과 Outputs가 해당 위치를 기준으로 동작합니다.
+### Blender and other programs (MCP)
+
+You need a model that supports tool calls. This was tested with Strata Qwen4.
+
+#### Blender
+
+1. Install [Blender](https://www.blender.org/download/).
+2. Choose **Tools and permissions (도구와 권한) → Add Blender (Blender 추가) → Install (설치)**. This needs an internet connection and installs [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) and its Blender add-on.
+3. Click **Open Blender (Blender 열기)**. Once it is detected, click **Connect (연결하기)**.
+4. Turn on **Tools (도구)** below the chat input and ask for something such as "Model a wooden chair."
+
+The chat shows the code the model wants to run, and nothing is changed until you click **Run (실행)**. **Allow all for this reply (이번 답변은 모두 허용)** stops asking until that reply ends. Qwen4 with Vision can look at the Blender view to check its work. Before the first change in each reply, a copy of the scene is saved to Outputs, and the latest 10 copies are kept. Save important work yourself.
+
+By default, telemetry is off and safe mode is on. Safe mode blocks code that accesses files, the internet or other programs. It reduces the risk but cannot remove it, so review the code. Paid generation and online asset tools are off and can be enabled in the tool list.
+
+#### Other MCP servers
+
+Click **Add server (서버 추가)** and enter a command or paste an mcpServers JSON block. Only local stdio servers are supported. Servers run with your user rights, so add only ones you trust. Settings, including environment variables, are stored as plain text in Harness/mcp.json.
+
+## 4. Review and edit code
+
+- Press **Ctrl + O** to open a project and search its file names. Select several files with Ctrl or Shift. Selected files stay listed even if they don't match the search. The list shows up to 5,000 files, so open a subfolder for larger projects. Opening a project keeps the current chat.
+- Attachments must be UTF-8 or CP949 (EUC-KR) text, up to 400 KB in total. Edits keep the original encoding. The model's actual context may be smaller. The last 8 exchanges and the selected files are sent to the model.
+- Turn on **Suggest edit (수정안)** to request a revision of one primary file. Other files are used as references. Check removed and added lines in **Review changes (변경 검토)**. The whole file is replaced, so make sure nothing is missing from long files.
+- When you approve an edit, the original is backed up to Outputs. **Undo (적용 취소)** works in the same project if the file hasn't changed since. You run terminal commands yourself.
+- **Stop (중지)** keeps the partial answer and leaves the model loaded. If it doesn't stop, click again to end the model. Use **Continue (이어서 작성)** to resume a stopped or cut-off answer.
+- Unsent text is saved when you close the app and restored next time. Attached images and unapplied edits are not.
+- Press **Ctrl + N** for a new chat. Open, delete, restore or permanently delete older chats in **Chat history (대화 기록)**. In the sidebar, use the bin button to delete a recent chat, or right-click it to pin or rename it. Select attachments again after reopening a chat.
+
+## 5. Settings and performance
+
+**Settings (설정)** shows RAM, VRAM and page file information and lets you choose the startup model and refresh interval. The app never changes Windows virtual memory settings.
+
+**Performance (성능 분석)**, or **Ctrl + Shift + M**, shows the last 60 seconds of CPU, GPU, RAM and VRAM use, along with storage space and disk speed, for the whole PC. GPU values come from the first NVIDIA device reported by NVML and may be empty on other hardware.
+
+## Optional: use an existing Strata setup
+
+GGUF models in a basic installation run on llama.cpp. If you already use [Strata Terminal](https://github.com/Niko1221/Strata), set the user environment variable **KUMA_STRATA_ROOT** to a runtime folder with this layout before starting the app. The default is %LOCALAPPDATA%\kuma-harness. All engines and Outputs are then located relative to that folder.
 
 ~~~text
 runtime/
@@ -101,47 +137,47 @@ runtime/
   Outputs/
 ~~~
 
-Strata에서 먼저 모델별 실행을 확인한 뒤 각 serve 프로필 JSON을 위 이름으로 복사하세요. 프로필에 기록된 엔진, 모델, 토크나이저 경로가 유효해야 합니다. 출처가 불분명한 실행 프로필을 사용하지 마세요.
+Check that each model runs in Strata first, then copy its serve profile JSON to the matching name above. The engine, model and tokenizer paths in the profile must be valid. Don't use profiles from unknown sources.
 
-- [Compact와 Balanced](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata)는 각각 별도 팩입니다. 기준 balanced.json과 PLE Q4가 있다면 모델 추가에서 같은 구조의 Qwen4-35B-A3B Compact, Balanced, Ultra 팩을 등록할 수 있습니다. PLE Q4 파일은 팩 폴더 또는 런타임 루트에 둡니다.
-- [Heretic v3 UD-IQ4_XS](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF)는 별도 배포 모델입니다. 기존 Compact와 Balanced는 변경되지 않습니다. Strata에서 사용자 GGUF로 준비한 프로필을 heretic.json으로 사용합니다.
-- 256K 설정은 충분한 메모리와 호환 모델이 필요합니다. 한 PC에서의 동작이 모든 PC에서 보장되지는 않습니다.
+- [Compact and Balanced](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) are separate packs. With a base balanced.json and PLE Q4, you can register Qwen4-35B-A3B Compact, Balanced and Ultra packs of the same structure. Put the PLE Q4 file in the pack folder or the runtime root.
+- [Heretic v3 UD-IQ4_XS](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF) is a separately published, uncensored model. Prepare it in Strata as a custom GGUF and use that profile as heretic.json.
+- A 256K context needs enough memory and a compatible model. Working on one PC doesn't guarantee that it works on every PC.
 
-### Strata Qwen4 Vision 준비
+### Set up Strata Qwen4 Vision
 
-Compact와 Balanced는 [Vision 파일](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/tree/main)에서 **Qwen4-35B-A3B-Vision.strata**를 받아 런타임 루트에 놓습니다. 앱은 이미지가 포함된 요청에서 CPU Vision 설정을 사용합니다. 원본 프로필과 텍스트 전용 모델은 그대로 둡니다.
+For Compact and Balanced, download **Qwen4-35B-A3B-Vision.strata** from the [Strata model page](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/tree/main) and put it in the runtime root. The app runs Vision on the CPU for requests that need images. Your original profiles are not changed.
 
-Heretic v3의 Strata GGUF 프로필은 --native 인수와 호환되는 strata-vision.exe, mmproj-Qwen4-35B-A3B-Vision.gguf가 필요합니다. Strata 엔진 패키지에서 strata-vision.exe를 런타임 루트에 준비하고, 해당 루트에서 다음 명령으로 Vision 파일을 변환할 수 있습니다. Strata Terminal 0.1.79의 변환 도구를 사용해 확인했습니다.
+Heretic v3 needs a profile with --native, a compatible strata-vision.exe and mmproj-Qwen4-35B-A3B-Vision.gguf. Put strata-vision.exe from the Strata engine package in the runtime root and convert the Vision file there with this command. It was tested with the converter in Strata Terminal 0.1.79.
 
 ~~~powershell
 .\control\python\python.exe .\control\tools\qwen4_vision_strata_to_gguf.py --strata .\Qwen4-35B-A3B-Vision.strata --out .\mmproj-Qwen4-35B-A3B-Vision.gguf
 ~~~
 
-선택 사항으로 런타임 루트의 vision-options.json에 모델별 ram_reserve_mib를 지정할 수 있습니다. 예를 들어 {"balanced":{"ram_reserve_mib":22000}}은 기존 --ram-reserve-mib 값이 있는 Balanced 프로필에서 이미지 전용 예약값만 바꿉니다. Heretic의 --native 프로필에는 vram_reserve_mib와 prefill을 같은 방식으로 지정할 수 있습니다. PC의 가용 메모리에 따라 조정하세요.
+You can set ram_reserve_mib per model in an optional vision-options.json in the runtime root. For example, {"balanced":{"ram_reserve_mib":22000}} changes only the value used with Vision, for a Balanced profile that already has --ram-reserve-mib. Heretic --native profiles accept vram_reserve_mib and prefill in the same way. Adjust them to your available memory.
 
-RTX 5070 12GB와 RAM 32GB 환경에서 Compact는 한 장, Balanced와 Heretic v3는 두 장의 단색 이미지로 응답을 확인했습니다. 이미지와 256K 장문을 동시에 처리하는 테스트는 진행하지 않았습니다. 재현하려면 해당 프로필을 준비하고 python test_vision.py Compact 또는 python test_vision.py Balanced pair를 실행하세요.
+On a PC with an RTX 5070 12 GB and 32 GB of RAM, Compact answered about one plain-color image, and Balanced and Heretic v3 about two. Images combined with a long 256K context were not tested. To repeat the test, prepare the profile and run python test_vision.py Compact or python test_vision.py Balanced pair.
 
-## 업데이트, 개인 데이터, 삭제
+## Updates, personal data and removal
 
-앱을 종료하고 새 ZIP의 Install.cmd를 실행하면 기본 설치 위치의 코드와 엔진을 갱신합니다. 사용자 파일은 따로 백업하세요. **기존 개발용 설치를 쓰는 경우** 별도 설치를 실행하면 같은 이름의 바탕화면 바로가기가 새 설치를 가리킬 수 있습니다.
+To update, close the app and run Install.cmd from a new ZIP. Back up your own files separately. If you also run the app from source, a separate installation may replace the desktop shortcut of the same name.
 
-- 기본 설치의 Harness 폴더에 대화(session.json, chats), 모델 경로(models.json), 실행 로그가 평문으로 저장됩니다. Outputs에는 이미지, 프롬프트와 파일 백업이 저장됩니다. 외부 공유 전 내용을 확인하세요.
-- 앱이 실행한 모델 서버는 127.0.0.1:8080을 사용합니다. 같은 PC의 다른 프로세스도 접근할 수 있습니다.
-- 제거할 때는 앱을 종료하고 필요한 결과, 백업, 모델을 먼저 보존한 뒤 설치 폴더와 바로가기를 삭제하세요. 기본 모델과 갱신 간격은 사용자별 Qt 설정에 남을 수 있습니다.
+- The Harness folder stores chats (session.json, chats), unsent text (session-draft.json), model paths (models.json) and logs as plain text. Outputs stores images, prompts and file backups. Check their contents before sharing them.
+- The model server listens on 127.0.0.1:8080. Other programs on the same PC can access it.
+- To remove the app, close it, save any results, backups and models you need, then delete the installation folder and shortcut. The startup model and refresh interval may remain in your user settings.
 
-## 문제가 생기면
+## Troubleshooting
 
-| 증상 | 확인할 내용 |
+| Problem | What to check |
 |---|---|
-| 설치 중 다운로드 실패 | 인터넷 연결을 확인하고 Install.cmd를 재실행합니다. 검증된 캐시는 재사용합니다. |
-| 앱 시작 실패 또는 DLL 누락 | [Microsoft Visual C++ 런타임 x64](https://aka.ms/vs/17/release/vc_redist.x64.exe)와 그래픽 드라이버를 확인하세요. |
-| 모델 로딩 실패 | 상태 표시줄의 **로그 열기**를 누르거나 Harness/model.log 또는 image.log를 확인합니다. 메모리가 부족하면 컨텍스트나 해상도를 낮춥니다. |
-| 8080 포트 사용 중 | 별도로 실행한 모델 서버를 종료하고 다시 시도합니다. |
-| 등록한 모델을 찾지 못함 | 원본 파일이 이동됐는지 확인하고 현재 경로로 재등록합니다. |
+| A download fails during installation | Check your connection and run Install.cmd again. Verified downloads are reused. |
+| The app doesn't start or a DLL is missing | Install the [Microsoft Visual C++ runtime x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) and update your graphics driver. |
+| A model doesn't load | Click **Open log (로그 열기)** in the status bar, or check Harness/model.log or image.log. If memory is low, reduce the context or resolution. Strata Balanced needs a lot of free RAM, so close other programs and try again. |
+| Port 8080 is in use | Close any other model server and try again. |
+| A registered model isn't found | Check whether the file was moved and register it again. |
 
-## 개발자용
+## For developers
 
-Windows x64, Python 3.14에서 아래처럼 실행할 수 있습니다. 소스 실행에서는 저장소 상위 폴더가 기본 런타임입니다. 설치된 엔진을 재사용하려면 KUMA_STRATA_ROOT를 지정하세요.
+Run from source on Windows x64 with Python 3.14. The default runtime is the folder above the repository. Set KUMA_STRATA_ROOT to reuse installed engines.
 
 ~~~powershell
 py -3.14 -m venv .venv
@@ -150,6 +186,16 @@ $env:KUMA_STRATA_ROOT = "$env:LOCALAPPDATA\kuma-harness"
 .\.venv\Scripts\python.exe studio.py
 ~~~
 
-test_monitor.py는 실제 Windows 성능 정보를 조회합니다. test_library.py에 모델 파일 경로를 인수로 주면 해당 엔진과 모델을 사용해 실제 추론을 검사합니다. verify_ui.py와 test_workspace.py는 UI와 파일 변경 흐름을 확인합니다.
+test_monitor.py reads real Windows performance data. test_library.py takes a model file path and runs real inference with it. verify_ui.py and test_workspace.py check the interface and file editing.
 
-주요 구성 요소는 [PySide6](https://doc.qt.io/qtforpython-6/), [llama.cpp](https://github.com/ggml-org/llama.cpp), [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [psutil](https://github.com/giampaolo/psutil)입니다. 다운로드 주소와 고정 해시는 downloads.json에 있습니다. 각 구성 요소와 모델에는 해당 배포처의 라이선스가 적용됩니다.
+## License and copyright
+
+kuma-harness is released under the [MIT License](LICENSE). Copyright (c) 2026 ggk1035. You may use, modify and distribute it, including commercially, if you keep the copyright and permission notice. It comes without warranty.
+
+That license covers only the files in this repository.
+
+- **Third-party software:** PySide6 (LGPL-3.0), llama.cpp (MIT), stable-diffusion.cpp (MIT), MCP for Blender (GPL-3.0-or-later) and other components are not included here. They are downloaded from their publishers and stay under their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list.
+- **Models:** No model weights are included. Each model has its own terms, which may limit commercial use or redistribution. Check its page first.
+- **Your input and results:** Only use images, code and documents you have the right to use. Generated results can contain mistakes or resemble existing works, trademarks or real people. Review them before you publish or sell them.
+
+Blender, NVIDIA, Python, Qt, Qwen, Stability AI, Strata, Windows and other names are trademarks of their respective owners. kuma-harness is an independent project and is not affiliated with or endorsed by them.

@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as temp:
     w = studio.Studio()
     if not w.model.count():
         w.model.addItem("test", "test")
+        w.model.setCurrentIndex(0)
     w.show()
 
     # A narrow window uses icons instead of cut labels and keeps the project button.
@@ -55,10 +56,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert sum(b.isVisible() for b in w.quick) == 3
 
     # The sidebar bin removes that conversation, and the next one takes its place.
-    second = w.quick[1].property("key")
+    second = w.quick[1].target
     w.quick[1].parentWidget().findChild(studio.QPushButton, "bin").click()
     assert w.book.tags[second]["trash"] and (root / "chats" / f"{second}.json").exists()
-    keys = [b.property("key") for b in w.quick if b.isVisible()]
+    keys = [b.target for b in w.quick if b.isVisible()]
     assert len(keys) == 3 and second not in keys
 
     # A finished answer leaves the reader in place, or follows at the end.
@@ -168,7 +169,7 @@ with tempfile.TemporaryDirectory() as temp:
         w.delete_selected_image()
     assert not w.gallery.count() and w.lastimg is None and w.canvas.text()
 
-    # Closing mid-answer asks first; drafts return on the next start.
+    # Closing mid-answer asks first; unsent text is gone on the next start.
     w.mode(0)
     assert w.input.toPlainText() == "my draft"
     app.processEvents()
@@ -177,20 +178,38 @@ with tempfile.TemporaryDirectory() as temp:
     with patch.object(studio.threading.Thread, "start"):
         w.start()
     app.processEvents()
-    assert w.go.isHidden() and w.abort.isVisible()
-    assert w.abort.mapTo(w, w.abort.rect().topLeft()) == send_position
-    assert w.abort.size() == w.go.size()
+    # Sending stays possible while the answer is written, and stop sits next to it.
+    assert w.go.isVisible() and w.go.isEnabled() and w.abort.isVisible()
+    assert w.go.mapTo(w, w.go.rect().topLeft()) == send_position
+    assert not w.input.toPlainText() and w.input.isEnabled()
     with patch.object(QMessageBox, "question", return_value=NO) as ask:
         assert not w.close() and w.busy and "답변" in ask.call_args[0][2]
     w.receive("error", "stopped")
     assert w.go.isVisible() and w.abort.isHidden()
     assert w.close()
+    (root / "session-draft.json").write_text('{"chat": "old"}', "utf8")
     w = studio.Studio()
-    assert w.input.toPlainText() == "my draft" and "복원" in w.status.text()
+    assert not w.input.toPlainText() and w.history
     w.mode(1)
-    assert w.input.toPlainText() == "prompt 1"
-    w.input.clear()
+    assert not w.input.toPlainText()
+
+    # Enter sends what is typed; Shift+Enter starts a new line.
     w.mode(0)
+    w.show()
+    w.composer.show()
+    pressed = []
+    w.go.clicked.disconnect()
+    w.go.clicked.connect(lambda: pressed.append(w.input.toPlainText()))
+    QTest.keyClicks(w.input, "one")
+    QTest.keyClick(w.input, Qt.Key_Return, Qt.ShiftModifier)
+    QTest.keyClicks(w.input, "two")
+    assert w.input.toPlainText() == "one\ntwo" and not pressed
+    QTest.keyClick(w.input, Qt.Key_Return)
+    QTest.keyClick(w.input, Qt.Key_Enter)
+    assert pressed == ["one\ntwo"] * 2 and w.input.toPlainText() == "one\ntwo"
+    w.go.setEnabled(False)
+    QTest.keyClick(w.input, Qt.Key_Return)
+    assert len(pressed) == 2 and w.input.toPlainText() == "one\ntwo"
     w.input.clear()
     w.close()
     assert not (root / "session-draft.json").exists()

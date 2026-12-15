@@ -1,4 +1,20 @@
 {
+ "무엇을 도와드릴까요?": {
+  "en": "How can I help?",
+  "zh": "有什么可以帮您？"
+ },
+ "저장하면 다음 답변부터 이 모델에 적용됩니다.": {
+  "en": "Changes apply to this model on the next reply after saving.",
+  "zh": "保存后，从下次回复开始应用于此模型。"
+ },
+ "KV 캐시": {
+  "en": "KV cache",
+  "zh": "KV 缓存"
+ },
+ "FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. 오류가 나면 FP16을 선택하세요.": {
+  "en": "FP8 and INT8 use less cache memory than FP16. Select FP16 if errors occur.",
+  "zh": "FP8 和 INT8 比 FP16 占用更少的缓存。遇到错误时请选择 FP16。"
+ },
  "끊긴 부분부터 이어서 작성해 줘. 앞 내용은 반복하지 마.": {
   "en": "Continue from where the answer was cut off. Do not repeat the earlier part.",
   "zh": "请从中断的地方继续写，不要重复前面的内容。"
@@ -90,10 +106,6 @@
  "미등록": {
   "en": "Not registered",
   "zh": "未注册"
- },
- "모델 추가에서 파일을 선택하세요.": {
-  "en": "Choose a file in Add model.",
-  "zh": "请在“添加模型”中选择文件。"
  },
  "기록을 열었습니다. 필요한 파일은 다시 선택하세요.": {
   "en": "Opened the chat. Select any files you need again.",
@@ -259,10 +271,6 @@
   "en": "The answer reached the length limit. Click Continue to resume.",
   "zh": "回答因长度限制被截断。点击“继续”可接着生成。"
  },
- "완료   ·   {0:.1f}초   ·   최근 8회 대화 사용": {
-  "en": "Done   ·   {0:.1f} s   ·   Uses the last 8 exchanges",
-  "zh": "完成   ·   {0:.1f} 秒   ·   使用最近 8 轮对话"
- },
  "kuma-harness가 이미 실행 중이지만 응답하지 않습니다. 잠시 후 다시 시도하세요.": {
   "en": "kuma-harness is already running but not responding. Try again in a moment.",
   "zh": "kuma-harness 已在运行但没有响应。请稍后再试。"
@@ -274,10 +282,6 @@
  "{0}\n\n자세한 내용: {1}": {
   "en": "{0}\n\nDetails: {1}",
   "zh": "{0}\n\n详细信息：{1}"
- },
- "지난번에 쓰던 글을 복원했습니다.": {
-  "en": "Restored your unsent text.",
-  "zh": "已恢复上次未发送的文字。"
  },
  "별도 모델 · Heretic v3 UD-IQ4_XS GGUF": {
   "en": "Separate model · Heretic v3 UD-IQ4_XS GGUF",
@@ -358,10 +362,6 @@
  "이 이미지의 모델이 등록되어 있지 않습니다.": {
   "en": "The model used for this image isn't registered.",
   "zh": "生成该图像的模型未注册。"
- },
- "설정을 불러왔지만 기준 이미지를 찾지 못했습니다. 다시 선택하세요.": {
-  "en": "Loaded the settings, but the base image wasn't found. Choose it again.",
-  "zh": "已加载设置，但找不到基准图像。请重新选择。"
  },
  "이미지 설정을 읽을 수 없습니다.": {
   "en": "Couldn't read the image settings.",
@@ -587,17 +587,9 @@
   "en": "Create a new file?",
   "zh": "要创建新文件吗？"
  },
- "도구 연결에서 도구를 켜세요.": {
-  "en": "Turn on tools in Tools and permissions.",
-  "zh": "请在“工具与权限”中开启工具。"
- },
  "출력 길이 초과 · 부분 수정은 적용할 수 없습니다.": {
   "en": "The output was too long · A partial edit can't be applied.",
   "zh": "输出过长 · 无法应用不完整的修改。"
- },
- "기준 이미지를 준비하지 못했습니다.": {
-  "en": "Couldn't prepare the base image.",
-  "zh": "无法准备基准图像。"
  },
  "복사": {
   "en": "Copy",
@@ -663,10 +655,6 @@
   "en": "Show or hide the sidebar",
   "zh": "折叠 / 展开侧边栏"
  },
- "모델 추가": {
-  "en": "Add model",
-  "zh": "添加模型"
- },
  "로컬 모델 추가 및 관리": {
   "en": "Add and manage local models",
   "zh": "添加和管理本地模型"
@@ -706,10 +694,6 @@
  "제외할 요소": {
   "en": "What to leave out",
   "zh": "要排除的内容"
- },
- "기준 이미지 해제": {
-  "en": "Remove base image",
-  "zh": "移除基准图像"
  },
  "낮추면 원본에 가깝고, 높이면 설명에 맞춰 크게 바뀝니다.": {
   "en": "Lower stays close to the original. Higher follows your prompt more.",
@@ -779,10 +763,6 @@
   "en": "Recent images",
   "zh": "最近的图像"
  },
- "●   로컬 연결   ·   127.0.0.1": {
-  "en": "●   Local   ·   127.0.0.1",
-  "zh": "●   本地连接   ·   127.0.0.1"
- },
  "무엇을 만들어 볼까요?": {
   "en": "What would you like to make?",
   "zh": "想做点什么？"
@@ -828,7 +808,7 @@
   "zh": "请为所选代码的核心行为和异常情况编写测试。"
  },
  "생성 설정": {
-  "en": "Generation settings",
+  "en": "Settings",
   "zh": "生成设置"
  },
  "이미지 모델": {
@@ -887,53 +867,13 @@
   "en": "kuma-harness · Settings",
   "zh": "kuma-harness · 设置"
  },
- "물리 RAM 사용": {
-  "en": "RAM in use",
-  "zh": "物理内存使用"
- },
- "사용 가능한 RAM": {
-  "en": "Available RAM",
-  "zh": "可用内存"
- },
- "활성 페이지 파일": {
-  "en": "Active page file",
-  "zh": "当前页面文件"
- },
- "페이지 파일 사용": {
-  "en": "Page file in use",
-  "zh": "页面文件使用"
- },
- "시작할 때 선택할 모델": {
-  "en": "Model selected at startup",
-  "zh": "启动时选择的模型"
- },
- "성능 분석 갱신 간격": {
-  "en": "Performance refresh interval",
-  "zh": "性能分析刷新间隔"
- },
- "파일·도구 권한": {
-  "en": "File and tool permissions",
-  "zh": "文件与工具权限"
- },
  "측정 중": {
   "en": "Measuring",
   "zh": "测量中"
  },
- "VRAM 사용": {
-  "en": "VRAM in use",
-  "zh": "显存使用"
- },
  "없음": {
   "en": "None",
   "zh": "无"
- },
- "Windows 저장 설정": {
-  "en": "Saved Windows setting",
-  "zh": "Windows 已保存的设置"
- },
- "{0}초": {
-  "en": "{0} s",
-  "zh": "{0} 秒"
  },
  "취소": {
   "en": "Cancel",
@@ -946,10 +886,6 @@
  "설정을 저장했습니다.": {
   "en": "Settings saved.",
   "zh": "已保存设置。"
- },
- "kuma-harness · 성능 분석": {
-  "en": "kuma-harness · Performance",
-  "zh": "kuma-harness · 性能分析"
  },
  "일시 정지": {
   "en": "Pause",
@@ -974,10 +910,6 @@
  "사용 가능 RAM  {0:.1f} GiB     ·     페이지 파일  {1}     ·     {2} 갱신": {
   "en": "Available RAM  {0:.1f} GiB     ·     Page file  {1}     ·     Updated {2}",
   "zh": "可用内存  {0:.1f} GiB     ·     页面文件  {1}     ·     {2} 更新"
- },
- "활성 파일과 저장된 설정이 다릅니다. 재부팅 후 다시 확인하세요.": {
-  "en": "The active page file differs from the saved setting. Restart Windows and check again.",
-  "zh": "当前页面文件与已保存的设置不同。请重启电脑后再查看。"
  },
  "저장 공간과 디스크 입출력": {
   "en": "Storage and disk activity",
@@ -1055,10 +987,6 @@
   "en": "Models (*.gguf *.strata *.safetensors)",
   "zh": "模型 (*.gguf *.strata *.safetensors)"
  },
- "등록 해제": {
-  "en": "Unregister",
-  "zh": "取消注册"
- },
  "파일 추가": {
   "en": "Add file",
   "zh": "添加文件"
@@ -1086,18 +1014,6 @@
  "{0} 일부 모델이 보이지 않을 수 있습니다.": {
   "en": "{0} Some models may be missing from the list.",
   "zh": "{0} 部分模型可能不会显示。"
- },
- "Heretic v3 · 별도 UD-IQ4_XS GGUF": {
-  "en": "Heretic v3 · Separate UD-IQ4_XS GGUF",
-  "zh": "Heretic v3 · 独立的 UD-IQ4_XS GGUF"
- },
- "·    기본": {
-  "en": "·    Built-in",
-  "zh": "·    默认"
- },
- "/    SDXL    ·    기본": {
-  "en": "/    SDXL    ·    Built-in",
-  "zh": "/    SDXL    ·    默认"
  },
  "표시 이름": {
   "en": "Display name",
@@ -1134,10 +1050,6 @@
  "로컬 언어 모델을 먼저 추가하세요.": {
   "en": "Add a local language model first.",
   "zh": "请先添加本地语言模型。"
- },
- "등록을 해제할까요? 원본은 유지됩니다.": {
-  "en": "— unregister this model? The file is kept.",
-  "zh": "要取消注册吗？原文件会保留。"
  },
  "이미 등록한 파일입니다.": {
   "en": "This file is already registered.",
@@ -1196,7 +1108,7 @@
   "zh": "无法打开图像文件。"
  },
  "이미지": {
-  "en": "Image",
+  "en": "Images",
   "zh": "图像"
  },
  "PNG, JPG, BMP, WebP 파일을 선택하세요.": {
@@ -1531,14 +1443,6 @@
   "en": "Tools to use",
   "zh": "使用的工具"
  },
- "바꾸는 작업은 실행 전에 묻기": {
-  "en": "Ask before running actions that change things",
-  "zh": "执行修改类操作前询问"
- },
- "안전 모드 · 파일, 인터넷, 다른 프로그램에 접근하는 코드 차단": {
-  "en": "Safe mode · Blocks code that accesses files, the internet or other programs",
-  "zh": "安全模式 · 阻止访问文件、互联网和其他程序的代码"
- },
  "연결하기": {
   "en": "Connect",
   "zh": "连接"
@@ -1547,17 +1451,9 @@
   "en": "Edit",
   "zh": "编辑"
  },
- "도구를 켠 대화에서 모델이 할 수 있는 일을 정합니다. 열어 둔 프로젝트와 아래에 추가한 폴더 밖은 접근할 수 없습니다.": {
-  "en": "Choose what the model may do in chats with Tools on. It can't access anything outside the open project and the folders you add below.",
-  "zh": "设置模型在开启工具的对话中可以做什么。无法访问已打开的项目和下方添加的文件夹以外的内容。"
- },
  "목록에서 제거": {
   "en": "Remove from list",
   "zh": "从列表中移除"
- },
- "파일 삭제 기능은 없습니다. 수정 전 원본은 Outputs 폴더에 백업합니다. .env, 키, 인증 정보로 보이는 파일과 Git 내부 파일은 항상 차단합니다.": {
-  "en": "There is no delete tool. Originals are backed up to the Outputs folder before edits. Git's internal files and files that look like .env files, keys or credentials are always blocked.",
-  "zh": "没有删除文件的功能。修改前会将原文件备份到 Outputs 文件夹。看起来像 .env、密钥或凭据的文件以及 Git 内部文件始终禁止访问。"
  },
  "접근을 허용할 폴더": {
   "en": "Folder to allow",
@@ -1607,33 +1503,13 @@
   "en": "File access",
   "zh": "文件访问"
  },
- "읽기 · 목록, 내용, 검색": {
-  "en": "Read · list, contents, search",
-  "zh": "读取 · 列表、内容、搜索"
- },
- "수정 · 기존 파일 바꾸기": {
-  "en": "Edit · change existing files",
-  "zh": "修改 · 更改现有文件"
- },
- "만들기 · 새 파일": {
-  "en": "Create · new files",
-  "zh": "创建 · 新文件"
- },
  "허용": {
   "en": "Allow",
   "zh": "允许"
  },
- "실행 전에 묻기": {
-  "en": "Ask first",
-  "zh": "执行前询问"
- },
  "차단": {
   "en": "Block",
   "zh": "禁止"
- },
- "접근할 수 있는 폴더": {
-  "en": "Folders the model can access",
-  "zh": "可访问的文件夹"
  },
  "폴더 추가": {
   "en": "Add folder",
@@ -1642,10 +1518,6 @@
  "{0}   ·   현재 프로젝트": {
   "en": "{0}   ·   Current project",
   "zh": "{0}   ·   当前项目"
- },
- "열린 폴더가 없습니다. 프로젝트를 열거나 폴더를 추가하세요.": {
-  "en": "No folder is open. Open a project or add a folder.",
-  "zh": "没有打开的文件夹。请打开项目或添加文件夹。"
  },
  "드라이브 전체, 사용자 폴더, Windows 폴더는 추가할 수 없습니다. 필요한 하위 폴더를 선택하세요.": {
   "en": "You can't add a whole drive, your user folder or the Windows folder. Choose the subfolder you need.",
@@ -1739,10 +1611,6 @@
   "en": "Connected · Tools: {0}",
   "zh": "已连接 · 工具 {0} 个"
  },
- "도구를 켠 대화를 보낼 때 자동으로 연결합니다.": {
-  "en": "Connects automatically when you send a message with Tools on.",
-  "zh": "发送开启了工具的对话时会自动连接。"
- },
  "실행 중이 아니거나 애드온이 꺼져 있습니다": {
   "en": "Not running, or the add-on is off",
   "zh": "未运行，或插件已关闭"
@@ -1815,21 +1683,9 @@
   "en": "File to edit: {0}",
   "zh": "要修改的文件：{0}"
  },
- "언어 변경": {
-  "en": "Change language",
-  "zh": "更改语言"
- },
- "언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?": {
-  "en": "The language changes after a restart. Restart now?",
-  "zh": "重新启动后语言才会更改。现在重新启动吗？"
- },
  "64 이상, {0}의 배수로 입력": {
   "en": "Multiples of {0}, at least 64",
   "zh": "不小于 64 的 {0} 的倍数"
- },
- "/    말로 이미지 수정    ·    기본": {
-  "en": "/    Edit images by instruction    ·    Built-in",
-  "zh": "/    用文字修改图像    ·    默认"
  },
  "{0} · 파일이 더 필요합니다: {1}": {
   "en": "{0} · Missing files: {1}",
@@ -1847,10 +1703,6 @@
   "en": "Attach images or text files · You can also drop them on the window or press Ctrl+V",
   "zh": "附加图像或文本文件 · 也可拖到窗口或按 Ctrl+V"
  },
- "작업이 끝난 뒤 첨부하세요.": {
-  "en": "Attach files after the current task finishes.",
-  "zh": "请在当前任务完成后再附加文件。"
- },
  "파일 첨부": {
   "en": "Attach files",
   "zh": "附加文件"
@@ -1862,14 +1714,6 @@
  "이미지 스튜디오에는 PNG, JPG, BMP, WebP 이미지만 놓을 수 있습니다.": {
   "en": "Image Studio accepts PNG, JPG, BMP and WebP images only.",
   "zh": "图像工作室仅支持 PNG、JPG、BMP 和 WebP 图像。"
- },
- "{0} · 폴더는 하나만 따로 놓으세요.": {
-  "en": "{0} · Drop one folder at a time, on its own.",
-  "zh": "{0} · 请单独拖入一个文件夹。"
- },
- "PDF와 오피스 문서는 읽을 수 없습니다. 텍스트 파일로 저장하거나 화면을 캡처해 첨부하세요.": {
-  "en": "PDF and Office documents can't be read. Save as a text file, or attach a screenshot.",
-  "zh": "无法读取 PDF 和 Office 文档。请另存为文本文件，或附加截图。"
  },
  "첨부 파일은 합계 400KB까지입니다.": {
   "en": "Attached files can total up to 400 KB.",
@@ -1934,10 +1778,6 @@
  "모델 받기": {
   "en": "Get models",
   "zh": "下载模型"
- },
- "모델 받기 창 열기": {
-  "en": "Open the model downloads",
-  "zh": "打开模型下载窗口"
  },
  "모델을 받고 있습니다. 받은 부분은 남기고 다음에 이어서 받습니다.": {
   "en": "A model is downloading. The finished part is kept and can be resumed later.",
@@ -2071,14 +1911,6 @@
   "en": "Download size {0}",
   "zh": "下载大小 {0}"
  },
- "모델 받기에서 Compact 또는 Balanced를 먼저 받아 주세요.": {
-  "en": "Get Compact or Balanced in Download models first.",
-  "zh": "请先在“下载模型”中下载 Compact 或 Balanced。"
- },
- "모델 받기에서 Qwen4 Vision을 받아 주세요.": {
-  "en": "Get Qwen4 Vision in Download models.",
-  "zh": "请在“下载模型”中下载 Qwen4 Vision。"
- },
  "Qwen4 모델을 실행하는 엔진 · 모델을 받으면 함께 설치됩니다": {
   "en": "Runs the Qwen4 models · Installed along with them",
   "zh": "运行 Qwen4 模型的引擎 · 下载模型时会一并安装"
@@ -2131,10 +1963,6 @@
   "en": "Not installed",
   "zh": "未安装"
  },
- "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Krea 2에서 쓸 수 있습니다.": {
-  "en": "Image editing needs a regular SDXL model such as WAI, or Krea 2.",
-  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型或 Krea 2。"
- },
  "예: 배경을 눈 내리는 숲으로 바꿔줘. 나머지는 그대로 둬.": {
   "en": "Example: Change the background to a snowy forest. Keep the rest unchanged.",
   "zh": "例如：把背景换成下雪的森林，其余保持不变。"
@@ -2147,48 +1975,24 @@
   "en": "Makes images and edits them by instruction",
   "zh": "生成图像，并用文字指令修改图像"
  },
- "SDXL 전체 체크포인트나 Krea 2 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다.": {
-  "en": "Choose a full SDXL checkpoint or a Krea 2 model. LoRA and standalone VAE files are not supported.",
-  "zh": "请选择完整的 SDXL 检查点或 Krea 2 模型。不支持单独的 LoRA 或 VAE 文件。"
- },
- "GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors": {
-  "en": "GGUF text models  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors",
-  "zh": "GGUF 文本模型  ·  Qwen4 .strata  ·  SDXL · Krea 2 .safetensors"
- },
- "GGUF, .strata 또는 SDXL · Krea 2 .safetensors 파일을 선택하세요.": {
-  "en": "Choose a GGUF, .strata or SDXL · Krea 2 .safetensors file.",
-  "zh": "请选择 GGUF、.strata 或 SDXL · Krea 2 .safetensors 文件。"
- },
- "모델 받기에서 Krea 2를 먼저 받아 주세요.": {
-  "en": "Get Krea 2 in Download models first.",
-  "zh": "请先在“下载模型”中下载 Krea 2。"
- },
- "편집 LoRA": {
-  "en": "Edit LoRA",
-  "zh": "编辑 LoRA"
- },
  "General: 일반 수정 · Identity: 인물 유지": {
   "en": "General: everyday edits · Identity: preserve likeness",
   "zh": "General：常规编辑 · Identity：保持人物相貌"
  },
  "허용한 파일 작업, 이미지 만들기, 연결한 프로그램(MCP)을 이 대화에서 사용": {
-  "en": "Use allowed file actions, image making and connected programs (MCP) in this chat",
+  "en": "Use allowed file actions, image creation and connected programs (MCP) in this chat",
   "zh": "在此对话中使用允许的文件操作、图像生成和已连接的程序（MCP）"
  },
  "프로젝트를 열거나 이미지 도구를 켜거나 프로그램을 연결하세요.": {
-  "en": "Open a project, turn on image making or connect a program.",
+  "en": "Open a project, turn on Create images or connect a program.",
   "zh": "请打开项目、开启图像生成或连接程序。"
- },
- "대화 모델이 파일, 이미지, 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다.": {
-  "en": "Lets the chat model work with files, images and other programs. Turn on Tools below the message box to use them.",
-  "zh": "让对话模型处理文件、图像和其他程序。开启输入框下方的“工具”即可使用。"
  },
  "원본 열기 · {0}": {
   "en": "Open original · {0}",
   "zh": "打开原图 · {0}"
  },
  "이미지를 만들까요?": {
-  "en": "Make this image?",
+  "en": "Create this image?",
   "zh": "要生成图像吗？"
  },
  "이미지를 수정할까요?": {
@@ -2208,40 +2012,16 @@
   "zh": "{0} 张"
  },
  "이미지 만들기": {
-  "en": "Image making",
+  "en": "Create images",
   "zh": "图像生成"
  },
  "이미지 만들기\n": {
-  "en": "Image making\n",
+  "en": "Create images\n",
   "zh": "图像生成\n"
  },
  "○  이미지 모델 없음": {
   "en": "○  No image model",
   "zh": "○  没有图像模型"
- },
- "켜 두면 채팅에서 말로 시켜 이미지를 만들고 고칠 수 있습니다. 모델이 프롬프트를 쓰고, 이미지 입력을 지원하는 모델은 결과도 직접 확인합니다.": {
-  "en": "When on, you can ask for images and changes to them in chat. The model writes the prompt, and models with image input also check the result.",
-  "zh": "开启后，可在对话中用文字要求生成和修改图像。模型会编写提示词，支持图像输入的模型还会检查结果。"
- },
- "이미지를 만드는 동안 대화 모델을 잠시 내렸다가 다시 불러옵니다. 한 번에 1~2분쯤 걸리고, 답변 하나에 최대 4장까지 만듭니다.": {
-  "en": "The chat model is unloaded while an image is made and then loaded again. This takes about 1–2 minutes each time, with up to 4 images per reply.",
-  "zh": "生成图像时会暂时卸载对话模型，然后重新加载。每次约需 1～2 分钟，每条回复最多生成 4 张。"
- },
- "기본 이미지 모델": {
-  "en": "Default image model",
-  "zh": "默认图像模型"
- },
- "만들기 전에 묻기": {
-  "en": "Ask before making",
-  "zh": "生成前询问"
- },
- "이미지 모델이 없습니다. 모델 받기에서 먼저 받아 주세요.": {
-  "en": "There is no image model. Get one in Download models first.",
-  "zh": "没有图像模型。请先在“下载模型”中下载。"
- },
- "이미지 수정은 Krea 2를 받으면 쓸 수 있습니다.": {
-  "en": "Image editing becomes available after you get Krea 2.",
-  "zh": "下载 Krea 2 后即可使用图像修改。"
  },
  "설정 저장": {
   "en": "Save settings",
@@ -2267,14 +2047,6 @@
   "en": "Apply to list",
   "zh": "应用到列表"
  },
- "시작 모델과 언어는 다음 실행부터 적용됩니다.": {
-  "en": "The startup model and language take effect on next launch.",
-  "zh": "启动模型和语言将在下次启动时生效。"
- },
- "설정을 저장하지 못했습니다. 쓰기 권한을 확인하세요.": {
-  "en": "Could not save settings. Check write permissions.",
-  "zh": "无法保存设置。请检查写入权限。"
- },
  "변경은 이번 작업에 적용됩니다. 기본값은 저장할 때만 바뀝니다.": {
   "en": "Changes apply to this job. Save to update your defaults.",
   "zh": "更改用于本次任务。保存后才会更新默认值。"
@@ -2284,7 +2056,7 @@
   "zh": "保存为默认设置"
  },
  "저장한 기본값 복원": {
-  "en": "Restore defaults",
+  "en": "Restore saved defaults",
   "zh": "恢复已保存的默认值"
  },
  "이미지 기본 설정을 저장했습니다.": {
@@ -2298,10 +2070,6 @@
  "저장한 이미지 설정과 설치된 모델·LoRA를 확인하세요.": {
   "en": "Check your image defaults and installed models and LoRAs.",
   "zh": "请检查图像默认设置和已安装的模型及 LoRA。"
- },
- "기본 모델을 쓰려면 기준 이미지를 먼저 해제하세요.": {
-  "en": "Remove the reference image before switching to your default model.",
-  "zh": "切换至默认模型前请先移除参考图。"
  },
  "켜짐": {
   "en": "ON",
@@ -2476,7 +2244,7 @@
   "zh": "●  本地连接"
  },
  "현재 이미지": {
-  "en": "Preview",
+  "en": "Shown image",
   "zh": "当前图像"
  },
  "파일 선택": {
@@ -2539,10 +2307,6 @@
   "en": "Scheduler",
   "zh": "调度器"
  },
- "한 번에 만들 장수": {
-  "en": "Images per run",
-  "zh": "每次生成张数"
- },
  "LoRA 강도": {
   "en": "LoRA strength",
   "zh": "LoRA 强度"
@@ -2560,7 +2324,7 @@
   "zh": "高清修复"
  },
  "완성 후 확대": {
-  "en": "Upscale after",
+  "en": "Upscale result",
   "zh": "完成后放大"
  },
  "보이는 이미지 2배 확대": {
@@ -2636,7 +2400,7 @@
   "zh": "图像过大，无法放大。"
  },
  "이미지 확대": {
-  "en": "Enlarging the image",
+  "en": "Enlarging image",
   "zh": "正在放大图像"
  },
  "이미지를 확대하지 못했습니다. 로그에서 원인을 확인하세요.": {
@@ -2650,5 +2414,2201 @@
  "완성된 이미지를 2배, 4배로 확대": {
   "en": "Enlarges finished images 2× or 4×",
   "zh": "将完成的图像放大 2 倍或 4 倍"
+ },
+ "수정용 LoRA": {
+  "en": "Editing LoRA",
+  "zh": "修改用 LoRA"
+ },
+ "만들 장수": {
+  "en": "Number of images",
+  "zh": "生成张数"
+ },
+ "프로젝트에 저장": {
+  "en": "Save to project",
+  "zh": "保存到项目"
+ },
+ "기억 {0} / {1}": {
+  "en": "Memory {0} / {1}",
+  "zh": "记忆 {0} / {1}"
+ },
+ "오래된 대화 요약 중": {
+  "en": "Summarizing older messages",
+  "zh": "正在总结较早的对话"
+ },
+ "▸ 오래된 대화를 요약했습니다.": {
+  "en": "▸ Older messages were summarized.",
+  "zh": "▸ 已总结较早的对话。"
+ },
+ "▸ 요약하지 못해 오래된 대화를 빼고 이어갑니다.": {
+  "en": "▸ Could not summarize; continuing without the older messages.",
+  "zh": "▸ 无法总结，将省略较早的对话并继续。"
+ },
+ "▸ 자리를 만들려고 오래된 도구 결과를 뺐습니다.": {
+  "en": "▸ Older tool results were removed to make room.",
+  "zh": "▸ 为腾出空间，已移除较早的工具结果。"
+ },
+ "완료   ·   {0:.1f}초": {
+  "en": "Done   ·   {0:.1f} s",
+  "zh": "完成   ·   {0:.1f} 秒"
+ },
+ "기억": {
+  "en": "Memory",
+  "zh": "记忆"
+ },
+ "답변": {
+  "en": "Replies",
+  "zh": "回复"
+ },
+ "온도": {
+  "en": "Temperature",
+  "zh": "温度"
+ },
+ "이미지 수정은 WAI 같은 일반 SDXL 모델이나 Anima, Krea 2에서 쓸 수 있습니다.": {
+  "en": "Image editing needs a regular SDXL model such as WAI, or Anima or Krea 2.",
+  "zh": "修改图像需要选择 WAI 等普通 SDXL 模型、Anima 或 Krea 2。"
+ },
+ "SDXL 전체 체크포인트나 Krea 2, Anima 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다.": {
+  "en": "Choose a full SDXL checkpoint or a Krea 2 or Anima model. LoRA and standalone VAE files are not supported.",
+  "zh": "请选择完整的 SDXL 检查点或 Krea 2、Anima 模型。不支持单独的 LoRA 或 VAE 文件。"
+ },
+ "GGUF 텍스트 모델  ·  Qwen4 .strata  ·  SDXL · Krea 2 · Anima .safetensors": {
+  "en": "GGUF text models  ·  Qwen4 .strata  ·  SDXL · Krea 2 · Anima .safetensors",
+  "zh": "GGUF 文本模型  ·  Qwen4 .strata  ·  SDXL · Krea 2 · Anima .safetensors"
+ },
+ "GGUF, .strata 또는 SDXL · Krea 2 · Anima .safetensors 파일을 선택하세요.": {
+  "en": "Choose a GGUF, .strata or SDXL · Krea 2 · Anima .safetensors file.",
+  "zh": "请选择 GGUF、.strata 或 SDXL · Krea 2 · Anima .safetensors 文件。"
+ },
+ "모델은 비상업용만 가능 · 만든 이미지는 상업적 이용 가능": {
+  "en": "Model for non-commercial use only · images may be used commercially",
+  "zh": "模型仅限非商业用途 · 生成的图像可商用"
+ },
+ "애니 이미지 · 품질 우선": {
+  "en": "Anime images · quality first",
+  "zh": "动漫图像 · 质量优先"
+ },
+ "애니 이미지 · 빠르게 만들기": {
+  "en": "Anime images · fast",
+  "zh": "动漫图像 · 快速生成"
+ },
+ "WAI 제작자의 Anima 변형 · Civitai 로그인 필요": {
+  "en": "Anima variant by the maker of WAI · needs a Civitai sign-in",
+  "zh": "WAI 作者的 Anima 变体 · 需登录 Civitai"
+ },
+ "선택한 파일이 배포된 원본과 다릅니다.": {
+  "en": "The chosen file is not the published original.",
+  "zh": "所选文件与发布的原文件不符。"
+ },
+ "배포처에서 받은 파일을 먼저 선택하세요.": {
+  "en": "Choose the file you downloaded from the publisher first.",
+  "zh": "请先选择从发布页下载的文件。"
+ },
+ "{0}은(는) 배포처에 로그인해야 받을 수 있습니다.\n\n1. 배포처를 열어 로그인하고 {1} ({2})을 받으세요.\n2. 받은 파일을 선택하면 원본인지 확인한 뒤 등록합니다.": {
+  "en": "{0} can only be downloaded after signing in to the publisher’s site.\n\n1. Open the page, sign in and download {1} ({2}).\n2. Choose the downloaded file. The app checks that it is the original and adds it.",
+  "zh": "{0} 需要登录发布网站才能下载。\n\n1. 打开发布页，登录并下载 {1}（{2}）。\n2. 选择下载的文件，应用会确认其为原文件后添加。"
+ },
+ "배포처 열기": {
+  "en": "Open page",
+  "zh": "打开发布页"
+ },
+ "받은 파일 선택": {
+  "en": "Choose downloaded file",
+  "zh": "选择已下载的文件"
+ },
+ "바꾼 설정은 바로 저장됩니다.": {
+  "en": "Changes are saved right away.",
+  "zh": "更改会立即保存。"
+ },
+ "저장했습니다.": {
+  "en": "Saved.",
+  "zh": "已保存。"
+ },
+ "일반": {
+  "en": "General",
+  "zh": "常规"
+ },
+ "프로그램 연결": {
+  "en": "Programs",
+  "zh": "连接程序"
+ },
+ "PC 상태": {
+  "en": "This PC",
+  "zh": "电脑状态"
+ },
+ "{0}초마다": {
+  "en": "Every {0} s",
+  "zh": "每 {0} 秒"
+ },
+ "앱을 다시 시작하면 바뀝니다.": {
+  "en": "Takes effect after a restart.",
+  "zh": "重启应用后生效。"
+ },
+ "시작 모델": {
+  "en": "Startup model",
+  "zh": "启动模型"
+ },
+ "앱을 켰을 때 선택되어 있을 대화 모델": {
+  "en": "The chat model selected when the app opens",
+  "zh": "打开应用时默认选择的对话模型"
+ },
+ "성능 그래프": {
+  "en": "Performance graphs",
+  "zh": "性能图表"
+ },
+ "사용 통계에서 그래프를 새로 그리는 간격": {
+  "en": "How often the graphs in Usage are redrawn",
+  "zh": "使用统计中图表的刷新间隔"
+ },
+ "지금 다시 시작": {
+  "en": "Restart now",
+  "zh": "立即重启"
+ },
+ "{0} 토큰": {
+  "en": "{0} tokens",
+  "zh": "{0} 词元"
+ },
+ "늘 지킬 규칙": {
+  "en": "Rules for every reply",
+  "zh": "始终遵守的规则"
+ },
+ "예) 존댓말로 짧게 답해 줘. 파이썬 코드에는 타입 힌트를 넣어 줘.": {
+  "en": "Example: Keep answers short. Add type hints to Python code.",
+  "zh": "例如：回答要简短。Python 代码请加上类型提示。"
+ },
+ "답변 길이": {
+  "en": "Reply length",
+  "zh": "回复长度"
+ },
+ "답변이 중간에 끊기면 늘리세요.": {
+  "en": "Raise this if replies get cut off.",
+  "zh": "如果回复被截断，请调大。"
+ },
+ "낮으면 정확하고 일정하게, 높으면 자유롭게 답합니다. 코딩은 0.3이 무난합니다.": {
+  "en": "Lower is steadier, higher is freer. 0.3 works well for coding.",
+  "zh": "越低越稳定，越高越自由。编程用 0.3 较合适。"
+ },
+ "낮추면 뻔한 단어만 고릅니다. 잘 모르면 자동으로 두세요.": {
+  "en": "Lower sticks to predictable words. Leave on Auto if unsure.",
+  "zh": "调低后用词更保守。不确定就保持自动。"
+ },
+ "도구 사용 횟수": {
+  "en": "Tool uses",
+  "zh": "工具使用次数"
+ },
+ "답변 하나를 쓰는 동안 도구를 쓸 수 있는 최대 횟수": {
+  "en": "The most times tools can be used for one reply",
+  "zh": "单次回复中最多使用工具的次数"
+ },
+ "처음 값으로 되돌리기": {
+  "en": "Reset to defaults",
+  "zh": "恢复默认值"
+ },
+ "자동 (최대 {0})": {
+  "en": "Auto (up to {0})",
+  "zh": "自动（最多 {0}）"
+ },
+ "모델이 허용하는 만큼": {
+  "en": "As much as the model allows",
+  "zh": "模型允许的最大量"
+ },
+ "요약해서 기억": {
+  "en": "Keep a summary",
+  "zh": "保留总结"
+ },
+ "잊어버리기": {
+  "en": "Forget",
+  "zh": "忘记"
+ },
+ "도구로 한 일도 기억": {
+  "en": "Remember tool work",
+  "zh": "记住工具操作"
+ },
+ "기억할 분량": {
+  "en": "How much to remember",
+  "zh": "记忆量"
+ },
+ "분량을 넘긴 옛 대화": {
+  "en": "Older messages past the limit",
+  "zh": "超出记忆量的旧对话"
+ },
+ "화면에 보이는 대화는 지워지지 않습니다.": {
+  "en": "Messages on screen are never deleted.",
+  "zh": "屏幕上的对话不会被删除。"
+ },
+ "앞에서 어떤 파일을 읽고 고쳤는지 잊지 않습니다.": {
+  "en": "Remembers which files it read and changed earlier.",
+  "zh": "记住之前读取和修改过哪些文件。"
+ },
+ "이 대화의 요약": {
+  "en": "Summary of this chat",
+  "zh": "本对话的总结"
+ },
+ "요약 지우기": {
+  "en": "Delete summary",
+  "zh": "删除总结"
+ },
+ "모델은 앞의 메시지 {0}개 대신 이 글을 읽습니다. 틀린 곳은 고치세요.": {
+  "en": "The model reads this instead of the first {0} messages. Fix anything that is wrong.",
+  "zh": "模型会读取这段文字，而不是前 {0} 条消息。如有错误请修改。"
+ },
+ "요약 없이 앞부분을 잊었습니다.": {
+  "en": "The first part was forgotten without a summary.",
+  "zh": "前面的内容已忘记，没有总结。"
+ },
+ "많을수록 앞 이야기를 잘 기억하지만 답이 늦어집니다.": {
+  "en": "More means better recall but slower replies.",
+  "zh": "越多记得越牢，但回复越慢。"
+ },
+ "지금 대화: {0} 중 {1} 사용": {
+  "en": "This chat: {1} of {0} used",
+  "zh": "当前对话：已用 {1}，共 {0}"
+ },
+ "페이지 파일": {
+  "en": "Page file",
+  "zh": "页面文件"
+ },
+ "페이지 파일 위치": {
+  "en": "Page file location",
+  "zh": "页面文件位置"
+ },
+ "Windows에 저장된 설정": {
+  "en": "Stored in Windows",
+  "zh": "Windows 中保存的设置"
+ },
+ "페이지 파일 설정이 바뀌었습니다. PC를 다시 시작하면 적용됩니다.": {
+  "en": "The page file settings changed. Restart the PC to apply them.",
+  "zh": "页面文件设置已更改，重启电脑后生效。"
+ },
+ "Blender를 추가하면 말로 모델링을 시킬 수 있습니다.\n다른 MCP 프로그램은 서버 추가로 연결하세요.": {
+  "en": "Add Blender to model by asking in chat.\nUse Add server for other MCP programs.",
+  "zh": "添加 Blender 后即可用文字建模。\n其他 MCP 程序请用“添加服务器”连接。"
+ },
+ "채팅 입력창 아래의 도구를 켜면 여기서 허용한 일을 합니다.": {
+  "en": "Turn on Tools below the message box to use what you allow here.",
+  "zh": "开启输入框下方的“工具”后，即可使用此处允许的功能。"
+ },
+ "모델이 파일로 할 수 있는 일을 정합니다. 채팅 입력창 아래의 도구를 켜야 작동합니다.": {
+  "en": "Choose what the model may do with files. Works when Tools below the message box is on.",
+  "zh": "设置模型可对文件执行的操作。需开启输入框下方的“工具”。"
+ },
+ "파일 읽기": {
+  "en": "Read files",
+  "zh": "读取文件"
+ },
+ "파일 고치기": {
+  "en": "Edit files",
+  "zh": "修改文件"
+ },
+ "새 파일 만들기": {
+  "en": "Create files",
+  "zh": "新建文件"
+ },
+ "매번 묻기": {
+  "en": "Ask each time",
+  "zh": "每次询问"
+ },
+ "파일 권한": {
+  "en": "File access",
+  "zh": "文件权限"
+ },
+ "열어 볼 수 있는 폴더": {
+  "en": "Folders the model can open",
+  "zh": "可访问的文件夹"
+ },
+ "채팅에서 이미지 만들기": {
+  "en": "Images in chat",
+  "zh": "在对话中生成图像"
+ },
+ "\"고양이 그려 줘\"처럼 채팅으로 이미지를 만들고 고칩니다. 채팅 입력창 아래의 도구를 켜야 작동합니다.": {
+  "en": "Make and edit images by asking in chat, like “draw a cat”. Works when Tools below the message box is on.",
+  "zh": "在对话中说“画一只猫”即可生成或修改图像。需开启输入框下方的“工具”。"
+ },
+ "한 번에 1~2분쯤 걸리며, 그동안 대화는 잠시 멈춥니다. 답변 하나에 4장까지 만듭니다.": {
+  "en": "Takes about 1–2 minutes each time, and the chat pauses meanwhile. Up to 4 images per reply.",
+  "zh": "每次约需 1～2 分钟，期间对话会暂停。每条回复最多 4 张。"
+ },
+ "그릴 모델": {
+  "en": "Image model",
+  "zh": "图像模型"
+ },
+ "그리기 전에 먼저 묻기": {
+  "en": "Ask before making an image",
+  "zh": "生成前先询问"
+ },
+ "무언가 바꾸기 전에 먼저 묻기": {
+  "en": "Ask before changing anything",
+  "zh": "更改内容前先询问"
+ },
+ "안전 모드 · 파일과 인터넷을 건드리는 코드 막기": {
+  "en": "Safe mode · block code that touches files or the internet",
+  "zh": "安全模式 · 阻止访问文件和网络的代码"
+ },
+ "도구를 켜고 메시지를 보내면 자동으로 연결합니다.": {
+  "en": "Connects automatically when you send a message with Tools on.",
+  "zh": "开启工具并发送消息时会自动连接。"
+ },
+ "아직 없습니다. 프로젝트를 열거나 폴더를 추가하세요.": {
+  "en": "None yet. Open a project or add a folder.",
+  "zh": "暂无。请打开项目或添加文件夹。"
+ },
+ "모델이 기억하는 대화의 양 · 누르면 바꿀 수 있습니다": {
+  "en": "How much of the chat the model remembers · Click to change",
+  "zh": "模型记住的对话量 · 点击可更改"
+ },
+ "대화 모델이 알아서 고르기": {
+  "en": "Let the chat model choose",
+  "zh": "由对话模型选择"
+ },
+ "이 모델로는 이미지를 고칠 수 없습니다. WAI, Anima, Krea 2 중에서 고르세요.": {
+  "en": "This model cannot edit images. Choose WAI, Anima or Krea 2.",
+  "zh": "此模型无法修改图像，请选择 WAI、Anima 或 Krea 2。"
+ },
+ "이 모델은 수정을 못 해서, 고칠 때는 {0}를 씁니다.": {
+  "en": "This model cannot edit, so {0} is used for edits.",
+  "zh": "此模型不能修改图像，修改时会使用 {0}。"
+ },
+ "고칠 때도 이 모델을 씁니다. 말한 부분만 바꿉니다.": {
+  "en": "Also used for edits. Changes only what you ask for.",
+  "zh": "修改时也使用此模型，只改动你说的部分。"
+ },
+ "고칠 때도 이 모델을 씁니다. 원본을 보고 다시 그리기 때문에 다른 부분도 조금 달라질 수 있습니다.": {
+  "en": "Also used for edits. It redraws from the original, so other parts may change a little.",
+  "zh": "修改时也使用此模型。它会参照原图重绘，其他部分可能略有变化。"
+ },
+ "작업이 끝난 뒤 대화를 지울 수 있습니다.": {
+  "en": "You can delete this chat when its work is done.",
+  "zh": "任务完成后才能删除此对话。"
+ },
+ "수정안은 지금 하는 작업이 끝난 뒤 보낼 수 있습니다.": {
+  "en": "Edit requests can be sent once the current work is done.",
+  "zh": "当前任务完成后才能发送修改建议请求。"
+ },
+ "지금 하는 작업이 끝나면 이어서 처리합니다.": {
+  "en": "Runs after the current work is done.",
+  "zh": "当前任务完成后会接着处理。"
+ },
+ "● 표시된 대화에서 실행 여부를 묻고 있습니다.": {
+  "en": "The chat marked ● is asking for permission.",
+  "zh": "标有 ● 的对话正在请求许可。"
+ },
+ "프로젝트가 바뀌어 수정안을 적용할 수 없습니다. 코드는 대화에 있습니다.": {
+  "en": "The project changed, so the edit can't be applied. The code is in the chat.",
+  "zh": "项目已更换，无法应用修改。代码保留在对话中。"
+ },
+ "차례를 기다리는 요청이 {0}개 있습니다. 닫으면 사라집니다.": {
+  "en": "{0} waiting requests will be lost if you close the app.",
+  "zh": "还有 {0} 个请求在排队，关闭后会丢失。"
+ },
+ "앞의 작업이 끝나면 이어서 처리합니다.": {
+  "en": "Added. It runs after the work before it.",
+  "zh": "已加入队列，前面的任务完成后会接着处理。"
+ },
+ "앞의 작업이 실패해 멈췄습니다.": {
+  "en": "Paused because the last request failed.",
+  "zh": "上一个任务失败，队列已暂停。"
+ },
+ "이어서 처리": {
+  "en": "Continue",
+  "zh": "继续处理"
+ },
+ "대기": {
+  "en": "Waiting",
+  "zh": "等待中"
+ },
+ "다른 대화": {
+  "en": "Another chat",
+  "zh": "其他对话"
+ },
+ "보내지 않기": {
+  "en": "Don't send",
+  "zh": "取消发送"
+ },
+ "외 {0}개 대기 중": {
+  "en": "{0} more waiting",
+  "zh": "还有 {0} 个在等待"
+ },
+ "지금 하는 작업이 끝난 뒤 다시 눌러 주세요.": {
+  "en": "Try again when the current work is done.",
+  "zh": "请在当前任务完成后再试。"
+ },
+ "지금 하는 작업이 끝난 뒤 지울 수 있습니다.": {
+  "en": "You can delete models when the current work is done.",
+  "zh": "当前任务完成后才能删除模型。"
+ },
+ "받는 중인 모델입니다. 먼저 중지하세요.": {
+  "en": "This model is being downloaded. Stop the download first.",
+  "zh": "该模型正在下载，请先停止。"
+ },
+ "직접 추가한 .strata 모델이 이 모델의 설정을 씁니다. 그 모델부터 목록에서 빼세요.": {
+  "en": "A .strata model you added uses this model's settings. Remove that one from the list first.",
+  "zh": "您添加的 .strata 模型正在使用此模型的设置，请先将其从列表中移除。"
+ },
+ "모델 삭제": {
+  "en": "Delete model",
+  "zh": "删除模型"
+ },
+ "지울 파일이 없습니다. 다른 모델이 쓰고 있거나 이미 지워졌습니다.": {
+  "en": "There is nothing to delete. Another model uses the files, or they are already gone.",
+  "zh": "没有可删除的文件。文件正被其他模型使用，或已被删除。"
+ },
+ "{0}을(를) 이 PC에서 지울까요? {1}가 비워집니다.": {
+  "en": "Delete {0} from this PC? This frees {1}.",
+  "zh": "要从这台电脑删除 {0} 吗？将释放 {1}。"
+ },
+ "외 {0}개": {
+  "en": "and {0} more",
+  "zh": "以及另外 {0} 个"
+ },
+ "다른 모델도 쓰는 파일은 남겨 둡니다.": {
+  "en": "Files that other models use are kept.",
+  "zh": "其他模型也在使用的文件会保留。"
+ },
+ "휴지통에 남지 않습니다. 다시 쓰려면 파일을 새로 받아야 합니다.": {
+  "en": "The files don't go to the Recycle Bin. To use the model again, you have to download it again.",
+  "zh": "文件不会进入回收站。再次使用时需要重新下载。"
+ },
+ "지우지 못한 파일이 있습니다.": {
+  "en": "Some files could not be deleted.",
+  "zh": "部分文件无法删除。"
+ },
+ "{0}을(를) 지웠습니다.": {
+  "en": "Deleted {0}.",
+  "zh": "已删除 {0}。"
+ },
+ "목록에서 빼기": {
+  "en": "Remove from list",
+  "zh": "从列表移除"
+ },
+ "지금 하는 작업이 끝난 뒤 뺄 수 있습니다.": {
+  "en": "You can remove it when the current work is done.",
+  "zh": "当前任务完成后才能移除。"
+ },
+ "{0}을(를) 목록에서 뺄까요? 파일은 그대로 둡니다.": {
+  "en": "Remove {0} from the list? The file stays where it is.",
+  "zh": "要从列表中移除 {0} 吗？文件会保留。"
+ },
+ "이미지 생성·수정": {
+  "en": "Create and edit images",
+  "zh": "图像生成与修改"
+ },
+ "도구를 사용 중입니다. 답변이 끝나면 변경할 수 있습니다.": {
+  "en": "Tools are in use. Wait for the reply to finish before changing settings.",
+  "zh": "工具正在使用中。回复结束后即可更改设置。"
+ },
+ "생성·수정 전에 확인": {
+  "en": "Ask before creating or editing",
+  "zh": "生成或修改前询问"
+ },
+ "수정 모델 · {0}": {
+  "en": "Editing model · {0}",
+  "zh": "修改模型 · {0}"
+ },
+ "수정 모델 없음": {
+  "en": "No editing model available",
+  "zh": "无可用的修改模型"
+ },
+ "원본과 수정 지시를 함께 사용합니다. 결과는 모델에 따라 달라집니다.": {
+  "en": "Uses the original image and your instructions. Results vary by model.",
+  "zh": "根据原图和指令修改。结果因模型而异。"
+ },
+ "결과 이미지가 없거나 읽을 수 없습니다.": {
+  "en": "The output image is missing or unreadable.",
+  "zh": "结果图片不存在或无法读取。"
+ },
+ "결과가 원본과 동일합니다. 수정 강도나 지시를 바꿔 보세요.": {
+  "en": "The output is identical to the source. Try a different strength or instruction.",
+  "zh": "结果与原图相同，请调整修改强度或指令。"
+ },
+ "이미지 작업을 실행하지 않았습니다. 입력창의 도구를 켜고 다시 보내세요.": {
+  "en": "No image action ran. Turn on Tools below the message box and resend.",
+  "zh": "未执行图像操作。请开启输入框下方的工具后重新发送。"
+ },
+ "도구와 권한 → 이미지 생성·수정에서 모델을 선택하고 사용을 켜세요.": {
+  "en": "Open Tools and permissions → Create and edit images, enable it and choose a model.",
+  "zh": "在工具与权限 → 图像生成与修改中开启功能并选择模型。"
+ },
+ "수정을 지원하는 이미지 모델을 선택하세요.": {
+  "en": "Choose an image model that supports editing.",
+  "zh": "请选择支持修改的图像模型。"
+ },
+ "수정할 원본이 없습니다. 이미지를 첨부하고 다시 보내세요.": {
+  "en": "No source image found. Attach an image and resend.",
+  "zh": "没有可供修改的原图，请附上图片后重新发送。"
+ },
+ "이미지 도구에 연결되지 않았습니다. 도구와 권한을 확인하세요.": {
+  "en": "Image tools are unavailable. Check Tools and permissions.",
+  "zh": "图像工具不可用，请检查工具与权限。"
+ },
+ "모델이 요청한 이미지 도구를 호출하지 않아 결과가 없습니다.": {
+  "en": "The model did not call the requested image tool. No output was created.",
+  "zh": "模型未调用所需的图像工具，未生成结果。"
+ },
+ "이미지가 생성되지 않았습니다. 실행 기록을 확인하세요.": {
+  "en": "No image was created. Check the tool history.",
+  "zh": "未生成图片，请查看执行记录。"
+ },
+ "이미지 수정 요청 형식이 올바르지 않습니다.": {
+  "en": "Invalid image edit request.",
+  "zh": "图像修改请求格式无效。"
+ },
+ "지정한 원본을 이 대화에서 찾을 수 없습니다. 이미지를 다시 첨부하세요.": {
+  "en": "Source not found in this chat. Attach the image again.",
+  "zh": "此对话中找不到指定原图，请重新附上图片。"
+ },
+ "승인하지 않아 이미지 수정을 실행하지 않았습니다.": {
+  "en": "The edit was declined. No image was changed.",
+  "zh": "未获批准，未执行图像修改。"
+ },
+ "이미지 수정 실패 · {0}": {
+  "en": "Image edit failed · {0}",
+  "zh": "图像修改失败 · {0}"
+ },
+ "원본을 바탕으로 새 이미지 파일을 저장했습니다. 결과를 확인해 주세요.": {
+  "en": "Saved a new image based on the original. Please review the result.",
+  "zh": "已根据原图保存新图片，请检查结果。"
+ },
+ "채팅에서 도구 사용": {
+  "en": "Use tools in chat",
+  "zh": "在对话中使用工具"
+ },
+ "폴더를 열거나 이미지 또는 프로그램을 먼저 켜세요.": {
+  "en": "Open a folder or enable images or a program first.",
+  "zh": "请先打开文件夹或开启图像工具或程序。"
+ },
+ "채팅에서 도구를 사용하려면 위 스위치를 켜세요.": {
+  "en": "Turn on the switch above to use tools in chat.",
+  "zh": "开启上方开关后即可在对话中使用工具。"
+ },
+ "이번 답변에 확인된 이미지 결과가 없습니다. 도구 사용과 원본 이미지를 확인하세요.": {
+  "en": "No image output was verified for this reply. Check tool access and the source image.",
+  "zh": "本次回复没有可验证的图片结果。请检查工具开关和原图。"
+ },
+ "텍스트 또는 첫 이미지로 영상과 소리 생성 · 4B 인코더": {
+  "en": "Text or first frame to video with audio · 4B encoder",
+  "zh": "文字或首帧生成有声视频 · 4B 编码器"
+ },
+ "8단계 영상 생성 · H3 인코더와 VAE 공유": {
+  "en": "8-step video · Uses the H3 encoder and VAEs",
+  "zh": "8 步生成视频 · 与 H3 共用编码器和 VAE"
+ },
+ "영상 스튜디오": {
+  "en": "Video Studio",
+  "zh": "视频工作室"
+ },
+ "현재 작업이 끝나면 영상을 만들 수 있습니다.": {
+  "en": "Wait for the current job to finish before creating a video.",
+  "zh": "当前任务结束后即可生成视频。"
+ },
+ "영상 폴더": {
+  "en": "Video folder",
+  "zh": "视频文件夹"
+ },
+ "소리 생성": {
+  "en": "Generate audio",
+  "zh": "生成声音"
+ },
+ "장면, 움직임, 카메라와 소리를 묘사하세요.": {
+  "en": "Describe the scene, motion, camera and sound.",
+  "zh": "请描述场景、动作、镜头和声音。"
+ },
+ "첫 이미지 · 선택": {
+  "en": "First frame · Optional",
+  "zh": "首帧（可选）"
+ },
+ "스튜디오 이미지 사용": {
+  "en": "Use studio image",
+  "zh": "使用工作室图片"
+ },
+ "이미지 빼기": {
+  "en": "Remove image",
+  "zh": "移除图片"
+ },
+ "{0}초": {
+  "en": "{0} s",
+  "zh": "{0} 秒"
+ },
+ "길이": {
+  "en": "Duration",
+  "zh": "时长"
+ },
+ "영상 열기": {
+  "en": "Open video",
+  "zh": "打开视频"
+ },
+ "영상 만들기": {
+  "en": "Create video",
+  "zh": "生成视频"
+ },
+ "필요한 파일 · {0:.1f} GB": {
+  "en": "Required files · {0:.1f} GB",
+  "zh": "所需文件 · {0:.1f} GB"
+ },
+ "로컬 실행 · 첫 이미지는 중앙을 기준으로 잘립니다. 긴 영상은 더 많은 메모리가 필요합니다.": {
+  "en": "Runs locally. The first frame is center-cropped. Longer clips need more memory.",
+  "zh": "本地运行。首帧会居中裁剪。视频越长，需要的内存越多。"
+ },
+ "파일을 열 수 없습니다. {0}": {
+  "en": "Cannot open {0}",
+  "zh": "无法打开 {0}"
+ },
+ "장면 설명을 입력하세요.": {
+  "en": "Describe the scene first.",
+  "zh": "请先描述场景。"
+ },
+ "영상 엔진이 없습니다. {0}": {
+  "en": "Video engine missing at {0}",
+  "zh": "未找到视频引擎 {0}"
+ },
+ "첫 이미지를 저장할 수 없습니다.": {
+  "en": "Cannot save the first frame.",
+  "zh": "无法保存首帧。"
+ },
+ "영상 생성 중 · {0}초 · 시드 {1}": {
+  "en": "Generating video · {0} s · Seed {1}",
+  "zh": "正在生成视频 · {0} 秒 · 种子 {1}"
+ },
+ "영상 생성을 중지했습니다.": {
+  "en": "Video generation stopped.",
+  "zh": "视频生成已停止。"
+ },
+ "저장 완료 · {0}": {
+  "en": "Saved · {0}",
+  "zh": "已保存 · {0}"
+ },
+ "영상을 저장하지 못했습니다. 해상도와 길이를 줄여 보세요.": {
+  "en": "No video was saved. Try a smaller size and a shorter clip.",
+  "zh": "未保存视频。请尝试降低分辨率并缩短时长。"
+ },
+ "진행 중인 영상 생성을 중지할까요?": {
+  "en": "Stop generating this video?",
+  "zh": "停止生成当前视频吗？"
+ },
+ "영상으로 만들기": {
+  "en": "Turn into video",
+  "zh": "转为视频"
+ },
+ "최근 영상": {
+  "en": "Recent videos",
+  "zh": "最近的视频"
+ },
+ "영상 미리보기": {
+  "en": "Video preview",
+  "zh": "视频预览"
+ },
+ "무음 미리보기": {
+  "en": "Silent preview",
+  "zh": "静音预览"
+ },
+ "설명을 입력하거나 첫 이미지를 선택하세요.": {
+  "en": "Enter a prompt or choose a first frame.",
+  "zh": "输入描述或选择首帧。"
+ },
+ "미리보기를 열 수 없습니다.": {
+  "en": "Preview unavailable.",
+  "zh": "无法预览。"
+ },
+ "영상 생성이 끝난 뒤 다시 시도하세요.": {
+  "en": "Try again when the video is ready.",
+  "zh": "请等待视频生成结束后再试。"
+ },
+ "종료하면 생성 중인 영상이 사라집니다.": {
+  "en": "Closing will discard the video in progress.",
+  "zh": "退出会丢失正在生成的视频。"
+ },
+ "첫 이미지 · 가운데 맞춤": {
+  "en": "First frame · Center crop",
+  "zh": "首帧 · 居中裁剪"
+ },
+ "영상 생성 중": {
+  "en": "Creating video",
+  "zh": "正在生成视频"
+ },
+ "64~4096 px · 예시 640 x 360": {
+  "en": "64–4096 px · e.g. 640 x 360",
+  "zh": "64–4096 px · 例如 640 x 360"
+ },
+ "{0} 생성 후 중앙 자르기": {
+  "en": "Center crop from {0}",
+  "zh": "从 {0} 居中裁剪"
+ },
+ "영상 크기를 맞추는 중": {
+  "en": "Cropping video",
+  "zh": "正在裁剪视频"
+ },
+ "이 모델은 이미지 수정을 지원하지 않습니다. 다른 모델을 선택하세요.": {
+  "en": "Choose a model that supports image editing.",
+  "zh": "请选择支持图片编辑的模型。"
+ },
+ "수정할 수 있는 모델을 선택하세요. {0}": {
+  "en": "Choose an editing model. {0}",
+  "zh": "请选择可编辑图片的模型。{0}"
+ },
+ "이미지를 추가했습니다. 바꿀 부분을 설명하세요.": {
+  "en": "Image added. Describe what to change.",
+  "zh": "已添加图片。请描述要修改的部分。"
+ },
+ "이미지를 추가했습니다. 원하는 결과를 설명하세요.": {
+  "en": "Image added. Describe the desired result.",
+  "zh": "已添加图片。请描述期望效果。"
+ },
+ "결과 이미지를 확인하지 못했습니다.": {
+  "en": "Could not verify the output image.",
+  "zh": "无法验证生成的图片。"
+ },
+ "작업 중": {
+  "en": "Working",
+  "zh": "处理中"
+ },
+ "모델 실행 중": {
+  "en": "Model running",
+  "zh": "模型运行中"
+ },
+ "실행 준비됨": {
+  "en": "Ready",
+  "zh": "就绪"
+ },
+ "모델 필요": {
+  "en": "Model required",
+  "zh": "需要模型"
+ },
+ "생성 설정 불러오기": {
+  "en": "Load settings",
+  "zh": "载入生成设置"
+ },
+ "모델 관리": {
+  "en": "Models",
+  "zh": "模型管理"
+ },
+ "모델 종료": {
+  "en": "Unload model",
+  "zh": "卸载模型"
+ },
+ "참고 이미지": {
+  "en": "Reference image",
+  "zh": "参考图"
+ },
+ "원본 비율에 맞추기": {
+  "en": "Match image ratio",
+  "zh": "匹配原图比例"
+ },
+ "사용할 모델을 준비해 주세요": {
+  "en": "Choose your first model",
+  "zh": "请选择第一个模型"
+ },
+ "내 모델 불러오기": {
+  "en": "Import model",
+  "zh": "导入模型"
+ },
+ "모델은 이 컴퓨터에서 실행됩니다.": {
+  "en": "Models run on this computer.",
+  "zh": "模型在本机运行。"
+ },
+ "등록된 모델 없음": {
+  "en": "No models yet",
+  "zh": "暂无模型"
+ },
+ "필요한 파일을 먼저 받아 주세요.": {
+  "en": "Download the required files first.",
+  "zh": "请先下载所需文件。"
+ },
+ "선택됨": {
+  "en": "Selected",
+  "zh": "已选择"
+ },
+ "등록": {
+  "en": "Add model",
+  "zh": "添加模型"
+ },
+ "영상": {
+  "en": "Video",
+  "zh": "视频"
+ },
+ "모델 검색": {
+  "en": "Find a model",
+  "zh": "搜索模型"
+ },
+ "다운로드 취소 및 파일 삭제": {
+  "en": "Discard partial file",
+  "zh": "删除未下载完的文件"
+ },
+ "답변 지침": {
+  "en": "Instructions",
+  "zh": "回答要求"
+ },
+ "답변 다양성": {
+  "en": "Response variety",
+  "zh": "回答多样性"
+ },
+ "낮을수록 답변이 일정해집니다.": {
+  "en": "Lower values give more consistent answers.",
+  "zh": "数值越低，回答越稳定。"
+ },
+ "단어 선택 범위": {
+  "en": "Word choice",
+  "zh": "选词范围"
+ },
+ "낮출수록 자주 쓰는 단어를 고릅니다.": {
+  "en": "Lower values favor common words.",
+  "zh": "数值越低，越倾向于常用词。"
+ },
+ "최대 도구 사용 횟수": {
+  "en": "Tool call limit",
+  "zh": "工具调用上限"
+ },
+ "저장하지 않은 변경 사항이 있습니다.": {
+  "en": "Unsaved changes",
+  "zh": "有未保存的更改。"
+ },
+ "작업이 끝난 뒤 저장하세요.": {
+  "en": "Wait until the task finishes to save.",
+  "zh": "请等任务完成后再保存。"
+ },
+ "변경한 설정을 저장할까요?": {
+  "en": "Save your changes?",
+  "zh": "保存更改吗？"
+ },
+ "디스크 여유 공간 {0}": {
+  "en": "Free disk space  {0}",
+  "zh": "磁盘可用空间 {0}"
+ },
+ "대화, 이미지, 영상 탭에서 모델을 받거나 내 모델을 불러오세요.": {
+  "en": "Download a model from a category above or import a local file.",
+  "zh": "请在上方分类中下载模型或导入本地文件。"
+ },
+ "결과 열기": {
+  "en": "Open result",
+  "zh": "打开结果"
+ },
+ "결과 파일을 찾을 수 없습니다.": {
+  "en": "Result file not found.",
+  "zh": "找不到结果文件。"
+ },
+ "모델 불러오는 중": {
+  "en": "Loading model",
+  "zh": "正在加载模型"
+ },
+ "사용 중": {
+  "en": "In use",
+  "zh": "使用中"
+ },
+ "모델 선택": {
+  "en": "Choose a model",
+  "zh": "选择模型"
+ },
+ "모델 관리에서 모델을 받거나 불러오세요.": {
+  "en": "Get or import a model in Models.",
+  "zh": "请在“模型管理”中下载或导入模型。"
+ },
+ "모델 관리에서 Compact 또는 Balanced를 먼저 받아 주세요.": {
+  "en": "Get Compact or Balanced in Models first.",
+  "zh": "请先在“模型管理”中下载 Compact 或 Balanced。"
+ },
+ "모델 관리에서 Krea 2를 먼저 받아 주세요.": {
+  "en": "Get Krea 2 in Models first.",
+  "zh": "请先在“模型管理”中下载 Krea 2。"
+ },
+ "모델 관리에서 Anima를 먼저 받아 주세요.": {
+  "en": "Get Anima in Models first.",
+  "zh": "请先在“模型管理”中下载 Anima。"
+ },
+ "모델 관리에서 Qwen4 Vision을 받아 주세요.": {
+  "en": "Get Qwen4 Vision in Models.",
+  "zh": "请在“模型管理”中下载 Qwen4 Vision。"
+ },
+ "이미지 모델이 없습니다. 모델 관리에서 먼저 받아 주세요.": {
+  "en": "There is no image model. Get one in Models first.",
+  "zh": "没有图像模型。请先在“模型管理”中下载。"
+ },
+ "모델 관리 열기": {
+  "en": "Open Models",
+  "zh": "打开模型管理"
+ },
+ "도구와 권한에서 도구를 켜세요.": {
+  "en": "Turn on tools in Tools and permissions.",
+  "zh": "请在“工具与权限”中开启工具。"
+ },
+ "참고 이미지 빼기": {
+  "en": "Remove reference image",
+  "zh": "移除参考图"
+ },
+ "설정을 불러왔지만 참고 이미지를 찾지 못했습니다. 다시 선택하세요.": {
+  "en": "Loaded the settings, but the reference image wasn't found. Choose it again.",
+  "zh": "已加载设置，但找不到参考图。请重新选择。"
+ },
+ "참고 이미지를 준비하지 못했습니다.": {
+  "en": "Couldn't prepare the reference image.",
+  "zh": "无法准备参考图。"
+ },
+ "저장한 모델을 쓰려면 참고 이미지를 먼저 빼세요.": {
+  "en": "Remove the reference image before switching to your saved model.",
+  "zh": "切换至已保存的模型前，请先移除参考图。"
+ },
+ "입력창 아래의 도구 스위치와 같습니다. 저장하면 다음에 앱을 켤 때도 이 상태로 시작합니다.": {
+  "en": "Same as the Tools switch below the message box. Once saved, the app also starts this way.",
+  "zh": "与输入框下的工具开关相同。保存后，下次启动应用时也会保持此状态。"
+ },
+ "사용하기": {
+  "en": "Use",
+  "zh": "使用"
+ },
+ "직접 추가한 모델": {
+  "en": "Added by you",
+  "zh": "自行添加的模型"
+ },
+ "파일을 찾을 수 없습니다. 파일을 옮겼다면 다시 불러오세요.": {
+  "en": "File not found. If you moved it, import it again.",
+  "zh": "找不到文件。如果已移动，请重新导入。"
+ },
+ "필요한 파일이 빠졌습니다. 이미지 탭에서 받아 주세요.": {
+  "en": "Some files are missing. Download them in the Images tab.",
+  "zh": "缺少所需文件。请在“图像”分类中下载。"
+ },
+ "파일은 지우지 않습니다.": {
+  "en": "The files stay on this PC.",
+  "zh": "不会删除文件。"
+ },
+ "이 PC에서 모델 파일을 지웁니다.": {
+  "en": "Deletes the model files from this PC.",
+  "zh": "从此电脑删除模型文件。"
+ },
+ "워크플로": {
+  "en": "Workflows",
+  "zh": "工作流"
+ },
+ "워크플로 실행": {
+  "en": "Run workflow",
+  "zh": "运行工作流"
+ },
+ "이름 없는 워크플로": {
+  "en": "Untitled workflow",
+  "zh": "未命名工作流"
+ },
+ "시작할 이미지가 없습니다. 이미지 스튜디오에서 먼저 선택하세요.": {
+  "en": "There is no image to start from. Choose one in Image Studio first.",
+  "zh": "没有起始图像。请先在图像工作室中选择。"
+ },
+ "무엇을 그릴지 적으세요.": {
+  "en": "Describe what to draw.",
+  "zh": "请输入要画的内容。"
+ },
+ "저장한 워크플로": {
+  "en": "Saved workflows",
+  "zh": "已保存的工作流"
+ },
+ "저장하지 않은 워크플로": {
+  "en": "Unsaved workflow",
+  "zh": "未保存的工作流"
+ },
+ "이번에 그릴 것을 적으세요. 예: 눈 내리는 숲속의 여우": {
+  "en": "What to draw this time, e.g. a fox in a snowy forest",
+  "zh": "输入这次要画的内容，例如：雪林中的狐狸"
+ },
+ "새 워크플로": {
+  "en": "New workflow",
+  "zh": "新工作流"
+ },
+ "새로 만들기": {
+  "en": "New",
+  "zh": "新建"
+ },
+ "정사각형": {
+  "en": "Square",
+  "zh": "方形"
+ },
+ "가로": {
+  "en": "Landscape",
+  "zh": "横向"
+ },
+ "세로": {
+  "en": "Portrait",
+  "zh": "纵向"
+ },
+ "모양": {
+  "en": "Shape",
+  "zh": "形状"
+ },
+ "바꾸는 정도": {
+  "en": "Amount of change",
+  "zh": "修改幅度"
+ },
+ "조금": {
+  "en": "A little",
+  "zh": "少量"
+ },
+ "적당히": {
+  "en": "Moderate",
+  "zh": "适中"
+ },
+ "많이": {
+  "en": "A lot",
+  "zh": "大幅"
+ },
+ "크기": {
+  "en": "Size",
+  "zh": "尺寸"
+ },
+ "저장하고 실행": {
+  "en": "Save and run",
+  "zh": "保存并执行"
+ },
+ "바꾼 내용을 저장할까요?": {
+  "en": "Save your changes?",
+  "zh": "要保存更改吗？"
+ },
+ "같은 이름이 있습니다. 다른 이름을 적으세요.": {
+  "en": "That name is taken. Enter another one.",
+  "zh": "名称已存在，请输入其他名称。"
+ },
+ "이름을 적으세요.": {
+  "en": "Enter a name.",
+  "zh": "请输入名称。"
+ },
+ "워크플로 삭제": {
+  "en": "Delete workflow",
+  "zh": "删除工作流"
+ },
+ "실행할 수 있는 워크플로가 없습니다. 이미지 스튜디오의 워크플로에서 먼저 만드세요.": {
+  "en": "No workflow can be run. Create one under Workflows in Image Studio first.",
+  "zh": "没有可运行的工作流。请先在图像工作室的“工作流”中创建。"
+ },
+ "만들기": {
+  "en": "Make",
+  "zh": "生成"
+ },
+ "확대": {
+  "en": "Enlarge",
+  "zh": "放大"
+ },
+ "순서도로 이어서 한 번에 실행": {
+  "en": "Join steps in a flowchart and run them in one go",
+  "zh": "用流程图连接步骤，一次执行"
+ },
+ "그릴 것": {
+  "en": "Prompt",
+  "zh": "绘制内容"
+ },
+ "고정 문구": {
+  "en": "Fixed text",
+  "zh": "固定文字"
+ },
+ "이 단계에 이미지를 연결하세요.": {
+  "en": "Connect an image to this step.",
+  "zh": "请为此步骤连接图像。"
+ },
+ "이미지 파일을 찾을 수 없습니다.": {
+  "en": "The image file was not found.",
+  "zh": "找不到图像文件。"
+ },
+ "이 단계의 모델을 선택하세요.": {
+  "en": "Choose a model for this step.",
+  "zh": "请为此步骤选择模型。"
+ },
+ "무엇을 그릴지 적거나 '그릴 것'을 연결하세요.": {
+  "en": "Describe what to draw, or connect a Prompt box.",
+  "zh": "请输入要画的内容，或连接“绘制内容”。"
+ },
+ "이 단계에서 바꿀 내용을 적으세요.": {
+  "en": "Describe the change for this step.",
+  "zh": "请填写此步骤要修改的内容。"
+ },
+ "중지했습니다.": {
+  "en": "Stopped.",
+  "zh": "已停止。"
+ },
+ "실행할 때 적은 말": {
+  "en": "What you type when running",
+  "zh": "执行时输入的内容"
+ },
+ "비어 있음": {
+  "en": "Empty",
+  "zh": "空"
+ },
+ "스튜디오 이미지": {
+  "en": "Image Studio image",
+  "zh": "图像工作室的图像"
+ },
+ "진행 중": {
+  "en": "Running",
+  "zh": "进行中"
+ },
+ "순서도": {
+  "en": "Flowchart",
+  "zh": "流程图"
+ },
+ "'{0}' 상자 추가": {
+  "en": "Add a '{0}' box",
+  "zh": "添加“{0}”方框"
+ },
+ "되돌리기 · Ctrl+Z": {
+  "en": "Undo · Ctrl+Z",
+  "zh": "撤销 · Ctrl+Z"
+ },
+ "되돌리기": {
+  "en": "Undo",
+  "zh": "撤销"
+ },
+ "전체 보기": {
+  "en": "Fit view",
+  "zh": "显示全部"
+ },
+ "상자는 {0}개까지 넣을 수 있습니다.": {
+  "en": "You can add up to {0} boxes.",
+  "zh": "最多可添加 {0} 个方框。"
+ },
+ "이 두 상자는 이렇게 연결할 수 없습니다.": {
+  "en": "These two boxes can't be joined this way.",
+  "zh": "这两个方框不能这样连接。"
+ },
+ "만드는 법": {
+  "en": "How it works",
+  "zh": "使用方法"
+ },
+ "상자를 누르면 여기서 설정을 바꿉니다.": {
+  "en": "Click a box to change its settings here.",
+  "zh": "点击方框，可在此更改设置。"
+ },
+ "오른쪽 점을 끌어 다른 상자에 놓으면 이어집니다.": {
+  "en": "Drag the dot on the right onto another box to join them.",
+  "zh": "把右侧的圆点拖到另一个方框上即可连接。"
+ },
+ "빈 곳에 놓으면 새 상자를 고를 수 있습니다.": {
+  "en": "Drop it on an empty spot to add a new box.",
+  "zh": "拖到空白处可选择新方框。"
+ },
+ "한 상자에서 여러 상자로 이을 수 있습니다.": {
+  "en": "One box can lead to several others.",
+  "zh": "一个方框可以连接到多个方框。"
+ },
+ "선이나 상자를 누르고 Delete를 누르면 지워집니다.": {
+  "en": "Click a line or box and press Delete to remove it.",
+  "zh": "点击连线或方框后按 Delete 可删除。"
+ },
+ "빈 곳을 끌면 이동하고, 휠로 확대합니다.": {
+  "en": "Drag the background to move, and use the wheel to zoom.",
+  "zh": "拖动空白处可移动，滚轮可缩放。"
+ },
+ "실행할 때 아래 칸에 적은 말이 들어갑니다.": {
+  "en": "Uses what you type below when you run it.",
+  "zh": "使用执行时在下方输入的内容。"
+ },
+ "매번 넣을 말": {
+  "en": "Text to use every time",
+  "zh": "每次使用的文字"
+ },
+ "예: 수채화, 부드러운 빛": {
+  "en": "e.g. watercolor, soft light",
+  "zh": "例如：水彩、柔和光线"
+ },
+ "파일: {0}": {
+  "en": "File: {0}",
+  "zh": "文件：{0}"
+ },
+ "이미지 스튜디오의 참고 이미지를 씁니다. 없으면 보이는 이미지를 씁니다.": {
+  "en": "Uses the reference image in Image Studio, or the image on screen if there is none.",
+  "zh": "使用图像工作室的参考图；没有时使用当前显示的图像。"
+ },
+ "이미지 선택": {
+  "en": "Choose image",
+  "zh": "选择图像"
+ },
+ "함께 넣을 말 (선택)": {
+  "en": "Extra text (optional)",
+  "zh": "附加文字（可选）"
+ },
+ "바꿀 내용": {
+  "en": "What to change",
+  "zh": "修改内容"
+ },
+ "예: 배경을 밤으로 바꿔 줘": {
+  "en": "e.g. make the background night",
+  "zh": "例如：把背景改成夜晚"
+ },
+ "예: 밤, 별이 가득한 하늘": {
+  "en": "e.g. night, starry sky",
+  "zh": "例如：夜晚、满天繁星"
+ },
+ "이 모델은 완성된 모습 전체를 봅니다. '그릴 것'도 이어 주세요.": {
+  "en": "This model needs the whole finished picture described. Connect the Prompt box too.",
+  "zh": "此模型需要描述完整的成品画面。请同时连接“绘制内容”。"
+ },
+ "상자 지우기": {
+  "en": "Remove box",
+  "zh": "删除方框"
+ },
+ "'그릴 것' 상자를 이으면 여기에 적을 수 있습니다.": {
+  "en": "Connect a Prompt box to type here.",
+  "zh": "连接“绘制内容”后可在此输入。"
+ },
+ "실행 중입니다.": {
+  "en": "Running.",
+  "zh": "正在执行。"
+ },
+ "올바른 프로그램 파일이 아닙니다.": {
+  "en": "This isn't a valid program file.",
+  "zh": "这不是有效的程序文件。"
+ },
+ "파일 읽기가 꺼져 있어 폴더 안을 볼 수 없습니다. 도구와 권한에서 켜세요.": {
+  "en": "File reading is off, so the folder can't be looked into. Turn it on in Tools and permissions.",
+  "zh": "文件读取已关闭，无法查看文件夹内容。请在工具与权限中开启。"
+ },
+ "{0} · 폴더는 한 번에 하나만 열 수 있습니다.": {
+  "en": "{0} · Only one folder can be open at a time.",
+  "zh": "{0} · 一次只能打开一个文件夹。"
+ },
+ "폴더를 열었습니다. 모델이 안의 파일을 찾아 읽으며 답합니다.": {
+  "en": "Folder opened. The model finds and reads files in it to answer.",
+  "zh": "文件夹已打开。模型会查找并读取其中的文件来回答。"
+ },
+ "폴더 · {0}": {
+  "en": "Folder · {0}",
+  "zh": "文件夹 · {0}"
+ },
+ "목록에서 빼기 · 파일은 지우지 않습니다": {
+  "en": "Remove from the list · No files are deleted",
+  "zh": "从列表移除 · 不会删除文件"
+ },
+ "프로젝트를 목록에서 빼기": {
+  "en": "Remove the project from the list",
+  "zh": "从列表移除项目"
+ },
+ "프로젝트 닫기": {
+  "en": "Close project",
+  "zh": "关闭项目"
+ },
+ "아직 적용하지 않은 수정안이 있습니다. 버리고 프로젝트를 닫을까요?": {
+  "en": "There are changes you haven't applied. Discard them and close the project?",
+  "zh": "有尚未应用的修改方案。要放弃并关闭项目吗？"
+ },
+ "프로젝트를 목록에서 뺐습니다. 파일은 그대로 있습니다.": {
+  "en": "Project removed from the list. Its files are untouched.",
+  "zh": "项目已从列表移除，文件保持不变。"
+ },
+ "이 폴더에 무엇이 있는지 한국어로 설명해 주세요.": {
+  "en": "Please describe what is in this folder.",
+  "zh": "请用中文说明这个文件夹里有什么。"
+ },
+ "이 장면부터 새 영상 만들기": {
+  "en": "New video from this frame",
+  "zh": "从此画面生成新视频"
+ },
+ "막대로 고른 장면을 새 영상의 첫 이미지로 씁니다.": {
+  "en": "Uses the frame chosen with the slider as the first image of a new video.",
+  "zh": "将滑块选中的画面用作新视频的首帧。"
+ },
+ "{0} / {1} 프레임": {
+  "en": "Frame {0} / {1}",
+  "zh": "第 {0} / {1} 帧"
+ },
+ "고른 장면을 첫 이미지로 넣었습니다. 이어질 움직임을 적으세요.": {
+  "en": "The chosen frame is now the first image. Describe what happens next.",
+  "zh": "已将所选画面设为首帧。请描述接下来的动作。"
+ },
+ "장면 꺼내기": {
+  "en": "Take a frame",
+  "zh": "提取画面"
+ },
+ "이미지나 영상을 만드는 상자를 추가하세요.": {
+  "en": "Add a box that makes an image or a video.",
+  "zh": "请添加生成图像或视频的方框。"
+ },
+ "이 단계에 영상을 연결하세요.": {
+  "en": "Connect a video to this step.",
+  "zh": "请为此步骤连接视频。"
+ },
+ "영상 모델이 없습니다. 모델 관리의 영상에서 받으세요.": {
+  "en": "The video model is missing. Get it under Models → Video.",
+  "zh": "缺少视频模型。请在模型管理的视频中下载。"
+ },
+ "장면과 움직임을 적거나 '그릴 것'을 연결하세요.": {
+  "en": "Describe the scene and motion, or connect 'Prompt'.",
+  "zh": "请描述场景和动作，或连接“绘制内容”。"
+ },
+ "{0}번째 프레임": {
+  "en": "Frame {0}",
+  "zh": "第 {0} 帧"
+ },
+ "첫 장면": {
+  "en": "First frame",
+  "zh": "第一帧"
+ },
+ "가운데 장면": {
+  "en": "Middle frame",
+  "zh": "中间帧"
+ },
+ "마지막 장면": {
+  "en": "Last frame",
+  "zh": "最后一帧"
+ },
+ "프레임 번호로 고르기": {
+  "en": "Choose by frame number",
+  "zh": "按帧号选择"
+ },
+ "꺼낼 장면": {
+  "en": "Frame to take",
+  "zh": "要提取的画面"
+ },
+ "프레임 번호": {
+  "en": "Frame number",
+  "zh": "帧号"
+ },
+ "꺼낸 장면을 다음 '영상'에 이으면 그 장면부터 새 영상을 만듭니다.": {
+  "en": "Connect it to another 'Video' box to start a new video from that frame.",
+  "zh": "将其连接到下一个“视频”方框，即可从该画面开始生成新视频。"
+ },
+ "영상 모델": {
+  "en": "Video model",
+  "zh": "视频模型"
+ },
+ "움직임과 카메라 (선택)": {
+  "en": "Motion and camera (optional)",
+  "zh": "动作与镜头（可选）"
+ },
+ "예: 천천히 다가가는 카메라, 바람 소리": {
+  "en": "e.g. camera slowly moving in, sound of wind",
+  "zh": "例如：镜头缓缓推进，风声"
+ },
+ "이미지를 이으면 그 이미지에서 시작합니다.": {
+  "en": "Connect an image to start from it.",
+  "zh": "连接图像后将从该图像开始。"
+ },
+ "모두 마쳤습니다. 상자를 두 번 누르면 결과가 열립니다.": {
+  "en": "All done. Double-click a box to open its result.",
+  "zh": "全部完成。双击方框可打开结果。"
+ },
+ "'{0}'을(를) 지울까요? 만든 이미지와 영상은 남습니다.": {
+  "en": "Delete '{0}'? The images and videos it made are kept.",
+  "zh": "要删除“{0}”吗？已生成的图像和视频会保留。"
+ },
+ "추가 {0}줄": {
+  "en": "{0} added",
+  "zh": "新增 {0} 行"
+ },
+ "변경 {0}줄": {
+  "en": "{0} changed",
+  "zh": "修改 {0} 行"
+ },
+ "삭제 {0}줄": {
+  "en": "{0} deleted",
+  "zh": "删除 {0} 行"
+ },
+ "코드 변경 내용": {
+  "en": "Code changes",
+  "zh": "代码变更内容"
+ },
+ "같은 내용 {0}줄": {
+  "en": "{0} unchanged lines",
+  "zh": "{0} 行未更改"
+ },
+ "변경이 많아 앞부분만 보여 줍니다.": {
+  "en": "There are many changes, so only the first part is shown.",
+  "zh": "更改较多，仅显示前面部分。"
+ },
+ "달라진 줄이 없습니다.": {
+  "en": "No lines differ.",
+  "zh": "没有不同的行。"
+ },
+ "코드 검토": {
+  "en": "Review code",
+  "zh": "代码审查"
+ },
+ "이전 변경": {
+  "en": "Previous change",
+  "zh": "上一处更改"
+ },
+ "다음 변경": {
+  "en": "Next change",
+  "zh": "下一处更改"
+ },
+ "바뀐 파일": {
+  "en": "Changed files",
+  "zh": "已更改的文件"
+ },
+ "새 파일": {
+  "en": "New file",
+  "zh": "新文件"
+ },
+ "이 파일 되돌리기": {
+  "en": "Restore this file",
+  "zh": "还原此文件"
+ },
+ "지금은 이 파일이 없습니다.": {
+  "en": "This file no longer exists.",
+  "zh": "该文件现已不存在。"
+ },
+ "원래 내용으로 되돌린 파일입니다.": {
+  "en": "This file was restored to its original content.",
+  "zh": "该文件已还原为原始内容。"
+ },
+ "이 작업 뒤에 파일이 또 바뀌었습니다.": {
+  "en": "The file changed again after this task.",
+  "zh": "此任务之后文件又被更改。"
+ },
+ "{0}을(를) 이 작업 전의 내용으로 되돌릴까요?": {
+  "en": "Restore {0} to its content before this task?",
+  "zh": "要将 {0} 还原为此任务之前的内容吗？"
+ },
+ "바뀐 파일 {0}개": {
+  "en": "{0} changed files",
+  "zh": "已更改 {0} 个文件"
+ },
+ "프로그램 안에서 읽을 수 있는 내용을 첨부했습니다. 실행하지는 않습니다.": {
+  "en": "Attached what can be read from the program. It is not run.",
+  "zh": "已附加程序中可读取的内容，不会运行该程序。"
+ },
+ "사용하는 기능과 안에 든 문구를 보냅니다. 전체를 보려면 폴더째 놓으세요.": {
+  "en": "Sends the functions it uses and the texts inside. Drop its folder to let the model see everything.",
+  "zh": "发送其使用的函数和内含文字。若要查看全部，请拖入其所在文件夹。"
+ },
+ "컨텍스트 크기": {
+  "en": "Context size",
+  "zh": "上下文大小"
+ },
+ "모델이 한 번에 읽을 수 있는 양입니다. 크게 하면 메모리를 더 쓰고, 다음 답변 때 모델을 다시 불러옵니다.": {
+  "en": "How much the model can read at once. A larger size uses more memory. The model reloads for the next reply.",
+  "zh": "模型一次能读取的量。越大占用内存越多。下次回答时会重新加载模型。"
+ },
+ "PDF와 옛 문서 형식(doc, xls, ppt, hwp)은 읽을 수 없습니다. docx, xlsx, pptx, hwpx로 저장하거나 화면을 캡처해 첨부하세요.": {
+  "en": "PDF and older formats (doc, xls, ppt, hwp) can't be read. Save as docx, xlsx, pptx or hwpx, or attach a screenshot.",
+  "zh": "无法读取 PDF 和旧格式（doc、xls、ppt、hwp）。请另存为 docx、xlsx、pptx 或 hwpx，或附加截图。"
+ },
+ "파일에서 읽을 수 있는 내용을 첨부했습니다.": {
+  "en": "Attached what can be read from the file.",
+  "zh": "已附加文件中可读取的内容。"
+ },
+ "pip install 같은 설치, 실행, 시험을 프로젝트 폴더에서 합니다.": {
+  "en": "Installs (such as pip install), runs and tests in the project folder.",
+  "zh": "在项目文件夹中安装（如 pip install）、运行和测试。"
+ },
+ "명령 실행과 설치": {
+  "en": "Commands and installs",
+  "zh": "运行命令和安装"
+ },
+ "파일 도구로는 파일을 지울 수 없고, 고치기 전 원본은 Outputs 폴더에 남습니다. 명령은 이 제한을 받지 않지만, 삭제나 프로젝트 밖을 건드리는 명령은 허용해도 다시 묻습니다.": {
+  "en": "File tools can't delete files, and originals are kept in Outputs. Commands don't have this limit, but those that delete or reach outside the project ask even when allowed.",
+  "zh": "文件工具无法删除文件，修改前的原件保存在 Outputs 中。命令不受此限制，但删除或涉及项目外部的命令即使已允许也会再次询问。"
+ },
+ "모델이 확인 없이 프로그램을 설치하고 코드를 실행합니다. 실행한 코드는 이 PC의 다른 파일도 건드릴 수 있습니다. 허용할까요?": {
+  "en": "The model will install packages and run code without asking. That code can also touch other files on this PC. Allow it?",
+  "zh": "模型将不经确认就安装程序并运行代码，这些代码也可能影响本机其他文件。是否允许？"
+ },
+ "폴더: {0}": {
+  "en": "Folder: {0}",
+  "zh": "文件夹：{0}"
+ },
+ "지우거나 프로젝트 밖을 건드릴 수 있는 명령입니다. 실행할까요?": {
+  "en": "This command may delete things or reach outside the project. Run it?",
+  "zh": "此命令可能会删除内容或影响项目外部。是否运行？"
+ },
+ "명령을 실행할까요?": {
+  "en": "Run this command?",
+  "zh": "是否运行此命令？"
+ },
+ "코드 검사": {
+  "en": "Check code",
+  "zh": "检查代码"
+ },
+ "개발 도구 확인": {
+  "en": "Find developer tools",
+  "zh": "查找开发工具"
+ },
+ "명령 실행": {
+  "en": "Run command",
+  "zh": "运行命令"
+ },
+ "변경 전": {
+  "en": "Before",
+  "zh": "修改前"
+ },
+ "크게 보기": {
+  "en": "Enlarge",
+  "zh": "放大查看"
+ },
+ "프로그램 코드 찾기": {
+  "en": "Search program code",
+  "zh": "查找程序代码"
+ },
+ "프로그램 코드 읽기": {
+  "en": "Read program code",
+  "zh": "读取程序代码"
+ },
+ "EXE와 DLL의 코드를 읽습니다. 프로그램을 실행하지 않고, 분석은 이 PC에서 합니다.": {
+  "en": "Reads the code of EXE and DLL files. Programs are not run, and the analysis stays on this PC.",
+  "zh": "读取 EXE 和 DLL 的代码。不会运行程序，分析在本机进行。"
+ },
+ "채팅 입력창 아래의 도구를 켜고 프로그램에 대해 물으면 됩니다. 처음 여는 프로그램은 몇 분 걸립니다.": {
+  "en": "Turn on Tools below the chat box and ask about a program. The first look at a program takes minutes.",
+  "zh": "打开聊天输入框下方的工具，然后询问程序即可。首次打开某个程序需要几分钟。"
+ },
+ "작동 확인": {
+  "en": "Test",
+  "zh": "测试"
+ },
+ "꺼져 있어 대화에서 사용하지 않습니다.": {
+  "en": "Off, so chats don't use it.",
+  "zh": "已关闭，对话中不会使用。"
+ },
+ "●  분석 중": {
+  "en": "●  Analyzing",
+  "zh": "●  分析中"
+ },
+ "{0} 분석 중": {
+  "en": "Analyzing {0}",
+  "zh": "正在分析 {0}"
+ },
+ "파일 접근에서 파일 읽기가 차단되어 있습니다.": {
+  "en": "Reading files is blocked under File access.",
+  "zh": "文件访问中已禁止读取文件。"
+ },
+ "프로젝트를 열면 사용할 수 있습니다.": {
+  "en": "Open a project to use it.",
+  "zh": "打开项目后即可使用。"
+ },
+ "REA가 응답하지 않습니다. {0}": {
+  "en": "REA does not respond. {0}",
+  "zh": "REA 没有响应。{0}"
+ },
+ "REA가 정상으로 응답했습니다.": {
+  "en": "REA responded normally.",
+  "zh": "REA 响应正常。"
+ },
+ "REA 확인 중": {
+  "en": "Testing REA",
+  "zh": "正在测试 REA"
+ },
+ "생각하는 중": {
+  "en": "Thinking",
+  "zh": "思考中"
+ },
+ "생각하기": {
+  "en": "Thinking",
+  "zh": "思考"
+ },
+ "끄기": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "짧게": {
+  "en": "Short",
+  "zh": "简短"
+ },
+ "깊게": {
+  "en": "Deep",
+  "zh": "深入"
+ },
+ "아주 깊게": {
+  "en": "Very deep",
+  "zh": "非常深入"
+ },
+ "답하기 전에 먼저 생각합니다. 코딩이 정확해지지만 느려집니다.": {
+  "en": "Thinks before answering. Code gets more accurate, but replies take longer.",
+  "zh": "回答前先思考。代码更准确，但回复较慢。"
+ },
+ "자동은 도구 사용과 파일 편집 시 생각하기를 켭니다. Gemma 4는 켜기와 끄기만 지원하며, Qwen4는 강도도 조절할 수 있습니다.": {
+  "en": "Auto enables thinking for tools and file edits. Gemma 4 supports on and off. Qwen4 also supports effort levels.",
+  "zh": "自动模式在使用工具或编辑文件时启用思考。Gemma 4 支持开关，Qwen4 还支持强度设置。"
+ },
+ "이 모델은 Strata 프로필로 실행됩니다. CUDA와 Vulkan 선택은 llama.cpp용 GGUF 모델에서만 가능합니다.": {
+  "en": "This model uses a Strata profile. CUDA and Vulkan selection is available for llama.cpp GGUF models.",
+  "zh": "此模型使用 Strata 配置。仅 llama.cpp 的 GGUF 模型可切换 CUDA 和 Vulkan。"
+ },
+ "변경": {
+  "en": "Changed",
+  "zh": "修改"
+ },
+ "변경 {0} / {1}": {
+  "en": "Change {0} of {1}",
+  "zh": "更改 {0} / {1}"
+ },
+ "글을 쓸 대화 모델을 먼저 고르세요.": {
+  "en": "Choose a chat model to do the writing first.",
+  "zh": "请先选择用来写作的对话模型。"
+ },
+ "LLM 글 쓰기": {
+  "en": "LLM writing",
+  "zh": "LLM 写作"
+ },
+ "LLM이 쓴 글이 비어 있습니다. 다시 실행해 보세요.": {
+  "en": "The LLM wrote nothing. Try running it again.",
+  "zh": "LLM 没有写出内容。请再运行一次。"
+ },
+ "글 쓰기 · LLM": {
+  "en": "Write · LLM",
+  "zh": "写作 · LLM"
+ },
+ "장편 영상": {
+  "en": "Long video",
+  "zh": "长视频"
+ },
+ "무엇을 쓸지 적으세요.": {
+  "en": "Type what to write about.",
+  "zh": "请写下要写的内容。"
+ },
+ "'그릴 것'이나 '고정 문구'를 이어 주세요.": {
+  "en": "Connect 'Prompt' or 'Fixed text'.",
+  "zh": "请连接“描述”或“固定文字”。"
+ },
+ "LLM에게 시킬 일을 적으세요.": {
+  "en": "Type what the LLM should do.",
+  "zh": "请写下要 LLM 做的事。"
+ },
+ "장면 설명을 이어 주세요. 한 줄이 한 장면입니다.": {
+  "en": "Connect the scene descriptions. Each line is one scene.",
+  "zh": "请连接场景描述。每行是一个场景。"
+ },
+ "장면 {0}/{1}": {
+  "en": "Scene {0}/{1}",
+  "zh": "场景 {0}/{1}"
+ },
+ "장면마다 {0}초 추가": {
+  "en": "adds {0} s per scene",
+  "zh": "每个场景增加 {0} 秒"
+ },
+ "장면 나누기": {
+  "en": "Split into scenes",
+  "zh": "拆分场景"
+ },
+ "프롬프트 다듬기": {
+  "en": "Polish a prompt",
+  "zh": "润色提示词"
+ },
+ "직접 시키기": {
+  "en": "Own instruction",
+  "zh": "自定义指令"
+ },
+ "할 일": {
+  "en": "Task",
+  "zh": "任务"
+ },
+ "장면 수": {
+  "en": "Scenes",
+  "zh": "场景数"
+ },
+ "더 바라는 점 (선택)": {
+  "en": "Anything else (optional)",
+  "zh": "其他要求（可选）"
+ },
+ "예: 따뜻한 동화 느낌, 대사는 한국어로": {
+  "en": "e.g. warm fairy-tale mood, dialogue in Korean",
+  "zh": "例如：温暖的童话感，对白用韩语"
+ },
+ "이어진 글을 바탕으로 장면을 한 줄에 하나씩 씁니다. '장편 영상'에 이으세요.": {
+  "en": "Writes one scene per line from the text connected to it. Connect it to 'Long video'.",
+  "zh": "根据连接的文字每行写一个场景。请连接到“长视频”。"
+ },
+ "시킬 일": {
+  "en": "Instruction",
+  "zh": "指令"
+ },
+ "예: 이 내용을 세 문장으로 줄여 줘": {
+  "en": "e.g. shorten this to three sentences",
+  "zh": "例如：把这段缩成三句话"
+ },
+ "예: 밤 장면, 영화 같은 조명": {
+  "en": "e.g. night scene, cinematic light",
+  "zh": "例如：夜景，电影般的光线"
+ },
+ "대화에서 고른 모델이 씁니다. 다 쓰면 GPU를 비우고 다음 단계로 갑니다.": {
+  "en": "The model chosen for chat writes it. Then the GPU is freed for the next step.",
+  "zh": "由对话中选择的模型来写。写完后释放 GPU，进入下一步。"
+ },
+ "쓴 글": {
+  "en": "Written text",
+  "zh": "写好的内容"
+ },
+ "{0} · 장면마다 {1}초 추가": {
+  "en": "{0} · adds {1} s per scene",
+  "zh": "{0} · 每个场景增加 {1} 秒"
+ },
+ "한 장면 길이": {
+  "en": "Scene length",
+  "zh": "单个场景长度"
+ },
+ "모든 장면에 넣을 말 (선택)": {
+  "en": "Words for every scene (optional)",
+  "zh": "每个场景都加入的文字（可选）"
+ },
+ "예: 수채화 애니메이션, 부드러운 피아노 음악": {
+  "en": "e.g. watercolor animation, soft piano music",
+  "zh": "例如：水彩动画，柔和的钢琴音乐"
+ },
+ "이어진 글의 한 줄이 한 장면입니다. 각 장면은 앞 장면의 마지막 22프레임에서 이어지고, 끝나면 하나의 영상으로 합칩니다. 이미지를 이으면 그 이미지에서 시작합니다.": {
+  "en": "Each line of the connected text is one scene. Each scene goes on from the last 22 frames of the one before, and at the end they are joined into one video. Connect an image to start from it.",
+  "zh": "连接的文字每行是一个场景。每个场景从上一个场景的最后 22 帧接着生成，最后合成一个视频。连接图片则从该图片开始。"
+ },
+ "실행 중 · {0}": {
+  "en": "Running · {0}",
+  "zh": "运行中 · {0}"
+ },
+ "장편 영상 · 장면 {0}/{1}": {
+  "en": "Long video · scene {0}/{1}",
+  "zh": "长视频 · 场景 {0}/{1}"
+ },
+ "장면 {0}을 만들지 못했습니다. 해상도나 길이를 줄여 보세요.": {
+  "en": "Scene {0} could not be made. Try a smaller size or a shorter length.",
+  "zh": "无法生成场景 {0}。请尝试降低分辨率或缩短长度。"
+ },
+ "합칠 영상의 해상도와 소리 유무를 맞춰 주세요.": {
+  "en": "The videos to join need the same size and both with or without sound.",
+  "zh": "要合并的视频需要相同分辨率，并且同样有或没有声音。"
+ },
+ "글 쓰기": {
+  "en": "Writing",
+  "zh": "写作"
+ },
+ "글을 썼습니다  ·": {
+  "en": "Written  ·",
+  "zh": "已写好  ·"
+ },
+ "참조 이미지 선택": {
+  "en": "Choose reference images",
+  "zh": "选择参考图片"
+ },
+ "참조 이미지는 {0}장까지 넣을 수 있습니다.": {
+  "en": "You can add up to {0} reference images.",
+  "zh": "最多可以添加 {0} 张参考图片。"
+ },
+ "누르면 뺍니다 · {0}": {
+  "en": "Click to remove · {0}",
+  "zh": "点击移除 · {0}"
+ },
+ "참조 이미지 빼기 · {0}": {
+  "en": "Remove reference image · {0}",
+  "zh": "移除参考图片 · {0}"
+ },
+ "참조 추가 · {0}/{1}": {
+  "en": "Add reference · {0}/{1}",
+  "zh": "添加参考 · {0}/{1}"
+ },
+ "참조 이미지 추가": {
+  "en": "Add reference images",
+  "zh": "添加参考图片"
+ },
+ "정면도와 측면도, 인물과 소품처럼 함께 따를 이미지를 여러 장 넣습니다.": {
+  "en": "Add several pictures to follow together, like a front and a side view, or a person and a prop.",
+  "zh": "添加多张需要同时参考的图片，例如正视图和侧视图，或人物和道具。"
+ },
+ "설명에서 '첫 번째 이미지의 로봇'처럼 가리키면 잘 따릅니다. 한 장에 2분쯤 걸립니다.": {
+  "en": "It follows best when the description points at them, like 'the robot in the first picture'. Each picture takes about 2 minutes.",
+  "zh": "在描述中像“第一张图片里的机器人”这样指明，效果最好。每张约需 2 分钟。"
+ },
+ "남은 장면이 없습니다.": {
+  "en": "No frames are left.",
+  "zh": "没有剩下的画面。"
+ },
+ "초": {
+  "en": " s",
+  "zh": " 秒"
+ },
+ "타임라인": {
+  "en": "Timeline",
+  "zh": "时间线"
+ },
+ "고른 영상 넣기": {
+  "en": "Add chosen video",
+  "zh": "加入所选视频"
+ },
+ "최근 영상에서 고른 영상을 끝에 넣습니다.": {
+  "en": "Adds the video chosen in Recent videos at the end.",
+  "zh": "把“最近视频”中所选的视频加到末尾。"
+ },
+ "전체 재생": {
+  "en": "Play all",
+  "zh": "全部播放"
+ },
+ "영상 하나로 저장": {
+  "en": "Save as one video",
+  "zh": "保存为一个视频"
+ },
+ "자른 부분을 빼고 순서대로 이어 새 영상으로 저장합니다.": {
+  "en": "Joins the pieces in order, without the trimmed parts, and saves a new video.",
+  "zh": "去掉剪掉的部分，按顺序连接并保存为新视频。"
+ },
+ "최근 영상을 고르고 '고른 영상 넣기'를 누르세요. 카드를 끌어 순서를 바꿉니다.": {
+  "en": "Choose a recent video and press 'Add chosen video'. Drag the cards to change the order.",
+  "zh": "选择最近的视频并点击“加入所选视频”。拖动卡片可调整顺序。"
+ },
+ "여기서 시작": {
+  "en": "Start here",
+  "zh": "从这里开始"
+ },
+ "막대 위치 앞부분을 잘라 냅니다.": {
+  "en": "Cuts off the part before the slider.",
+  "zh": "剪掉滑块位置之前的部分。"
+ },
+ "여기서 끝": {
+  "en": "End here",
+  "zh": "在这里结束"
+ },
+ "막대 위치 뒷부분을 잘라 냅니다.": {
+  "en": "Cuts off the part after the slider.",
+  "zh": "剪掉滑块位置之后的部分。"
+ },
+ "둘로 나누기": {
+  "en": "Split",
+  "zh": "一分为二"
+ },
+ "막대 위치에서 두 조각으로 나눕니다.": {
+  "en": "Splits the piece in two at the slider.",
+  "zh": "在滑块位置分成两段。"
+ },
+ "자른 것 되돌리기": {
+  "en": "Undo trim",
+  "zh": "撤销剪切"
+ },
+ "이 조각을 원래 길이로 되돌립니다.": {
+  "en": "Gives this piece its full length again.",
+  "zh": "把这一段恢复到原来的长度。"
+ },
+ "빼기": {
+  "en": "Remove",
+  "zh": "移除"
+ },
+ "타임라인에서 뺍니다. 원본 파일은 그대로 둡니다.": {
+  "en": "Takes it off the timeline. The file itself stays.",
+  "zh": "从时间线移除。原文件保留。"
+ },
+ "{0} · {1}~{2} 프레임": {
+  "en": "{0} · frames {1}–{2}",
+  "zh": "{0} · 第 {1}~{2} 帧"
+ },
+ "{0}개 · {1}": {
+  "en": "{0} pieces · {1}",
+  "zh": "{0} 段 · {1}"
+ },
+ "먼저 최근 영상에서 영상을 고르세요.": {
+  "en": "First choose a video in Recent videos.",
+  "zh": "请先在“最近视频”中选择视频。"
+ },
+ "타임라인에서 조각을 고르세요.": {
+  "en": "Choose a piece on the timeline.",
+  "zh": "请在时间线上选择一段。"
+ },
+ "멈춤": {
+  "en": "Pause",
+  "zh": "暂停"
+ },
+ "영상을 저장하지 못했습니다.": {
+  "en": "The video could not be saved.",
+  "zh": "无法保存视频。"
+ },
+ "편집본을 저장했습니다 · {0}  ·  MP4는 '내보내기'에서 만듭니다.": {
+  "en": "Saved the edit · {0}  ·  Make an MP4 with 'Export'.",
+  "zh": "已保存剪辑 · {0}  ·  MP4 请在“导出”中生成。"
+ },
+ "타임라인 조각 · {0}~{1} 프레임": {
+  "en": "Timeline piece · frames {0}–{1}",
+  "zh": "时间线片段 · 第 {0}~{1} 帧"
+ },
+ "참조 이미지 여러 장": {
+  "en": "Several reference images",
+  "zh": "多张参考图片"
+ },
+ "정면도와 측면도처럼 영상에 나올 모습을 여러 장 넣습니다. 첫 이미지와는 함께 쓰지 않습니다.": {
+  "en": "Add several pictures of how things should look in the video, like front and side views. Not used together with a first image.",
+  "zh": "添加多张视频中应有样子的图片，例如正视图和侧视图。不能与首张图片同时使用。"
+ },
+ "참조 이미지 빼기": {
+  "en": "Remove reference images",
+  "zh": "移除参考图片"
+ },
+ "참조 이미지를 쓰려고 첫 이미지를 뺐습니다.": {
+  "en": "The first image was taken out to use the reference images.",
+  "zh": "为使用参考图片，已移除首张图片。"
+ },
+ "참조 이미지 {0}장": {
+  "en": "{0} reference images",
+  "zh": "{0} 张参考图片"
+ },
+ "해상도 키우기": {
+  "en": "Upscale resolution",
+  "zh": "放大分辨率"
+ },
+ "그대로": {
+  "en": "Keep as is",
+  "zh": "保持原样"
+ },
+ "Enter 보내기 · Shift+Enter 줄바꿈": {
+  "en": "Enter to send · Shift+Enter for a new line",
+  "zh": "Enter 发送 · Shift+Enter 换行"
+ },
+ "저장 위치": {
+  "en": "Storage",
+  "zh": "存储位置"
+ },
+ "결과 저장 폴더": {
+  "en": "Output folder",
+  "zh": "结果保存文件夹"
+ },
+ "폴더 바꾸기": {
+  "en": "Change folder",
+  "zh": "更改文件夹"
+ },
+ "기본 폴더로 되돌리기": {
+  "en": "Back to the default folder",
+  "zh": "恢复默认文件夹"
+ },
+ "지금 폴더 열기": {
+  "en": "Open current folder",
+  "zh": "打开当前文件夹"
+ },
+ "앱에서 받은 모델과 실행 엔진이 여기에 있습니다. 다른 위치의 모델 파일은 '모델 관리'에서 직접 추가해 쓸 수 있습니다.": {
+  "en": "Models downloaded in the app and the engines are here. Model files in other places can be added in 'Models'.",
+  "zh": "应用中下载的模型和运行引擎都在这里。其他位置的模型文件可在“模型管理”中直接添加使用。"
+ },
+ "모델 폴더": {
+  "en": "Model folder",
+  "zh": "模型文件夹"
+ },
+ "폴더 열기": {
+  "en": "Open folder",
+  "zh": "打开文件夹"
+ },
+ "남은 공간 {0}": {
+  "en": "Free space {0}",
+  "zh": "剩余空间 {0}"
+ },
+ "기본": {
+  "en": "default",
+  "zh": "默认"
+ },
+ "이미지, 영상, 백업 파일이 여기에 저장됩니다.": {
+  "en": "Images, videos and backups are saved here.",
+  "zh": "图像、视频和备份文件保存在这里。"
+ },
+ "이 폴더에는 저장할 수 없습니다. 다른 폴더를 고르세요.": {
+  "en": "Files cannot be saved in this folder. Choose another one.",
+  "zh": "无法在此文件夹中保存。请选择其他文件夹。"
+ },
+ "적용 완료 · 원본은 결과 저장 폴더에 보관했습니다.": {
+  "en": "Applied · The originals are kept in the output folder.",
+  "zh": "已应用 · 原文件保存在结果保存文件夹中。"
+ },
+ "앱을 다시 시작하면 새 폴더에 저장합니다. 이전 결과는 지금 폴더에 그대로 남습니다.": {
+  "en": "After a restart, new results go to the new folder. Earlier results stay in the current folder.",
+  "zh": "重新启动应用后将保存到新文件夹。之前的结果仍留在当前文件夹。"
+ },
+ "'저장'을 누른 뒤 앱을 다시 시작하면 새 폴더에 저장합니다. 이전 결과는 지금 폴더에 그대로 남습니다.": {
+  "en": "Press 'Save' and restart the app to save to the new folder. Earlier results stay in the current folder.",
+  "zh": "点击“保存”并重新启动应用后将保存到新文件夹。之前的结果仍留在当前文件夹。"
+ },
+ "고른 폴더를 쓸 수 없어 기본 폴더에 저장하고 있습니다.": {
+  "en": "The chosen folder cannot be used, so results go to the default folder.",
+  "zh": "无法使用所选文件夹，正在保存到默认文件夹。"
+ },
+ "이 영상을 휴지통으로 옮깁니다.": {
+  "en": "Moves this video to the Recycle Bin.",
+  "zh": "将此视频移到回收站。"
+ },
+ "영상 삭제": {
+  "en": "Delete video",
+  "zh": "删除视频"
+ },
+ "이 영상은 컷 편집에 {0}개 쓰이고 있습니다. 컷에서도 빼고 휴지통으로 옮길까요?": {
+  "en": "This video is used in {0} cuts. Remove them as well and move the video to the Recycle Bin?",
+  "zh": "此视频在剪辑中被使用了 {0} 次。要一并移除这些片段并将视频移到回收站吗？"
+ },
+ "영상을 지우지 못했습니다. 다른 프로그램에서 열려 있는지 확인하세요.": {
+  "en": "The video could not be deleted. Check whether another program has it open.",
+  "zh": "无法删除视频。请检查是否有其他程序正在打开它。"
+ },
+ "휴지통으로 옮겼습니다 · {0}": {
+  "en": "Moved to the Recycle Bin · {0}",
+  "zh": "已移到回收站 · {0}"
+ },
+ "저장소": {
+  "en": "Library",
+  "zh": "库"
+ },
+ "가진 LoRA를 미리보기, 트리거 단어, 메모와 함께 보고 관리합니다.": {
+  "en": "See and manage your LoRAs with pictures, trigger words and notes.",
+  "zh": "查看和管理你的 LoRA，包括预览图、触发词和备注。"
+ },
+ "SDXL · Illustrious": {
+  "en": "SDXL · Illustrious",
+  "zh": "SDXL · Illustrious"
+ },
+ "알 수 없음": {
+  "en": "Unknown",
+  "zh": "未知"
+ },
+ "이름에 < > : \" / \\ | ? * 는 쓸 수 없습니다.": {
+  "en": "Names cannot contain < > : \" / \\ | ? *.",
+  "zh": "名称中不能使用 < > : \" / \\ | ? *。"
+ },
+ "같은 이름의 LoRA가 이미 있습니다.": {
+  "en": "A LoRA with this name already exists.",
+  "zh": "已有同名的 LoRA。"
+ },
+ "파일을 지우지 못했습니다. 다른 프로그램에서 쓰고 있는지 확인하세요.": {
+  "en": "The file could not be deleted. Check whether another program is using it.",
+  "zh": "无法删除文件。请检查是否有其他程序正在使用。"
+ },
+ "LoRA 저장소": {
+  "en": "LoRA library",
+  "zh": "LoRA 库"
+ },
+ "LoRA 추가": {
+  "en": "Add LoRA",
+  "zh": "添加 LoRA"
+ },
+ "이름, 트리거 단어, 메모로 찾기": {
+  "en": "Search names, trigger words and notes",
+  "zh": "按名称、触发词、备注搜索"
+ },
+ "지금 모델용만": {
+  "en": "Current model only",
+  "zh": "仅当前模型"
+ },
+ "이미지 스튜디오에서 고른 모델에 쓸 수 있는 LoRA만 보여 줍니다.": {
+  "en": "Shows only LoRAs that work with the model chosen in Image Studio.",
+  "zh": "只显示可用于图像工作室中所选模型的 LoRA。"
+ },
+ "아직 LoRA가 없습니다. 'LoRA 추가'를 누르거나 .safetensors 파일을 이 창에 끌어 놓으세요.": {
+  "en": "No LoRAs yet. Press 'Add LoRA' or drop .safetensors files on this window.",
+  "zh": "还没有 LoRA。点击“添加 LoRA”，或把 .safetensors 文件拖到此窗口。"
+ },
+ "눌러서 미리보기 이미지를 고릅니다.": {
+  "en": "Click to choose a preview picture.",
+  "zh": "点击选择预览图。"
+ },
+ "Enter를 누르면 이름을 바꿉니다.": {
+  "en": "Press Enter to rename.",
+  "zh": "按 Enter 重命名。"
+ },
+ "지금 이미지를 미리보기로": {
+  "en": "Use current image as preview",
+  "zh": "用当前图像作预览"
+ },
+ "트리거 단어": {
+  "en": "Trigger words",
+  "zh": "触发词"
+ },
+ "예: kuma style, red scarf": {
+  "en": "e.g. kuma style, red scarf",
+  "zh": "例如：kuma style, red scarf"
+ },
+ "찾은 단어 쓰기": {
+  "en": "Use the words found",
+  "zh": "使用找到的词"
+ },
+ "기본 강도": {
+  "en": "Default strength",
+  "zh": "默认强度"
+ },
+ "메모": {
+  "en": "Notes",
+  "zh": "备注"
+ },
+ "어디서 받았는지, 잘 맞는 설정 등": {
+  "en": "Where it came from, settings that work well, etc.",
+  "zh": "来源、合适的设置等"
+ },
+ "이미지에 쓰기": {
+  "en": "Use in image",
+  "zh": "用于图像"
+ },
+ "이미지 스튜디오 고급 설정의 LoRA 칸에 넣고, 트리거 단어를 설명에 붙입니다.": {
+  "en": "Puts it in a LoRA row of Image Studio's advanced options and adds its trigger words to the description.",
+  "zh": "放入图像工作室高级设置的 LoRA 栏，并把触发词加到描述中。"
+ },
+ "이름 바꾸기": {
+  "en": "Rename",
+  "zh": "重命名"
+ },
+ "LoRA가 아님": {
+  "en": "Not a LoRA",
+  "zh": "不是 LoRA"
+ },
+ "{0}개 중 {1}개": {
+  "en": "{1} of {0}",
+  "zh": "{0} 个中的 {1} 个"
+ },
+ "{0}용 · {1}": {
+  "en": "For {0} · {1}",
+  "zh": "适用于 {0} · {1}"
+ },
+ "파일에 적힌 단어: {0}": {
+  "en": "Words in the file: {0}",
+  "zh": "文件中的词：{0}"
+ },
+ "이름에 < > : \" 같은 기호가 있어 쓸 수 없습니다. 이름을 바꿔 주세요.": {
+  "en": "The name has symbols like < > : \" so it cannot be used. Please rename it.",
+  "zh": "名称中含有 < > : \" 等符号，无法使用。请重命名。"
+ },
+ "지금 고른 이미지 모델에는 쓸 수 없습니다. {0} 모델을 고르세요.": {
+  "en": "It does not work with the image model chosen now. Choose a {0} model.",
+  "zh": "不能用于当前所选的图像模型。请选择 {0} 模型。"
+ },
+ "Krea 2로 이미지를 수정할 때는 LoRA를 쓰지 않습니다.": {
+  "en": "LoRAs are not used when editing an image with Krea 2.",
+  "zh": "使用 Krea 2 修改图像时不使用 LoRA。"
+ },
+ "{0}개를 추가했습니다.": {
+  "en": "Added {0}.",
+  "zh": "已添加 {0} 个。"
+ },
+ "LoRA가 아니어서 뺀 파일: {0}": {
+  "en": "Left out, not LoRAs: {0}",
+  "zh": "不是 LoRA 而未添加的文件：{0}"
+ },
+ "'{0}'을(를) 휴지통으로 옮길까요?": {
+  "en": "Move '{0}' to the Recycle Bin?",
+  "zh": "要把“{0}”移到回收站吗？"
+ },
+ "미리보기 이미지": {
+  "en": "Preview picture",
+  "zh": "预览图"
+ },
+ "먼저 이미지를 만들거나 최근 이미지에서 고르세요.": {
+  "en": "First make an image or choose one from recent images.",
+  "zh": "请先生成图像或从最近的图像中选择。"
+ },
+ "LoRA는 {0}개까지 쓸 수 있습니다. 고급 설정에서 하나를 빼 주세요.": {
+  "en": "Up to {0} LoRAs can be used. Remove one in the advanced options.",
+  "zh": "最多可使用 {0} 个 LoRA。请在高级设置中移除一个。"
+ },
+ "LoRA를 넣었습니다 · {0} · 강도 {1}": {
+  "en": "Added LoRA · {0} · strength {1}",
+  "zh": "已加入 LoRA · {0} · 强度 {1}"
+ },
+ "보이는 이미지 {0}배로": {
+  "en": "Shown image ×{0}",
+  "zh": "当前图像 ×{0}"
+ },
+ "PC의 이미지 키우기": {
+  "en": "Upscale an image from the PC",
+  "zh": "放大电脑中的图像"
+ },
+ "{0}배로…": {
+  "en": "×{0}…",
+  "zh": "×{0}…"
+ },
+ "확대 모델": {
+  "en": "Upscale model",
+  "zh": "放大模型"
+ },
+ "자동 (만든 모델에 맞춤)": {
+  "en": "Auto (matches the model that made it)",
+  "zh": "自动（匹配生成它的模型）"
+ },
+ "사진용": {
+  "en": "For photos",
+  "zh": "照片用"
+ },
+ "그림 · 애니용": {
+  "en": "For drawings · anime",
+  "zh": "插画 · 动漫用"
+ },
+ "키울 이미지 선택": {
+  "en": "Choose an image to upscale",
+  "zh": "选择要放大的图像"
+ },
+ "업스케일": {
+  "en": "Upscale",
+  "zh": "放大"
+ },
+ "Real-ESRGAN으로 해상도를 2배나 4배로 키웁니다. 원본은 그대로 남습니다.": {
+  "en": "Raises the resolution 2× or 4× with Real-ESRGAN. The original is kept.",
+  "zh": "用 Real-ESRGAN 将分辨率提高 2 倍或 4 倍。原图保留。"
  }
 }

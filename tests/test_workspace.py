@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory() as temp:
     w = studio.Studio()
     if not w.model.count():
         w.model.addItem("test", "test")
+        w.model.setCurrentIndex(0)
     if not w.artModel.count():
         w.artModel.addItem("WAI Illustrious v17", {"turbo": False})
     w.show()

@@ -706,6 +706,7 @@ class UsageWindow(QDialog):
             "edit": tr("수정안"),
             "tools": tr("도구 대화"),
             "translate": tr("자동 번역"),
+            "write": tr("글 쓰기"),
             "image": tr("이미지 생성"),
             "modify": tr("이미지 수정"),
         }

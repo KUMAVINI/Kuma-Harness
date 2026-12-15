@@ -304,6 +304,8 @@ class Hub:
     def __init__(self, app, root, files=None):
         self.files = files
         self.images = None
+        self.shell = None
+        self.programs = None
         self.path = app / "mcp.json"
         self.app = app
         self.root = root
@@ -359,24 +361,26 @@ class Hub:
 
     def enabled(self):
         found = [s for s in self.servers if s.spec.get("enabled", True)]
-        own = [s for s in (self.files, self.images) if s and s.alive()]
+        own = [s for s in (self.files, self.programs, self.shell, self.images) if s and s.alive()]
         return own + found
 
-    def connect(self, cancel=None):
+    def connect(self, cancel=None, skip=()):
         """Start every enabled server and return the failures."""
         failed = []
         for server in self.enabled():
+            if server in skip:
+                continue
             try:
                 server.start(cancel)
             except ToolError as e:
                 failed.append(str(e))
         return failed
 
-    def functions(self):
+    def functions(self, skip=()):
         """Return OpenAI tool definitions and a name -> (server, tool) map."""
         tools, routes = [], {}
         for server in self.enabled():
-            if not server.alive():
+            if server in skip or not server.alive():
                 continue
             prefix = re.sub(r"[^A-Za-z0-9]+", "_", server.spec["name"]).strip("_")
             for tool in server.tools:
@@ -400,16 +404,18 @@ class Hub:
                 )
         return tools, routes
 
-    def guidance(self):
+    def guidance(self, skip=()):
         return "\n\n".join(
             f"Guidance from the {s.spec['name']} tool server:\n{s.instructions[:6000]}"
             for s in self.enabled()
-            if s.alive() and s.instructions
+            if s not in skip and s.alive() and s.instructions
         )
 
     def stop(self):
         for server in self.servers:
             server.stop()
+        if self.programs:
+            self.programs.stop()
 
 
 class Calls:

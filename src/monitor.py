@@ -240,155 +240,26 @@ def memory(used, total):
     return f"{used / GIB:.1f} / {total / GIB:.1f} GiB"
 
 
-def settings_window(w):
-    dlg = QDialog(w)
-    dlg.setWindowTitle(tr("kuma-harness · 설정"))
-    dlg.setMinimumWidth(525)
-    v = QVBoxLayout(dlg)
-    v.setContentsMargins(24, 22, 24, 22)
-    v.setSpacing(15)
-    v.addWidget(label(tr("설정"), "title"))
-    box, f = frame("settings", 16, 12)
-    v.addWidget(box)
-
-    def line(k, val):
-        r = QHBoxLayout()
-        r.addWidget(label(k))
-        r.addStretch()
-        if isinstance(val, str):
-            val = label(val, "author")
-        r.addWidget(val)
-        f.addLayout(r)
-
-    ram = psutil.virtual_memory()
-    swap = psutil.swap_memory()
-    g = gpu_read()
+def page_files():
+    """Page files in use, the ones Windows has stored, and whether they differ."""
     path = r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management"
     active = ", ".join(
         x.removeprefix("\\??\\") for x in reg(path, "ExistingPageFiles", [])
     )
-    configured = reg(path, "PagingFiles", [])
-    line(tr("물리 RAM 사용"), memory(ram.total - ram.available, ram.total))
-    line(tr("사용 가능한 RAM"), f"{ram.available / GIB:.1f} GiB")
-    if g:
-        line(tr("VRAM 사용"), memory(g["used"], g["total"]))
-    line(tr("활성 페이지 파일"), active or tr("없음"))
-    line(tr("페이지 파일 사용"), memory(swap.used, swap.total))
-    for value in configured:
+    stored, planned = reg(path, "PagingFiles", []), []
+    for value in stored:
         parts = value.rsplit(" ", 2)
         if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
-            text = (
-                f"{parts[0]}   ·   {int(parts[2]) / 1024:g} GiB"
+            value = parts[0] + (
+                f"   ·   {int(parts[2]) / 1024:g} GiB"
                 if int(parts[2])
-                else parts[0] + tr("  ·  자동")
+                else tr("  ·  자동")
             )
-        else:
-            text = value
-        line(tr("Windows 저장 설정"), text)
-    if (
-        configured
-        and active
-        and all(x.split()[0].lower() not in active.lower() for x in configured)
-    ):
-        v.addWidget(
-            label(
-                tr("활성 파일과 저장된 설정이 다릅니다. 재부팅 후 다시 확인하세요."),
-                "language",
-            )
-        )
-    form = QFormLayout()
-    form.setVerticalSpacing(12)
-    v.addLayout(form)
-    default = Combo()
-    default.addItems([w.model.itemText(i) for i in range(w.model.count())])
-    default.setCurrentText(prefs().value("default_model", "Compact"))
-    period = Combo()
-    period.addItems([tr("{0}초", n) for n in INTERVALS])
-    period.setCurrentIndex(INTERVALS.index(interval()))
-    language = Combo()
-    for code, name in LANGUAGES.items():
-        language.addItem(name, code)
-    saved_language = prefs().value("language", CODE)
-    if saved_language not in LANGUAGES:
-        saved_language = CODE
-    language.setCurrentIndex(language.findData(saved_language))
-    form.addRow(LANGUAGE_LABEL, language)
-    form.addRow(tr("시작할 때 선택할 모델"), default)
-    form.addRow(tr("성능 분석 갱신 간격"), period)
-    buttons = QHBoxLayout()
-
-    def permissions():
-        w.open_tools()
-
-    access = btn(tr("파일·도구 권한"), permissions, "plug", "soft")
-    access.setEnabled(not w.busy)
-    buttons.addWidget(access)
-    buttons.addStretch()
-    cancel = btn(tr("취소"), dlg.reject)
-    save = btn(tr("설정 저장"), dlg.accept, kind="primary")
-    for button in (access, cancel, save):
-        button.setAutoDefault(False)
-    buttons.addWidget(cancel)
-    buttons.addWidget(save)
-    note = label(tr("시작 모델과 언어는 다음 실행부터 적용됩니다."), "language")
-    note.setWordWrap(True)
-    v.addWidget(note)
-    v.addLayout(buttons)
-
-    def values():
-        return {
-            "default_model": default.currentText(),
-            "interval": INTERVALS[period.currentIndex()],
-            "language": language.currentData(),
-        }
-
-    original = values()
-    save.setEnabled(False)
-    for box in (default, period, language):
-        box.currentIndexChanged.connect(lambda _: save.setEnabled(values() != original))
-    while dlg.exec():
-        config = prefs()
-        changes = {k: v for k, v in values().items() if v != original[k]}
-        if not changes:
-            return
-        previous = {k: config.value(k) for k in changes}
-        for key, value in changes.items():
-            config.setValue(key, value)
-        config.sync()
-        if config.status() != QSettings.NoError:
-            for key, value in previous.items():
-                if value is None:
-                    config.remove(key)
-                else:
-                    config.setValue(key, value)
-            config.sync()
-            QMessageBox.warning(
-                w,
-                tr("설정 저장"),
-                tr("설정을 저장하지 못했습니다. 쓰기 권한을 확인하세요."),
-            )
-            continue
-        break
-    else:
-        return
-    if w.metrics and w.metrics.timer.isActive():
-        w.metrics.set_rate()
-    w.status.setText(tr("설정을 저장했습니다."))
-    if (
-        "language" in changes
-        and language.currentData() != CODE
-        and not w.busy
-        and QMessageBox.question(
-            w,
-            tr("언어 변경"),
-            tr("언어를 바꾸려면 다시 시작해야 합니다. 지금 다시 시작할까요?"),
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        == QMessageBox.Yes
-    ):
-        w.restart = True
-        w.close()
+        planned.append(value)
+    changed = bool(stored and active) and all(
+        x.split()[0].lower() not in active.lower() for x in stored
+    )
+    return active, planned, changed
 
 
 class Performance(QWidget):

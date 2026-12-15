@@ -113,6 +113,12 @@ class Chats:
         self.meta.update(active=key, digest=fingerprint(messages))
         write_json(self.index, self.meta)
 
+    def keep(self, key, messages):
+        """Save a conversation that is not the open one. Returns its key."""
+        key = key or uuid.uuid4().hex
+        write_json(self.folder / (key + ".json"), messages)
+        return key
+
     def legacy(self, messages):
         if (
             messages
@@ -566,9 +572,12 @@ class HistoryDialog(QDialog):
     def trash_item(self):
         """Move selected conversations to the trash, or restore them."""
         rows = self.picked()
-        moved = 0
+        moved, working = 0, False
         try:
             for x in rows:
+                if self.owner.at_work(x["id"]):
+                    working = True
+                    continue
                 if (
                     not x["trash"]
                     and self.store.current == x["id"]
@@ -580,7 +589,9 @@ class HistoryDialog(QDialog):
         except OSError as e:
             QMessageBox.warning(self, tr("기록 저장 실패"), str(e))
         self.refresh()
-        if moved:
+        if working:
+            self.tip.setText(tr("작업이 끝난 뒤 대화를 지울 수 있습니다."))
+        elif moved:
             self.tip.setText(
                 tr("대화 {0}개를 복원했습니다.", moved)
                 if rows[0]["trash"]

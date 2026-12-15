@@ -56,9 +56,14 @@ No model is included or downloaded automatically. **Get models** in the app down
 | [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo) | [Stability AI Community License](https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md). Commercial use has conditions, including a revenue limit. |
 | [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) | The page states CDLA-Permissive-2.0. Its listed base model, [Illustrious XL early release v0](https://huggingface.co/OnomaAIResearch/Illustrious-xl-early-release-v0), states the [Fair AI Public License 1.0-SD](https://freedevproject.org/faipl-1.0-sd/), so check both. |
 | [Krea 2 Turbo](https://huggingface.co/krea/Krea-2-Turbo), used as a [GGUF conversion](https://huggingface.co/vantagewithai/Krea-2-Turbo-GGUF) | [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf). It includes use restrictions and content moderation duties. Organizations with annual revenue of $1 million or more need an enterprise license. |
+| [Anima](https://huggingface.co/circlestone-labs/Anima) by CircleStone Labs, and [WAI-ANIMA](https://civitai.com/models/2544636) by WAI0731, which is based on it | [CircleStone Labs Non-Commercial License](https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md). The models are for non-commercial use only; outputs may be used for any lawful purpose. As a derivative of Cosmos-Predict2, the NVIDIA Open Model License also applies. |
 | [Krea 2 General Edit V2 LoRA](https://huggingface.co/conradlocke/krea2-identity-edit) by Lars Bouaraba | [Krea 2 Identity Edit V2 License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md) together with the Krea 2 Community License. Free for personal and non-commercial use only; commercial use needs a license from the author. |
 | [Qwen3-VL-4B-Instruct GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF) | Apache-2.0 |
 | [Wan 2.1 VAE](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged) | Apache-2.0 |
+
+## Optional video models
+
+[MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) uses the [leejet GGUF](https://huggingface.co/leejet/MiniMax-H3-GGUF) and [Comfy-Org VAEs](https://huggingface.co/Comfy-Org/MiniMax-H3). [10Eros Max v1.0](https://huggingface.co/TenStrip/10Eros-Max) is a separate H3 derivative. Review the MiniMax H3 Community License Agreement on the model pages before use. Both configurations use the [P-H3-Image connector](https://huggingface.co/PrunaAI/P-H3-Image) with the Qwen3-VL files listed above. The installer does not include these weights.
 
 ## Trademarks
 

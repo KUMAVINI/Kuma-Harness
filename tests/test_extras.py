@@ -170,6 +170,47 @@ with (
     while w.busy and time.time() < end:
         app.processEvents()
     assert w.lastimg.stem.endswith("-x2") and original.is_file()
+
+    def wait():
+        end = time.time() + 20
+        while w.busy and time.time() < end:
+            app.processEvents()
+        assert not w.busy
+
+    # The upscale button: 4 times, a chosen model, and images from the PC.
+    w.image_actions()
+    assert not w.upscaleImage.isHidden()
+    menu = x.upscale_menu(w.upscaleImage)
+    menu.hide()
+    texts = [a.text() for a in menu.actions()]
+    assert texts[:3] == ["보이는 이미지 2배로", "보이는 이미지 4배로", "PC의 이미지 키우기"]
+    kinds = next(a.menu() for a in menu.actions() if a.text() == "확대 모델")
+    assert [a.isChecked() for a in kinds.actions()] == [True, False, False]
+    kinds.actions()[1].trigger()
+    assert x.upscaleKind == "photo"
+    w.lastimg = original
+    x.enlarge_shown(4)
+    wait()
+    assert w.lastimg.stem.endswith("-x4") and QImage(str(w.lastimg)).width() == 64 * 4
+    assert UPSCALERS["photo"] in str(runs[-1])  # Chosen, not by the model.
+    x.upscaleKind = ""
+
+    outside = root / "pc"
+    outside.mkdir()
+    photo = outside / "cat.jpg"
+    blank(40, 30).save(str(photo))
+    for _ in range(2):
+        with patch("image_extras.QFileDialog.getOpenFileName", return_value=(str(photo), "")):
+            x.enlarge_picked(2)
+        wait()
+        assert w.lastimg.parent == studio.OUT and QImage(str(w.lastimg)).width() == 80
+        assert UPSCALERS["photo"] in str(runs[-1])
+    assert w.lastimg.name == "cat-x2-1.png" and (studio.OUT / "cat-x2.png").is_file()
+    assert sorted(p.name for p in outside.iterdir()) == ["cat.jpg"]  # Nothing left by it.
+    assert shown(w, w.lastimg)  # In the recent images.
+    with patch("image_extras.QFileDialog.getOpenFileName", return_value=("", "")):
+        x.enlarge_picked(2)
+    assert not w.busy
     w.closing = True
     w.close()
 print("extras OK")

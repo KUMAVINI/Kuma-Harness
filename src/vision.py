@@ -3,14 +3,15 @@
 import base64, json
 from pathlib import Path
 from lang import tr
-from PySide6.QtCore import QBuffer, QIODevice, Qt
+from PySide6.QtCore import QBuffer, QFileInfo, QIODevice, Qt
 from PySide6.QtGui import QImageReader, QPixmap, QImage, QPainter
 from PySide6.QtWidgets import QFileDialog, QFrame, QPlainTextEdit, QScrollArea
+from analyze import PROGRAMS, analyze, binary
 from file_tools import decode_text
 from interface import btn, label, frame
 
 PICTURES = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
-DOCUMENTS = set(".pdf .doc .docx .xls .xlsx .ppt .pptx .hwp .hwpx".split())
+DOCUMENTS = set(".pdf .doc .xls .ppt .hwp".split())
 MAX_TEXT = 400_000
 
 
@@ -23,7 +24,7 @@ def visual_profile(cfg, root, app, key):
         reader = root / "strata-vision.exe"
         proj = root / "mmproj-Qwen4-35B-A3B-Vision.gguf"
         if not reader.exists() or not proj.exists():
-            raise ValueError(tr("모델 받기에서 Qwen4 Vision을 받아 주세요."))
+            raise ValueError(tr("모델 관리에서 Qwen4 Vision을 받아 주세요."))
         data["vision"] = dict(
             exe=str(reader),
             model=args[args.index("--native") + 1],
@@ -35,7 +36,7 @@ def visual_profile(cfg, root, app, key):
     else:
         vision = root / "Qwen4-35B-A3B-Vision.strata"
         if not vision.exists():
-            raise ValueError(tr("모델 받기에서 Qwen4 Vision을 받아 주세요."))
+            raise ValueError(tr("모델 관리에서 Qwen4 Vision을 받아 주세요."))
         args.extend(["--vision", str(vision), "--vision-device", "cpu"])
     options = root / "vision-options.json"
     if options.is_file() and "--model" in args and "--ram-reserve-mib" in args:
@@ -109,6 +110,7 @@ class VisionInput(QPlainTextEdit):
         self.w = window
         self.images = []
         self.docs = []  # (path, text) of files outside the project list
+        self.folders = []  # The open project, when questions are about it.
         self.tray, column = frame("", 0, 4)
         strip, self.row = frame("", 0, 6, True)
         self.strip = QScrollArea()
@@ -129,6 +131,16 @@ class VisionInput(QPlainTextEdit):
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
 
+    def keyPressEvent(self, event):
+        """Enter sends, Shift+Enter starts a new line."""
+        enter = event.key() in (Qt.Key_Return, Qt.Key_Enter)
+        if enter and not event.modifiers() & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier):
+            go = self.w.go
+            if go.isEnabled() and go.isVisible():
+                go.click()
+            return
+        super().keyPressEvent(event)
+
     def supported(self):
         key = self.w.model.currentData()
         return bool(
@@ -142,9 +154,6 @@ class VisionInput(QPlainTextEdit):
     def allowed(self):
         """Whether images can be sent now; says why not."""
         if self.w.pages.currentIndex():
-            return False
-        if self.w.busy:
-            self.refresh(tr("작업이 끝난 뒤 첨부하세요."))
             return False
         if not self.supported():
             self.refresh(
@@ -169,10 +178,10 @@ class VisionInput(QPlainTextEdit):
     def add_paths(self, paths):
         """Attach each file it can, and say what was left out."""
         paths = [Path(p) for p in paths]
+        for i, p in enumerate(paths):  # A shortcut stands for what it opens.
+            if p.suffix.lower() == ".lnk":
+                paths[i] = Path(QFileInfo(str(p)).symLinkTarget() or p)
         if not paths:
-            return
-        if self.w.busy:
-            self.refresh(tr("작업이 끝난 뒤 첨부하세요."))
             return
         if self.w.pages.currentIndex():
             picture = next((p for p in paths if p.suffix.lower() in PICTURES), None)
@@ -187,12 +196,21 @@ class VisionInput(QPlainTextEdit):
                 )
             return
         problems = []
+        folders = [p for p in paths if p.is_dir()]
+        if folders and self.w.open_project(folders[0]):
+            self.add_folder()
+            if not self.w.files_access.reads():
+                problems.append(
+                    tr(
+                        "파일 읽기가 꺼져 있어 폴더 안을 볼 수 없습니다. 도구와 권한에서 켜세요."
+                    )
+                )
         for p in paths:
-            if p.is_dir():
-                if len(paths) == 1:
-                    self.w.open_project(p)
-                    return
-                problems.append(tr("{0} · 폴더는 하나만 따로 놓으세요.", p.name))
+            if p in folders:
+                if p != folders[0]:
+                    problems.append(
+                        tr("{0} · 폴더는 한 번에 하나만 열 수 있습니다.", p.name)
+                    )
             elif p.suffix.lower() in PICTURES:
                 if not self.add(p):
                     problems.append(p.name + " · " + self.notice.text())
@@ -203,6 +221,16 @@ class VisionInput(QPlainTextEdit):
                     problems.append(f"{p.name} · {e}")
         self.refresh("\n".join(dict.fromkeys(problems)))
 
+    def add_folder(self):
+        """Ask about the open project, until it is closed or the chat changes."""
+        self.folders = [(self.w.folder, "")]
+        self.refresh()
+        if self.w.listCut:
+            return  # Opening it said that the list is not complete.
+        self.w.status.setText(
+            tr("폴더를 열었습니다. 모델이 안의 파일을 찾아 읽으며 답합니다.")
+        )
+
     def add_file(self, path):
         """Select a project file in the list; keep any other file as a reference."""
         path = path.resolve(strict=True)
@@ -211,10 +239,26 @@ class VisionInput(QPlainTextEdit):
         if path.suffix.lower() in DOCUMENTS:
             raise ValueError(
                 tr(
-                    "PDF와 오피스 문서는 읽을 수 없습니다. 텍스트 파일로 저장하거나 화면을 캡처해 첨부하세요."
+                    "PDF와 옛 문서 형식(doc, xls, ppt, hwp)은 읽을 수 없습니다. docx, xlsx, pptx, hwpx로 저장하거나 화면을 캡처해 첨부하세요."
                 )
             )
         others = [d for d in self.docs if d[0] != path]
+        if path.suffix.lower() in PROGRAMS:
+            self.docs = others + [(path, "\n".join(analyze(path, brief=True)))]
+            self.w.status.setText(
+                tr("프로그램 안에서 읽을 수 있는 내용을 첨부했습니다. 실행하지는 않습니다.")
+            )
+            return
+        if binary(path):
+            lines = analyze(path, brief=True)
+            if lines[3].startswith(("Type: unknown", "Type: damaged")):
+                decode_text(b"\0")  # Says it has no text.
+            text = "\n".join(lines)
+            if len(text.encode()) + sum(len(x.encode()) for _, x in others) > MAX_TEXT:
+                raise ValueError(tr("첨부 파일은 합계 400KB까지입니다."))
+            self.docs = others + [(path, text)]
+            self.w.status.setText(tr("파일에서 읽을 수 있는 내용을 첨부했습니다."))
+            return
         if path.stat().st_size + sum(len(x.encode()) for _, x in others) > MAX_TEXT:
             raise ValueError(tr("첨부 파일은 합계 400KB까지입니다."))
         text = decode_text(path.read_bytes())[0].replace("\r\n", "\n")
@@ -248,6 +292,9 @@ class VisionInput(QPlainTextEdit):
             return False
 
     def remove(self, items, index):
+        if items is self.folders:
+            self.w.close_project()
+            return
         items.pop(index)
         self.refresh()
         self.w.status.setText(tr("첨부를 해제했습니다."))
@@ -258,6 +305,7 @@ class VisionInput(QPlainTextEdit):
 
     def detach_all(self):
         self.docs.clear()
+        self.folders.clear()
         self.clear_images()
 
     def chip(self, shown, items, index, *buttons):
@@ -286,17 +334,25 @@ class VisionInput(QPlainTextEdit):
             )
             thumbnail.setToolTip(f"{img.width()} × {img.height()}")
             self.chip(thumbnail, self.images, i)
+        for i, (path, _) in enumerate(self.folders):
+            shown = label(tr("폴더 · {0}", path.name[:24] or str(path)))
+            shown.setToolTip(str(path))
+            self.chip(shown, self.folders, i)
         for i, (path, _) in enumerate(self.docs):
             name = path.name
             shown = label(name if len(name) < 25 else name[:13] + "…" + name[-9:])
             shown.setToolTip(str(path))
+            if path.suffix.lower() in PROGRAMS:
+                shown.setToolTip(f"{path}\n" + tr("사용하는 기능과 안에 든 문구를 보냅니다. 전체를 보려면 폴더째 놓으세요."))
+                self.chip(shown, self.docs, i)
+                continue
             edit = btn(
                 tr("수정"), lambda path=path: self.w.edit_attached(path), kind="tiny"
             )
             edit.setToolTip(tr("이 파일의 폴더를 프로젝트로 열어 수정안 만들기"))
             self.chip(shown, self.docs, i, edit)
         self.row.addStretch()
-        filled = bool(self.images or self.docs) and not self.w.pages.currentIndex()
+        filled = bool(self.images or self.docs or self.folders) and not self.w.pages.currentIndex()
         self.strip.setVisible(filled)
         self.notice.setText(problem)
         self.notice.setVisible(bool(problem))

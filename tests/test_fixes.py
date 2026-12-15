@@ -321,6 +321,37 @@ with tempfile.TemporaryDirectory() as temp:
         assert w.set_base(root / "photo.jpg") and w.artModel.currentText() != "Extra"
         w.artModel.setCurrentText("Extra")
         assert not w.editing_image() and "생성" in w.go.text()
+        # A Noct registration made before this change keeps its own checkpoint.
+        noct = root / "KreaNoct_V4_int8_convrot.safetensors"
+        w.artModel.addItem(
+            "Noct", extra | {"name": "Noct", "path": str(noct), "id": "f" * 32}
+        )
+        w.clear_base()
+        w.editLora.setCurrentIndex(w.editLora.findData(studio.KREA_FILES["lora_path"]))
+        w.artModel.setCurrentText("Noct")
+        w.translate.setChecked(False)
+        assert w.set_base(root / "photo.jpg") and w.artModel.currentText() == "Noct"
+        assert w.editing_image() and "수정" in w.go.text() and w.strength.isHidden()
+        ask(w, "Change the teapot to red")
+        assert "model_path=" + noct.as_posix() in runs[-1]
+        assert any(x.startswith("reference_path=") for x in runs[-1])
+        assert any(x.endswith(studio.KREA_FILES["lora_path"]) for x in runs[-1])
+        for title, filename in studio.KREA_EDIT_LORAS[:2]:
+            if w.editLora.findData(filename) < 0:
+                w.editLora.addItem(title, filename)
+            w.editLora.setCurrentText(title)
+            ask(w, "Change the background")
+            adapters = [x for x in runs[-1] if x.startswith("lora_path=")]
+            assert len(adapters) == 1 and adapters[0].endswith(filename)
+            assert "model_path=" + noct.as_posix() in runs[-1]
+            assert (
+                json.loads(w.lastimg.with_suffix(".edit").read_text("utf8"))["lora"]
+                == filename
+            )
+        w.artModel.setCurrentText("Krea 2")
+        assert w.editing_image()
+        w.artModel.setCurrentText("Noct")
+        assert w.editing_image()
     w.close()
 
     # A Krea 2 file is recognized by its tensors and needs the shared files.

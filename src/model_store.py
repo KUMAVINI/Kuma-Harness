@@ -14,7 +14,8 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QDialog,
+    QDialog,QLineEdit,QTabBar,
+    QFileDialog,
     QHBoxLayout,
     QMessageBox,
     QProgressBar,
@@ -25,7 +26,8 @@ from PySide6.QtWidgets import (
 
 from interface import btn, frame, label
 from lang import tr
-from library import inspect_model
+from library import in_use,inspect_model,library_panel
+from removal import erase, started
 import strata_setup
 
 HOST = "https://huggingface.co/"
@@ -275,6 +277,72 @@ MODELS = {
     ),
 }
 
+ANIMA = (
+    "circlestone-labs/Anima",
+    "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+)
+ANIMA_SHARED = [
+    item(
+        ANIMA,
+        "split_files/text_encoders/qwen_3_06b_base.safetensors",
+        "Image/anima",
+        1192135096,
+        "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+    ),
+    item(
+        ANIMA,
+        "split_files/vae/qwen_image_vae.safetensors",
+        "Image/anima",
+        253806246,
+        "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+    ),
+]
+ANIMA_LICENSE = tr("모델은 비상업용만 가능 · 만든 이미지는 상업적 이용 가능")
+for name, about, file, size, sha in (
+    (
+        "Anima",
+        tr("애니 이미지 · 품질 우선"),
+        "anima-aesthetic-v1.1.safetensors",
+        4182230656,
+        "3c1868387a3a1ff504bbb87c33678321965ead381fcf87afbd0264daa600c082",
+    ),
+    (
+        "Anima Turbo",
+        tr("애니 이미지 · 빠르게 만들기"),
+        "anima-turbo-v1.2.safetensors",
+        4182230656,
+        "61399914175858db09b03f329a93193277a8e682077695b5ee006c12fb22be21",
+    ),
+):
+    MODELS[name] = dict(
+        kind="image",
+        about=about,
+        page=ANIMA[0],
+        license=ANIMA_LICENSE,
+        files=[
+            item(
+                ANIMA, "split_files/diffusion_models/" + file, "Image/anima", size, sha
+            ),
+            *ANIMA_SHARED,
+        ],
+    )
+# Civitai only serves this file to signed-in users, so it comes through the browser.
+MODELS["WAI-ANIMA"] = dict(
+    kind="image",
+    about=tr("WAI 제작자의 Anima 변형 · Civitai 로그인 필요"),
+    page="https://civitai.com/models/2544636?modelVersionId=2983680",
+    license=ANIMA_LICENSE,
+    files=[
+        dict(
+            url="",
+            dest="Image/anima/WAI-ANIMA1.safetensors",
+            size=4182233976,
+            sha256="9d5a1e1393c2978d6a979fab38fb0dee00bc2a94e354196c9f3cf2f6f56d5fbf",
+        ),
+        *ANIMA_SHARED,
+    ],
+)
+
 UPSCALERS = "https://github.com/xinntao/Real-ESRGAN/releases/download/"
 MODELS["Real-ESRGAN"] = dict(
     kind="upscaler",
@@ -294,6 +362,76 @@ MODELS["Real-ESRGAN"] = dict(
             size=17938799,
             sha256="f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
         ),
+    ],
+)
+
+
+H3 = "MiniMax H3 · FL2VA Q4"
+H3_VAE = ("Comfy-Org/MiniMax-H3", "4b53a35191437de05370da548e59aeabe2a5a09a")
+MODELS[H3] = dict(
+    kind="video",
+    about=tr("텍스트 또는 첫 이미지로 영상과 소리 생성 · 4B 인코더"),
+    page="MiniMaxAI/MiniMax-H3",
+    license="MiniMax H3 Community License · PrunaAI P-H3 · Qwen3-VL",
+    files=[
+        item(
+            ("leejet/MiniMax-H3-GGUF", "eee1dd2f05b755b28bd1b785925cbfeebfcba9d9"),
+            "minimax_h3_fl2va_pruned-Q4_K_M.gguf",
+            "Image/h3",
+            11420663904,
+            "dd948e08ad0ba3c71bd42f368e283dd82e790f5122a63b276e22a3e0283d0c10",
+        ),
+        item(
+            H3_VAE,
+            "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+            "Image/h3",
+            2811065184,
+            "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+        ),
+        item(
+            H3_VAE,
+            "vae/minimax_h3_audio_vae_fp32.safetensors",
+            "Image/h3",
+            605254808,
+            "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+        ),
+        item(
+            ("PrunaAI/P-H3-Image", "e6030847022639fea1ca0a52cf7f945ba5ae8d07"),
+            "text_connector/diffusion_pytorch_model.safetensors",
+            "Image/h3",
+            262308352,
+            "4c4ad8cbf37db8a2da22cdd9905e566e259cf3477ea242f6aee1cf3fb695f070",
+            "p-h3-image_text_connector.safetensors",
+        ),
+        next(
+            f
+            for f in MODELS["Krea 2"]["files"]
+            if f["dest"].endswith("Qwen3VL-4B-Instruct-Q4_K_M.gguf")
+        ),
+        next(
+            f
+            for f in MODELS["Krea 2"]["files"]
+            if f["dest"].endswith("mmproj-Qwen3VL-4B-Instruct-F16.gguf")
+        ),
+    ],
+)
+
+
+EROS = "10Eros Max v1.0 · Hybrid INT8 HQ"
+MODELS[EROS] = dict(
+    kind="video",
+    about=tr("8단계 영상 생성 · H3 인코더와 VAE 공유"),
+    page="TenStrip/10Eros-Max",
+    license="MiniMax H3 Community License · PrunaAI P-H3 · Qwen3-VL",
+    files=[
+        item(
+            ("TenStrip/10Eros-Max", "e2411fbe43e7a4629e271aba9aad68fe3a5c0137"),
+            "10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors",
+            "Image/h3",
+            22893198448,
+            "776194990379ecaf81f8c56925164894f78f3ab27d905c23d85c1164f20ec5bc",
+        ),
+        *MODELS[H3]["files"][1:],
     ],
 )
 
@@ -361,6 +499,8 @@ def fetch(file, dest, cancel, report):
             raise Stopped
     if have != size or digest.hexdigest() != file["sha256"]:
         part.unlink()
+        if file["url"].startswith("file:"):
+            raise RuntimeError(tr("선택한 파일이 배포된 원본과 다릅니다."))
         raise RuntimeError(tr("받은 파일이 손상되어 지웠습니다. 다시 받아 주세요."))
     part.replace(dest)
 
@@ -377,6 +517,7 @@ class Store(QObject):
         self.queue = []
         self.current = ""
         self.errors = {}
+        self.picked = {}  # Files the user downloaded in a browser.
         self.cancel = threading.Event()
         self.done = self.total = self.speed = 0
         self.checking = self.preparing = False
@@ -412,8 +553,13 @@ class Store(QObject):
 
     def saved(self, name):
         """Bytes of unfinished files already on disk."""
-        parts = [partial(self.path(f)) for f in self.missing(name)]
-        return sum(p.stat().st_size for p in parts if p.exists())
+        total = 0
+        for f in self.missing(name):
+            try:
+                total += partial(self.path(f)).stat().st_size
+            except FileNotFoundError:  # Not started, or finished just now.
+                pass
+        return total
 
     def start(self, name):
         if name == self.current or name in self.queue:
@@ -487,6 +633,9 @@ class Store(QObject):
                 def report(have, checking, before=before):
                     self.done, self.checking = before + have, checking
 
+                f = dict(f, url=f["url"] or self.picked.get(f["dest"], ""))
+                if not f["url"]:
+                    raise RuntimeError(tr("배포처에서 받은 파일을 먼저 선택하세요."))
                 fetch(f, dest, self.cancel, report)
                 before += f["size"]
             if not self.prepared(name):
@@ -518,7 +667,7 @@ class Store(QObject):
 
     def use(self, name):
         """Put a finished model in the lists, once the window is idle."""
-        if self.w.busy:
+        if self.w.busy or self.w.waiting:
             QTimer.singleShot(1000, self, lambda: self.use(name))
             return
         catalog, note = self.w.catalog, ""
@@ -538,6 +687,8 @@ class Store(QObject):
         catalog.fill(self.w)
         if self.w.artModel.currentText() == model and size:
             self.w.sizebox.setCurrentText(size)
+        if MODELS[name]["kind"] == "video":
+            self.w.videos.refresh()
         self.w.status.setText(note or tr("{0} 받기 완료", name))
         self.refresh()
 
@@ -576,9 +727,14 @@ class Store(QObject):
         if self.dialog and self.dialog.isVisible():
             self.dialog.refresh()
 
-    def show(self):
+    def show(self,tab=None):
         if not self.dialog:
             self.dialog = StoreDialog(self)
+        if tab is None:
+            tab=self.dialog.category(self.current) if self.current else min(self.w.pages.currentIndex(),2)+1
+        self.dialog.search.clear()
+        self.dialog.tabs.setCurrentIndex(tab)
+        self.dialog.filter_rows()
         self.dialog.show()
         self.dialog.raise_()
         self.dialog.activateWindow()
@@ -596,23 +752,46 @@ class StoreDialog(QDialog):
     def __init__(self, store):
         super().__init__(store.w)
         self.store = store
-        self.setWindowTitle(tr("모델 받기"))
-        self.resize(690, 600)
+        self.setWindowTitle(tr("모델 관리"))
+        self.resize(820,600)
+        self.setMinimumSize(700,460)
         v = QVBoxLayout(self)
         v.setContentsMargins(22, 22, 22, 18)
         v.setSpacing(10)
-        v.addWidget(label(tr("모델 받기"), "title"))
+        self.library,self.reload_items,self.add_file=library_panel(store.w,self)
+        top=QHBoxLayout()
+        top.addWidget(label(tr("모델 관리"),"title"))
+        top.addStretch()
+        top.addWidget(btn(tr("내 모델 불러오기"),self.add_file,"plus","soft"))
+        v.addLayout(top)
+        line=QHBoxLayout()
+        self.tabs=QTabBar()
+        self.tabs.setExpanding(False)
+        self.tabs.setUsesScrollButtons(False)
+        # One weight for all, so choosing a tab never makes the row too narrow.
+        self.tabs.setStyleSheet("QTabBar::tab {font-weight:700}")
+        for title in (tr("내 모델"),tr("대화"),tr("이미지"),tr("영상")):
+            self.tabs.addTab(title)
+        self.tabs.setCurrentIndex(1)
+        line.addWidget(self.tabs)
+        line.addStretch()
+        self.search=QLineEdit()
+        self.search.setPlaceholderText(tr("모델 검색"))
+        self.search.setClearButtonEnabled(True)
+        line.addWidget(self.search)
+        v.addLayout(line)
         self.head = label("")
         self.head.setWordWrap(True)
         v.addWidget(self.head)
+        v.addWidget(self.library,1)
         body, rows = frame("", 0, 8)
-        scroll = QScrollArea()
+        self.scroll=scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setWidget(body)
         v.addWidget(scroll, 1)
-        self.rows = {name: self.row(name, rows) for name in MODELS}
+        self.rows = {name: self.row(name, rows) for name in sorted(MODELS,key=lambda key:key==ENGINE)}
         rows.addStretch()
         foot = label(
             tr(
@@ -621,28 +800,55 @@ class StoreDialog(QDialog):
         )
         foot.setWordWrap(True)
         v.addWidget(foot)
+        self.foot=foot
+        self.tabs.currentChanged.connect(lambda _:self.search.clear())
+        self.tabs.currentChanged.connect(self.filter_rows)
+        self.search.textChanged.connect(self.filter_rows)
+        self.filter_rows()
+
+    @staticmethod
+    def category(name):
+        return {"image":2,"upscaler":2,"video":3}.get(MODELS[name]["kind"],1)
+
+    def filter_rows(self):
+        tab=self.tabs.currentIndex()
+        self.library.setVisible(tab==0)
+        if not tab:self.reload_items()
+        self.scroll.setVisible(bool(tab))
+        self.foot.setVisible(bool(tab))
+        self.search.setVisible(bool(tab))
+        query=self.search.text().strip().casefold()
+        for name,row in self.rows.items():
+            row["card"].setVisible(self.category(name)==tab and query in (name+" "+MODELS[name]["about"]).casefold())
+        self.scroll.verticalScrollBar().setValue(0)
 
     def row(self, name, rows):
         info = MODELS[name]
         card, v = frame("settings", 13, 5)
         line = QHBoxLayout()
-        line.addWidget(label(name, "cardtitle"))
-        line.addStretch()
+        title=label(name,"cardtitle")
+        title.setWordWrap(True)
+        line.addWidget(title,1)
         page = btn(
             tr("배포처"),
             lambda: QDesktopServices.openUrl(QUrl(urljoin(HOST, info["page"]))),
             kind="tiny",
         )
         discard = btn(
-            tr("받던 파일 삭제"), lambda: self.store.discard(name), kind="tiny"
+            tr("다운로드 취소 및 파일 삭제"), lambda: self.store.discard(name), kind="danger"
         )
+        remove = btn(tr("삭제"), lambda: erase(self.store, self, name), kind="danger")
         action = btn(tr("받기"), lambda: self.act(name), kind="soft")
-        for x in (page, discard, action):
+        for x in (page, discard, remove, action):
             x.setAccessibleName(f"{name} · {x.text()}")
             line.addWidget(x)
         v.addLayout(line)
-        v.addWidget(label(info["about"]))
-        v.addWidget(label(tr("라이선스: {0}", info["license"])))
+        about=label(info["about"])
+        about.setWordWrap(True)
+        v.addWidget(about)
+        license_line=label(tr("라이선스: {0}", info["license"]))
+        license_line.setWordWrap(True)
+        v.addWidget(license_line)
         state = label("")
         state.setWordWrap(True)
         v.addWidget(state)
@@ -651,7 +857,40 @@ class StoreDialog(QDialog):
         bar.setTextVisible(False)
         v.addWidget(bar)
         rows.addWidget(card)
-        return dict(action=action, discard=discard, state=state, bar=bar)
+        return dict(card=card,action=action, discard=discard, remove=remove, state=state, bar=bar)
+
+    def pick(self, name, file):
+        """Get a file that the publisher only gives to signed-in users."""
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("모델 받기"))
+        box.setText(
+            tr(
+                "{0}은(는) 배포처에 로그인해야 받을 수 있습니다.\n\n1. 배포처를 열어 로그인하고 {1} ({2})을 받으세요.\n2. 받은 파일을 선택하면 원본인지 확인한 뒤 등록합니다.",
+                name,
+                Path(file["dest"]).name,
+                gigabytes(file["size"]),
+            )
+        )
+        page = box.addButton(tr("배포처 열기"), QMessageBox.ActionRole)
+        choose = box.addButton(tr("받은 파일 선택"), QMessageBox.AcceptRole)
+        box.addButton(tr("취소"), QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is page:
+            QDesktopServices.openUrl(QUrl(MODELS[name]["page"]))
+        if box.clickedButton() is not choose:
+            return False
+        path, _ = QFileDialog.getOpenFileName(
+            self, tr("받은 파일 선택"), str(Path.home() / "Downloads"), "*.safetensors"
+        )
+        if not path:
+            return False
+        if Path(path).stat().st_size != file["size"]:
+            QMessageBox.warning(
+                self, tr("모델 받기"), tr("선택한 파일이 배포된 원본과 다릅니다.")
+            )
+            return False
+        self.store.picked[file["dest"]] = Path(path).resolve().as_uri()
+        return True
 
     def act(self, name):
         store, info = self.store, MODELS[name]
@@ -669,6 +908,9 @@ class StoreDialog(QDialog):
             info["kind"] == "engine" or store.prepared(ENGINE)
         ):
             store.start(name)  # Downloaded before, only the preparation is left.
+            return
+        by_hand = [f for f in store.missing(name) if not f["url"]]
+        if by_hand and not self.pick(name, by_hand[0]):
             return
         text = tr(
             "{0}을(를) 받을까요?\n\n크기: {1}\n저장 위치: {2}\n라이선스: {3}\n\n받기 전에 배포처에서 이용 조건을 확인하세요.",
@@ -692,9 +934,10 @@ class StoreDialog(QDialog):
             free = gigabytes(shutil.disk_usage(store.root).free)
         except OSError:
             free = "?"
-        self.head.setText(
-            tr("각 모델의 배포처에서 바로 받습니다. 남은 디스크 공간 {0}", free)
-        )
+        self.head.setText(tr("디스크 여유 공간 {0}", free))
+        w=store.w
+        selected=(w.model.currentText(),w.artModel.currentText(),w.videos.model.currentText())
+        running=in_use(w)
         for name, row in self.rows.items():
             missing, prepared = store.missing(name), store.prepared(name)
             saved = store.saved(name) if missing else 0
@@ -703,13 +946,16 @@ class StoreDialog(QDialog):
             row["bar"].setRange(0, 0 if active and store.preparing else 100)
             row["bar"].setValue(store.percent() if active else 0)
             row["discard"].setVisible(bool(saved) and not active and not waiting)
+            row["remove"].setVisible(
+                started(store, name) and not saved and not active and not waiting
+            )
             row["action"].setEnabled(bool(missing) or not prepared)
             row["action"].setText(
                 tr("중지")
                 if active
                 else tr("대기 취소")
                 if waiting
-                else tr("받음")
+                else (tr("선택됨") if name in selected else tr("설치됨"))
                 if not missing and prepared
                 else tr("준비하기")
                 if not missing and name != ENGINE
@@ -736,4 +982,12 @@ class StoreDialog(QDialog):
                 state = tr("{0} 중 {1} 받음", size, gigabytes(saved))
             else:
                 state = tr("받을 크기 {0}", size)
+            if prepared and not missing and name in selected:
+                state=tr("선택됨")
+            if name in running:
+                state=tr("사용 중")
             row["state"].setText(state)
+        snapshot=(selected,running,tuple(store.w.catalog.items),tuple(store.w.catalog.base),tuple(store.w.catalog.images),tuple(name for name in MODELS if MODELS[name]["kind"]=="video" and not store.missing(name)))
+        if not self.tabs.currentIndex() and getattr(self,"last_models",None)!=snapshot:
+            self.last_models=snapshot
+            self.reload_items()

@@ -50,7 +50,8 @@ def check_window(code):
     from lang import CODE, tr
     from library import manage
     from mcp_ui import McpDialog, ServerForm
-    from monitor import Performance, settings_window
+    from monitor import Performance
+    from settings_ui import SettingsWindow, settings_window
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication, QWidget
 
@@ -106,67 +107,29 @@ def check_window(code):
             QTimer.singleShot(200, close_modal)
             show(w)
 
-        # Saving another language offers a restart.
+        # Every page of the settings, and changes that save themselves.
         import monitor
         from PySide6.QtCore import QSettings
-        from PySide6.QtWidgets import QComboBox, QMessageBox
 
         config = QSettings(str(Path(tmp) / "prefs.ini"), QSettings.IniFormat)
         other = "en" if code != "en" else "zh"
-
-        from PySide6.QtWidgets import QPushButton
-
-        states = []
-
-        def cancel():
-            dialog = app.activeModalWidget()
-            save = next(
-                x
-                for x in dialog.findChildren(QPushButton)
-                if x.text() == tr("설정 저장")
-            )
-            box = next(
-                x for x in dialog.findChildren(QComboBox) if x.findData(other) >= 0
-            )
-            states.append(save.isEnabled())
-            box.setCurrentIndex(box.findData(other))
-            states.append(save.isEnabled())
-            access = next(
-                x
-                for x in dialog.findChildren(QPushButton)
-                if x.text() == tr("파일·도구 권한")
-            )
-            QTimer.singleShot(100, close_modal)
-            access.click()
-            states.append(dialog.isVisible() and box.currentData() == other)
-            dialog.reject()
-
-        QTimer.singleShot(200, cancel)
         with patch.object(monitor, "prefs", return_value=config):
-            settings_window(w)
-        assert states == [False, True, True] and not config.contains("language")
-
-        def pick():
-            dialog = app.activeModalWidget()
-            box = next(
-                x for x in dialog.findChildren(QComboBox) if x.findData(other) >= 0
-            )
-            box.setCurrentIndex(box.findData(other))
-            next(
-                x
-                for x in dialog.findChildren(QPushButton)
-                if x.text() == tr("설정 저장")
-            ).click()
-
-        QTimer.singleShot(200, pick)
-        with (
-            patch.object(monitor, "prefs", return_value=config),
-            patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
-        ):
-            settings_window(w)
-        assert config.value("language") == other and w.restart and not w.isVisible()
+            d = SettingsWindow(w)
+            d.show()
+            for i in range(d.nav.count()):
+                d.nav.setCurrentRow(i)
+                app.processEvents()
+                scan(d)
+            assert not config.contains("language") and d.restart.isHidden()
+            d.language.setCurrentIndex(d.language.findData(other))
+            assert config.value("language") == other and not d.restart.isHidden()
+            d.restart.click()
+        assert w.restart and not d.isVisible() and not w.isVisible()
         assert tr("  새 대화").startswith("  ")
-        assert tr("{0}초", 5) == {"ko": "5초", "en": "5 s", "zh": "5 秒"}[code]
+        assert (
+            tr("{0}초마다", 5)
+            == {"ko": "5초마다", "en": "Every 5 s", "zh": "每 5 秒"}[code]
+        )
         w.close()
 
 

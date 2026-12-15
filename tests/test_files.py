@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert not w.hub.enabled()
     with patch.object(QFileDialog, "getExistingDirectory", return_value=str(project)):
         w.choose()
-    assert [s.spec["name"] for s in w.hub.enabled()] == ["Files"]
+    assert [s.spec["name"] for s in w.hub.enabled()] == ["Files", "Terminal"]
     trusted, asked = set(), []
 
     def answer(kind, text):

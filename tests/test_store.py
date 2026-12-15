@@ -116,6 +116,8 @@ for name, info in model_store.MODELS.items():
     for f in info["files"]:
         if info["kind"] == "upscaler":
             assert f["url"].startswith(model_store.UPSCALERS + "v0."), name
+        elif not f["url"]:  # The user fetches this one from the page.
+            assert info["page"].startswith("https://civitai.com/"), name
         else:
             assert f["url"].startswith("https://huggingface.co/"), name
             assert len(f["url"].split("/resolve/")[1].split("/")[0]) == 40, name
@@ -206,6 +208,22 @@ with tempfile.TemporaryDirectory() as temp:
         store.start("A")
         until(idle)
         assert "404" in row["state"].text()
+
+        # A file fetched in a browser is checked the same way and copied in.
+        models["A"] = model("a")
+        models["A"]["files"][0]["url"] = ""
+        store.start("A")
+        until(idle)
+        assert not dest.exists() and "선택" in row["state"].text()
+        given = root / "given.bin"
+        for body in (b"x" * len(DATA["a"]), DATA["a"]):
+            given.write_bytes(body)
+            store.picked["Image/a.bin"] = given.as_uri()
+            store.start("A")
+            until(idle)
+            assert given.read_bytes() == body
+            assert dest.exists() == (body == DATA["a"])
+        dest.unlink()
 
         # Someone else's file with the same name is left alone.
         dest.write_bytes(b"mine")

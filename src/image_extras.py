@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from image_tools import UPSCALERS
 from interface import Combo, btn, frame, label
 from lang import tr
 
@@ -37,17 +38,13 @@ SAMPLERS = (
 SCHEDULERS = (
     "discrete", "karras", "exponential", "ays", "sgm_uniform", "simple", "beta",
 )  # fmt: skip
-UPSCALERS = {
-    "photo": "RealESRGAN_x4plus.pth",
-    "anime": "RealESRGAN_x4plus_anime_6B.pth",
-}
 UPSCALE_STORE = "Real-ESRGAN"
 MAX_PIXELS = 40_000_000
 LORA_ROWS = 3
 
 
 def lora_family(path):
-    """Tell which models a LoRA is for from its tensor names: krea, sdxl or ""."""
+    """Tell which models a LoRA is for from its tensor names, or "" if unclear."""
     try:
         with open(path, "rb") as f:
             n = struct.unpack("<Q", f.read(8))[0]
@@ -56,9 +53,12 @@ def lora_family(path):
             names = [k for k in json.loads(f.read(n)) if k != "__metadata__"]
     except (OSError, ValueError, struct.error):
         return None
-    if not any(re.search(r"lora|lokr|hada|\.diff", k, re.I) for k in names):
+    # ".diff" only at the end: whole models have "model.diffusion_model." names.
+    if not any(re.search(r"lora|lokr|hada|\.diff(_b)?$", k, re.I) for k in names):
         return None  # Not a LoRA at all.
     text = "\n".join(names)
+    if re.search(r"\bllm_adapter|blocks[._]\d+[._](cross|self)_attn[._]q_proj", text):
+        return "anima"
     if re.search(r"txtfusion|text_fusion|\bblocks[._]\d+[._](attn|mlp)[._]", text):
         return "krea"
     if re.search(
@@ -174,6 +174,7 @@ class Extras:
         self.upscalers = root / "Image/upscalers"
         self.engine = root / "Image/sd-cli.exe"
         self.mask = None
+        self.upscaleKind = ""  # "" picks by the model that drew the image.
         self.panel, v = frame("", 0, 7)
         self.toggle = btn(tr("고급 설정  ▸"), self.fold, kind="soft")
         v.addWidget(self.toggle)
@@ -202,12 +203,15 @@ class Extras:
         self.samplerRow = self.pair(
             b, (tr("샘플러"), self.sampler), (tr("스케줄러"), self.scheduler)
         )
-        self.countRow = self.pair(b, (tr("한 번에 만들 장수"), self.count))
+        self.countRow = self.pair(b, (tr("만들 장수"), self.count))
 
         self.loraBox, lb = frame("", 0, 5)
         head = QHBoxLayout()
         head.addWidget(label("LoRA"), 1)
         head.addWidget(btn(tr("추가"), self.add_lora, "plus", "tiny"))
+        library = btn(tr("저장소"), self.open_library, "folder", "tiny")
+        library.setToolTip(tr("가진 LoRA를 미리보기, 트리거 단어, 메모와 함께 보고 관리합니다."))
+        head.addWidget(library)
         lb.addLayout(head)
         self.loraRows = []
         for _ in range(LORA_ROWS):
@@ -224,6 +228,7 @@ class Extras:
             row.addWidget(weight)
             lb.addLayout(row)
             pick.currentIndexChanged.connect(lambda _: self.show_loras())
+            pick.activated.connect(lambda _, p=pick, wt=weight: self.default_weight(p, wt))
             self.loraRows.append((pick, weight))
         b.addWidget(self.loraBox)
 
@@ -292,9 +297,15 @@ class Extras:
 
     def family(self, entry=None):
         entry = entry or self.w.artModel.currentData() or {}
-        return (
-            "krea" if entry.get("krea") else "turbo" if entry.get("turbo") else "sdxl"
-        )
+        for name in ("krea", "anima", "turbo"):
+            if entry.get(name):
+                return name
+        return "sdxl"
+
+    def guided(self):
+        """Models made for few steps ignore CFG and the negative prompt."""
+        entry = self.w.artModel.currentData() or {}
+        return self.family() in ("sdxl", "anima") and not entry.get("fast")
 
     def instructing(self):
         """Krea edits run their own script, which takes none of these options."""
@@ -305,15 +316,15 @@ class Extras:
         for row in (self.stepsRow, self.samplerRow, self.countRow, self.loraBox):
             row.setVisible(plain)
         self.hires.setEnabled(plain)
-        self.cfg.setEnabled(family == "sdxl")
-        self.maskBox.setVisible(family == "sdxl" and self.w.editing_image())
+        self.cfg.setEnabled(self.guided())
+        self.maskBox.setVisible(family in ("sdxl", "anima") and self.w.editing_image())
         self.show_mask()
         self.list_loras()
 
     # LoRA
 
     def list_loras(self):
-        wanted = "krea" if self.family() == "krea" else "sdxl"
+        wanted = self.family() if self.family() != "turbo" else "sdxl"
         files = sorted(self.loras.glob("*.safetensors")) if self.loras.is_dir() else []
         usable = [
             f.stem
@@ -343,6 +354,18 @@ class Extras:
             pick.setVisible(ahead)
             weight.setVisible(ahead and bool(pick.currentData()))
             ahead = ahead and bool(pick.currentData())
+
+    def open_library(self):
+        from lora_library import open_library
+
+        open_library(self.w)
+
+    def default_weight(self, pick, weight):
+        """A LoRA picked by hand starts at the strength kept in the library."""
+        if pick.currentData():
+            from lora_library import Library
+
+            weight.setValue(Library(self.loras).note(pick.currentData())["weight"])
 
     def add_lora(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -434,8 +457,54 @@ class Extras:
     # Running
 
     def upscaler(self, entry):
-        kind = "anime" if self.family(entry) == "sdxl" else "photo"
+        kind = self.upscaleKind or (
+            "anime" if self.family(entry) in ("sdxl", "anima") else "photo"
+        )
         return self.upscalers / UPSCALERS[kind]
+
+    def upscale_menu(self, button):
+        """Upscale the image on screen, or one from the PC, 2 or 4 times."""
+        from PySide6.QtGui import QAction, QActionGroup
+        from PySide6.QtWidgets import QMenu
+
+        menu = QMenu(button)
+        path = self.w.lastimg or self.w.preview
+        shown = bool(path and Path(path).is_file())
+        for n in (2, 4):
+            act = menu.addAction(tr("보이는 이미지 {0}배로", n))
+            act.setEnabled(shown)
+            act.triggered.connect(lambda _=False, n=n: self.enlarge_shown(n))
+        other = menu.addMenu(tr("PC의 이미지 키우기"))
+        for n in (2, 4):
+            other.addAction(tr("{0}배로…", n)).triggered.connect(
+                lambda _=False, n=n: self.enlarge_picked(n)
+            )
+        menu.addSeparator()
+        kinds = menu.addMenu(tr("확대 모델"))
+        group = QActionGroup(kinds)
+        for kind, text in (
+            ("", tr("자동 (만든 모델에 맞춤)")),
+            ("photo", tr("사진용")),
+            ("anime", tr("그림 · 애니용")),
+        ):
+            act = QAction(text, kinds, checkable=True)
+            act.setChecked(self.upscaleKind == kind)
+            act.triggered.connect(lambda _=False, k=kind: setattr(self, "upscaleKind", k))
+            group.addAction(act)
+            kinds.addAction(act)
+        menu.aboutToHide.connect(menu.deleteLater)
+        menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+        return menu
+
+    def enlarge_picked(self, factor):
+        path, _ = QFileDialog.getOpenFileName(
+            self.w,
+            tr("키울 이미지 선택"),
+            "",
+            tr("이미지 (*.png *.jpg *.jpeg *.webp *.bmp)"),
+        )
+        if path:
+            self.enlarge_shown(factor, Path(path))
 
     def need_upscaler(self):
         """Offer the download if an upscaler is missing. True if ready."""
@@ -469,7 +538,7 @@ class Extras:
         job.update(
             count=self.count.value(),
             steps=self.steps.value(),
-            cfg=self.cfg.value() if self.family() == "sdxl" else 0,
+            cfg=self.cfg.value() if self.guided() else 0,
             sampler=self.sampler.currentData(),
             scheduler=self.scheduler.currentData(),
             hires=self.hires.currentData(),
@@ -479,7 +548,7 @@ class Extras:
                 if pick.currentData()
             ],
             mask=self.mask
-            if self.family() == "sdxl" and self.w.editing_image()
+            if self.family() in ("sdxl", "anima") and self.w.editing_image()
             else None,
         )
         return job
@@ -579,8 +648,10 @@ class Extras:
             return tr("설정을 불러왔습니다. 칠한 영역은 저장되지 않으니 다시 칠하세요.")
         return ""
 
-    def enlarge_file(self, source, factor, model):
-        """Upscale with the engine's own mode and keep the original."""
+    def enlarge_file(self, source, factor, model, folder=None):
+        """Upscale with the engine's own mode and keep the original.
+
+        With a folder, the result goes there under a name not yet used."""
         img = QImage(str(source))
         if img.isNull():
             raise RuntimeError(tr("이미지 파일을 열 수 없습니다."))
@@ -588,8 +659,14 @@ class Extras:
         if img.width() * img.height() * 16 > MAX_PIXELS:
             raise RuntimeError(tr("이미지가 너무 커서 확대할 수 없습니다."))
         out = source.with_name(f"{source.stem}-x{factor}.png")
+        if folder is not None and Path(folder) != source.parent:
+            out = Path(folder) / out.name
+            n = 1
+            while out.exists():
+                out = out.with_name(f"{source.stem}-x{factor}-{n}.png")
+                n += 1
         w = self.w
-        w.bus.event.emit("stage", tr("이미지 확대"))
+        w.bus.event.emit("stage", getattr(w, "stepMark", "") + tr("이미지 확대"))
         with open(w.errorLog, "ab") as log:
             w.task = sp.Popen(
                 [str(self.engine), "-M", "upscale", "--upscale-model", str(model)]
@@ -620,13 +697,17 @@ class Extras:
         for suffix in (".txt", ".model", ".more", ".edit"):
             if source.with_suffix(suffix).is_file():
                 shutil.copyfile(source.with_suffix(suffix), out.with_suffix(suffix))
+        if not out.with_suffix(".txt").exists():  # The recent list wants one.
+            out.with_suffix(".txt").write_text("", "utf8")
         return out
 
-    def enlarge_shown(self):
-        """Upscale the image on screen without making a new one."""
+    def enlarge_shown(self, factor=2, path=None):
+        """Upscale the image on screen, or a picked one, without making a new one."""
         w = self.w
-        path = w.lastimg or w.preview
+        outside = path is not None
+        path = path or w.lastimg or w.preview
         if w.busy:
+            w.status.setText(tr("지금 하는 작업이 끝난 뒤 다시 눌러 주세요."))
             return
         if not path or not Path(path).is_file():
             w.status.setText(tr("먼저 이미지를 만들거나 최근 이미지에서 선택하세요."))
@@ -657,7 +738,9 @@ class Extras:
                 studio.stop(w.server)
                 w.server = None
                 w.active = ""
-                made = self.enlarge_file(path, 2, model)
+                made = self.enlarge_file(
+                    path, factor, model, studio.OUT if outside else None
+                )
                 w.bus.event.emit("image", str(made))
             except InterruptedError:
                 w.bus.event.emit("error", tr("중지됨"))

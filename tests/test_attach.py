@@ -58,6 +58,12 @@ def ask(text):
     return requests[-1]["messages"][-1]["content"]
 
 
+def shown():
+    from PySide6.QtWidgets import QLabel
+
+    return [x.text() for x in w.input.strip.findChildren(QLabel) if not x.isHidden()]
+
+
 def names():
     return [p.name for p, _ in w.input.docs]
 
@@ -154,6 +160,62 @@ with tempfile.TemporaryDirectory() as temp:
         w.reset()
     assert not names() and not w.input.tray.isVisible() and not question.called
 
+    # A folder: the model is told what is in it and can read, but not change it.
+    tree = root / "tree"
+    (tree / "sub").mkdir(parents=True)
+    (tree / "sub/app.py").write_text("print(7)\n", "utf8")
+    (tree / "tool.exe").write_bytes(b"MZ")
+    w.toolsBox.setChecked(False)
+    drop(w, tree)
+    assert w.folder == tree and "폴더 · tree" in shown()
+    assert not w.closeProject.isHidden() and "읽으며" in w.status.text()
+    sent = ask("")
+    assert "app.py" in sent and "tool.exe" in sent
+    tools = [t["function"]["name"] for t in requests[-1]["tools"]]
+    assert sorted(tools) == ["Files__list_files", "Files__read_file", "Files__search_text"]
+    assert "tree" in w.history[-2]["content"]
+    w.edit.setChecked(False)
+    w.files_access.policy["read"] = "off"
+    drop(w, tree)
+    assert "꺼져" in w.input.notice.text()
+    sent = ask("hello")
+    assert "app.py" not in sent and "tools" not in requests[-1]
+    w.files_access.policy["read"] = "allow"
+
+    # × takes it out of the list; the files stay.
+    drop(w, tree)
+    w.closeProject.click()
+    assert w.folder is None and w.files_access.project is None
+    assert w.files.isHidden() and w.closeProject.isHidden() and not w.input.folders
+    assert (tree / "sub/app.py").is_file()
+    assert "app.py" not in ask("again") and "tools" not in requests[-1]
+
+    # A program: its details only. Other binary files say why, whatever their size.
+    import sys
+
+    drop(w, Path(sys.executable), tree / "tool.exe")
+    assert names() == [Path(sys.executable).name]
+    assert "tool.exe" in w.input.notice.text()
+    sent = ask("what is this?")
+    assert "Python" in sent and "Version: " in sent and "64-bit x64" in sent
+    assert "without running" in sent and "== Functions it uses" in sent
+    assert "KERNEL32.dll: " in sent and len(sent) < 10_000
+    w.files_access.project = Path(sys.executable).parent
+    text = w.files_access.read_file({"path": Path(sys.executable).name}, None)
+    assert "Type: program" in text and "more not shown" not in text
+    w.files_access.project = None
+    w.input.detach_all()
+    (loose / "huge.bin").write_bytes(bytes(500_000))
+    drop(w, loose / "huge.bin")
+    assert "글자를 읽을 수 없는" in w.input.notice.text()
+
+    # A folder and files together, and a second folder named as left out.
+    drop(w, tree, loose / "app.py", loose)
+    assert w.folder == tree and names() == ["app.py"]
+    assert "loose" in w.input.notice.text()
+    w.reset()
+    assert not w.input.folders and not names()
+
     # Image Studio: the same button and drops, for pictures only.
     w.artModel.clear()
     w.artModel.addItem("Turbo", {"turbo": True, "name": "Turbo", "path": "t"})
@@ -170,11 +232,11 @@ with tempfile.TemporaryDirectory() as temp:
     assert not w.input.tray.isVisible() and w.baseDetail.isVisible()
     assert "Krea 2" in w.status.text()
 
-    # Nothing is attached while a task runs.
+    # Files can be attached for the next message while a task runs.
     w.mode(0)
     w.busy = True
     w.input.add_paths([loose / "app.py"])
-    assert not names() and "끝난 뒤" in w.input.notice.text()
+    assert names() == ["app.py"] and not w.input.notice.text()
     w.busy = False
     w.close()
 print("attach OK")

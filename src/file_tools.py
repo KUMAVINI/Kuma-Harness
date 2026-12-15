@@ -10,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from analyze import PROGRAMS, analyze, binary, size_of
 from lang import tr
 from mcp_tools import RESULT_LIMIT, ToolError
 
@@ -26,6 +27,8 @@ SECRET = (
     "secrets.*",
 )  # fmt: skip
 MAX_READ = 2_000_000
+MAX_PARTS = 50_000_000  # Read in parts or searched, never changed.
+SEARCH_TIME = 90  # Seconds.
 MAX_WRITE = 1_000_000
 
 
@@ -47,9 +50,19 @@ def decode_text(data):
     )
 
 
-def walk(folder):
+def outline(folder, limit=80):
+    """The first file names in a folder, for a question about the whole of it."""
+    found = [str(p) for p in itertools.islice(walk(folder), limit + 1)]
+    if len(found) > limit:
+        found[limit:] = ["[More files not shown.]"]
+    return "\n".join(found) or "(no files)"
+
+
+def walk(folder, until=None):
     """Yield files below folder, skipping links, hidden and generated folders."""
     for base, dirs, names in os.walk(folder):
+        if until and time.monotonic() > until:
+            return
         dirs[:] = sorted(
             x
             for x in dirs
@@ -63,9 +76,9 @@ def walk(folder):
                 yield p.relative_to(folder)
 
 
-def source_files(folder):
+def source_files(folder, until=None):
     """Yield readable project files as paths relative to folder."""
-    return (p for p in walk(folder) if p.suffix.lower() in SOURCES)
+    return (p for p in walk(folder, until) if p.suffix.lower() in SOURCES)
 
 
 def replace_file(path, data):
@@ -98,7 +111,7 @@ TOOLS = [
     tool(
         "list_files",
         "read",
-        "List files under a folder of the project.",
+        "List files under a folder of the project, with their sizes.",
         [],
         path=("string", "Folder, relative to the project. Default: the project."),
         pattern=("string", "Name filter such as *.py"),
@@ -106,7 +119,7 @@ TOOLS = [
     tool(
         "read_file",
         "read",
-        "Read a text file. Long files are returned in parts.",
+        "Read or analyze any file; the right way is chosen by its type. Text and code, Word, Excel, PowerPoint and HWPX: the text. EXE and DLL: functions and texts inside. ZIP and TAR: the file list. SQLite, GGUF, safetensors: the structure. Other binary files: first bytes and readable text. Long results come in parts.",
         ["path"],
         path=("string", "File path"),
         start_line=("integer", "First line to return, from 1"),
@@ -115,7 +128,7 @@ TOOLS = [
     tool(
         "search_text",
         "read",
-        "Find text in project files, ignoring case.",
+        "Find text inside the project's text files, ignoring case. Use it to find where something is, before reading whole files.",
         ["query"],
         query=("string", "Text to find"),
         path=("string", "Folder to search. Default: the project."),
@@ -145,6 +158,7 @@ class FileServer:
 
     instructions = (
         "File tools work only inside folders the user opened. Paths are relative to the project. "
+        "To understand a file of any kind, use read_file. "
         "Read a file before editing it, and make small edits. There is no delete tool."
     )
     error = ""
@@ -157,6 +171,7 @@ class FileServer:
         self.spec = {"id": "files", "name": "Files", "enabled": True}
         self.plans = {}
         self.last_edit = None
+        self.changes = {}  # path: (first bytes, last bytes, backup), for review.
         self.policy = dict(DEFAULTS)
         self.folders = []
         try:
@@ -191,6 +206,9 @@ class FileServer:
                 found.append(p.resolve())
         return found
 
+    def reads(self):
+        return self.policy["read"] != "off"
+
     def alive(self):
         return bool(self.roots() and self.tools)
 
@@ -221,7 +239,14 @@ class FileServer:
             raise ToolError(
                 "Not allowed: the path is outside the folders the user opened."
             )
-        inside = p.relative_to(root).parts
+        self.allow(p.relative_to(root).parts)
+        if write and p.parent == self.app and p.suffix.lower() in (".json", ".lock"):
+            raise ToolError("Not allowed: this app's own settings.")
+        return p, root
+
+    @staticmethod
+    def allow(inside):
+        """Refuse names that are never shown to a model."""
         if any(":" in part for part in inside):
             raise ToolError("Not allowed: invalid file name.")
         if any(
@@ -232,14 +257,11 @@ class FileServer:
             raise ToolError("Not allowed: this file may contain passwords or keys.")
         if ".git" in [part.lower() for part in inside]:
             raise ToolError("Not allowed: Git's internal files.")
-        if write and p.parent == self.app and p.suffix.lower() in (".json", ".lock"):
-            raise ToolError("Not allowed: this app's own settings.")
-        return p, root
 
-    def text(self, p):
+    def text(self, p, most=MAX_READ):
         if not p.is_file():
             raise ToolError("File not found.")
-        if p.stat().st_size > MAX_READ:
+        if p.stat().st_size > most:
             raise ToolError("The file is too large.")
         data = p.read_bytes()
         try:
@@ -311,14 +333,23 @@ class FileServer:
         pattern = str(a.get("pattern") or "*").lower()
         found = (x for x in walk(p) if fnmatch.fnmatch(x.name.lower(), pattern))
         found = list(itertools.islice(found, 401))
-        lines = [str((p / x).relative_to(root)) for x in found[:400]]
+        lines = []
+        for x in found[:400]:
+            f = p / x
+            lines.append(f"{f.relative_to(root)}\t{size_of(f.stat().st_size)}")
         if len(found) > 400:
             lines.append("[More files not shown. Narrow the path or pattern.]")
         return f"Folder: {p}\n" + ("\n".join(lines) or "(no files)")
 
     def read_file(self, a, cancel):
         p, _ = self.locate(a.get("path"))
-        lines = self.text(p)[1].splitlines()
+        if p.is_file() and (p.suffix.lower() in PROGRAMS or binary(p)):
+            try:
+                lines = analyze(p)
+            except ValueError as e:
+                raise ToolError("Not a readable program.") from e
+        else:
+            lines = self.text(p, MAX_PARTS)[1].splitlines()
         try:
             start = max(1, int(a.get("start_line") or 1))
             count = max(1, int(a.get("line_count") or 2000))
@@ -341,21 +372,37 @@ class FileServer:
         if not query:
             raise ToolError("query is empty.")
         p, root = self.locate(a.get("path"))
-        hits = []
-        for x in itertools.islice(source_files(p), 5000):
+        hits, seen, large = [], 0, 0
+        until = time.monotonic() + SEARCH_TIME
+        for x in source_files(p, until):
             if cancel is not None and cancel.is_set():
                 raise InterruptedError(tr("중지됨"))
             try:
-                f, _ = self.locate(p / x)
-                content = self.text(f)[1]
+                f = p / x  # walk() follows no links, so this stays inside.
+                self.allow(f.relative_to(root).parts)
+                if f.stat().st_size > MAX_PARTS:
+                    large += 1
+                    continue
+                content = self.text(f, MAX_PARTS)[1]
             except (ToolError, OSError):
+                continue
+            seen += 1
+            if query not in content.casefold():
                 continue
             for n, line in enumerate(content.splitlines(), 1):
                 if query in line.casefold():
                     hits.append(f"{f.relative_to(root)}:{n}: {line.strip()[:200]}")
                     if len(hits) >= 100:
                         return "\n".join(hits) + "\n[More matches not shown.]"
-        return "\n".join(hits) or "No matches."
+        result = "\n".join(hits) or f"No matches in {seen:,} files."
+        if time.monotonic() > until:
+            result += (
+                f"\n[Stopped after {seen:,} files; the rest was not searched. "
+                "Search a subfolder with path.]"
+            )
+        if large:
+            result += f"\n[{large} very large files were not searched.]"
+        return result
 
     def settle(self, name, a):
         """Return the change the user saw, refusing if the file moved on since."""
@@ -371,6 +418,7 @@ class FileServer:
         backup.write_bytes(old)
         replace_file(p, new)
         self.last_edit = (p, old, new)
+        self.note_change(p, old, new, backup)
         return f"Saved {p.name}."
 
     def create_file(self, a, cancel):
@@ -378,4 +426,12 @@ class FileServer:
         p.parent.mkdir(parents=True, exist_ok=True)
         with open(p, "xb") as f:
             f.write(new)
+        self.note_change(p, None, new, "")
         return f"Created {p.name}."
+
+    def note_change(self, p, old, new, backup):
+        """Keep the first state of a file, so several edits show as one change."""
+        first, last, saved = self.changes.get(p, (old, old, backup))
+        if last != old:  # Someone else wrote in between; start over from there.
+            first, saved = old, backup
+        self.changes[p] = first, new, saved

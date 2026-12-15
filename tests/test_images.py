@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import studio
-from image_tools import LIMIT, ImageServer
+from image_tools import ANY, LIMIT, ImageServer
 from mcp_tools import ToolError
 from mcp_ui import McpDialog
 from PySide6.QtGui import QColor, QImage
@@ -109,6 +109,17 @@ with (
     assert "--diffusion-model" in runs[-1] and "1216" in runs[-1]
     first = images.made[0]
     assert first.with_suffix(".model").read_text("utf8") == "Krea 2"
+    # The model in Settings is used, whatever the chat model asks for.
+    fields = lambda: images.tools[0]["inputSchema"]["properties"]
+    images.model = "WAI Illustrious v17"
+    assert "model" not in fields() and "Krea" not in images.instructions
+    images.call("generate_image", {"prompt": "x", "model": "Krea 2"}, threading.Event())
+    assert runs[-1][2] == "wai.safetensors"
+    images.start()
+    images.left -= 2
+    # Unless the user lets it choose.
+    images.model = ANY
+    assert len(fields()["model"]["enum"]) == 3 and images.default() == "Krea 2"
     images.call(
         "generate_image",
         {"prompt": "1girl, hat", "model": "WAI Illustrious v17", "negative": "blurry"},
@@ -143,6 +154,32 @@ with (
         {"image": "attached", "instruction": "add snow"},
         threading.Event(),
     )
+
+    # A tag-based model edits its own pictures by redrawing them.
+    images.start()
+    images.model = "WAI Illustrious v17"
+    edit = next(t for t in images.tools if t["name"] == "edit_image")
+    assert "prompt" in edit["inputSchema"]["properties"]
+    request = {"image": first.name, "prompt": "a lake, snow", "change": "large"}
+    assert images.preview(edit, request).startswith("WAI Illustrious v17")
+    images.call("edit_image", request, threading.Event())
+    assert runs[-1][2] == "wai.safetensors"
+    assert runs[-1][runs[-1].index("--strength") + 1] == "0.92" and "-i" in runs[-1]
+    note = json.loads(images.made[0].with_suffix(".edit").read_text("utf8"))
+    assert note["strength"] == 0.92 and note["source"] == str(first)
+
+    # A new color is put in place first, so a gentle redraw is enough.
+    request = {"image": first.name, "prompt": "a red lake"}
+    for wrong in ({"old_color": "blue"}, {"old_color": "blue", "new_color": "blue"}):
+        try:
+            images.call("edit_image", {**request, **wrong})
+            raise SystemExit("half a color change was accepted")
+        except ToolError as e:
+            assert "old_color" in str(e)
+    images.model = "SDXL Turbo"
+    assert images.editor()["name"] == "Krea 2"
+    images.model = ANY
+    images.start()
 
     # Saving into the project follows the file permissions.
     names = lambda: [t["name"] for t in images.tools]
@@ -224,8 +261,103 @@ with (
             app.processEvents()
         else:
             # Turned off: the same request reaches nothing.
-            assert not asked and "pictures" not in w.steps[0]
-            assert w.steps[0]["state"] == "오류"
+            assert not asked and not w.steps and not turns
+            assert events[-1][0] == "error" and "이미지 생성·수정" in events[-1][1]
+
+    # A history image is edited only through the matching tool in this turn.
+    from image_tools import image_request, unverified_image_reply
+
+    assert image_request("이미지 만들어줘", False) == "generate_image"
+    assert image_request("이미지 만들지 마", False) is None
+    assert unverified_image_reply("이미지를 수정했습니다.", [])
+    assert not unverified_image_reply("이미지를 수정했습니다.", [{"pictures": made}])
+    assert not unverified_image_reply("이미지 수정 방법을 알려드릴게요.", [])
+    assert image_request("이미지 수정해줘", False) == "edit_image"
+    assert image_request("머리색을 바꿔줘", True) == "edit_image"
+    assert not image_request("이미지 수정 방법을 알려줘", True)
+    assert not image_request("코드에서 이미지 변경 버튼을 바꿔줘", True)
+    images.spec["enabled"] = True
+    with patch.object(
+        images,
+        "draw",
+        lambda entry, prompt, size, seed, neg, src, out, *rest: src.save(
+            str(out), "PNG"
+        ),
+    ):
+        images.start()
+        assert "원본과 동일" in refused(
+            images, "edit_image", image=first.name, instruction="add snow"
+        )
+    w.talk.messages = [
+        {"role": "assistant", "content": "saved", "steps": [{"pictures": made}]}
+    ]
+    w.pending = (None, None, False, "이 이미지의 배경을 파란색으로 바꿔줘", 0)
+    w.useTools = True
+    w.bus = Bus()
+    w.bus.event.emit = emit
+    for mode in ("no_call", "wrong_tool", "decline", "missing", "ok"):
+        events, asked, w.steps = [], [], []
+
+        def answer(payload, editing):
+            calls = studio.Calls()
+            tool = payload["tool_choice"]["function"]["name"]
+            assert tool == "Images__edit_image"
+            if mode != "no_call":
+                calls.add(
+                    [
+                        {
+                            "function": {
+                                "name": "Images__generate_image"
+                                if mode == "wrong_tool"
+                                else tool,
+                                "arguments": json.dumps(
+                                    {"instruction": "make the background blue"}
+                                ),
+                            }
+                        }
+                    ]
+                )
+            return "수정했습니다", calls
+
+        w.stream_reply = answer
+
+        def decide(kind, text):
+            if kind == "approve":
+                asked.append(json.loads(text))
+                w.decide("no" if mode == "decline" else "yes")
+            events.append((kind, text))
+
+        w.bus.event.emit = decide
+        with patch.object(
+            images, "draw", (lambda *args: None) if mode == "missing" else w.draw
+        ):
+            w.work("compact", [], -1)
+        if mode == "ok":
+            assert events[-1][0] == "done" and w.steps[0]["name"] == "edit_image"
+            assert Path(made[0]).name in asked[0]["text"]
+            assert any(k == "picture" for k, v in events)
+        else:
+            assert events[-1][0] == "error", events
+            assert not any(k in ("token", "picture") for k, v in events)
+            if mode == "decline":
+                assert len(asked) == 1 and w.steps[0]["state"] == "거부"
+    w.bus = bus
+
+    # Chat and Studio must both use the actual Noct model for edits.
+    noct = dict(
+        id="n", name="Krea Noct v4", kind="image", krea=True, path="noct.safetensors"
+    )
+    w.catalog.items["n"] = noct
+    images.model = noct["name"]
+    assert images.editor() == noct
+    images.start()
+    images.call(
+        "edit_image",
+        {"image": first.name, "instruction": "add clouds"},
+        threading.Event(),
+    )
+    assert "model_path=noct.safetensors" in runs[-1]
+    images.model=ANY
 
     # Stopping while an image is being made ends that program.
     class Slow(Process):

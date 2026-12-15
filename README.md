@@ -38,7 +38,7 @@ Qwen4 Compact built this chair from one request. It was then lit and rendered se
 2. Extract the whole ZIP and open the folder that contains Install.cmd.
 3. Double-click **Install.cmd**. You don't need to install Python, but the first run needs an internet connection.
 4. When the window shows **Installed**, start **kuma-harness** from the desktop.
-5. The model list is empty at first. Use **Add model → Add file** to register a model as described below.
+5. Select **Get models** to download a model or **Import model** to choose a local file.
 
 You need Windows 11 x64 and a recent graphics driver with Vulkan support. The installer uses curl.exe and tar.exe. It downloads Python 3.14.5, PySide6, monitoring libraries, and the Windows Vulkan builds of llama.cpp and stable-diffusion.cpp, checks their SHA-256 hashes, and installs them for the current user. Administrator rights are not required. Model weights are not included.
 
@@ -50,7 +50,9 @@ If you can't find the shortcut, press **Win + R** and enter:
 
 ## 2. Add your first model
 
-Download models from publishers you trust, check their license and terms, and keep them in a permanent folder. The app remembers the original path, so if you move a file, unregister it and add it again. **Unregister** does not delete the file.
+Download models from publishers you trust, check their license and terms, and keep them in a permanent folder. The app remembers the original path, so if you move a file, remove it from the list and add it again.
+
+In **Models**, **Remove from list** leaves the file alone. **Delete files** shows which files go and how much space is freed, then deletes them from your PC. Files that other models use are kept. Deleted files don't go to the Recycle Bin.
 
 | Goal | File you need | Setting |
 |---|---|---|
@@ -61,9 +63,9 @@ Download models from publishers you trust, check their license and terms, and ke
 
 ### Download models in the app
 
-Choose **Add model → Get models** to download the models this app was tested with. Files come straight from their publishers, are checked against a SHA-256 hash, and then appear in the model list. Downloads run in the background, can be stopped and resumed, and wait their turn if you start several.
+Choose **Models** to download the models this app was tested with. Files come straight from their publishers, are checked against a SHA-256 hash, and then appear in the model list. Downloads run in the background, can be stopped and resumed, and wait their turn if you start several.
 
-![Get models window](docs/images/models-en.png)
+![Models window](docs/images/models-en.png)
 
 | Model | Size | Use and license |
 |---|---|---|
@@ -75,7 +77,14 @@ Choose **Add model → Get models** to download the models this app was tested w
 | Heretic v3 | 32.0 GB | Qwen4 variant with fewer refusals, conversion needs another 21 GB · Apache-2.0 |
 | WAI Illustrious v17 | 6.9 GB | Anime images · check the base model too |
 | SDXL Turbo | 6.9 GB | Fast images · conditions on commercial use |
+| MiniMax H3 | 18.4 GB | FL2VA Q4 · MiniMax H3 Community License |
+| 10Eros Max v1.0 | 29.9 GB | Hybrid INT8 HQ · MiniMax H3 Community License |
 | Krea 2 | 11.5 GB | Making images and editing by instruction · non-commercial use only |
+| Anima | 5.6 GB | Anime images, quality first · model for non-commercial use, images may be used commercially |
+| Anima Turbo | 5.6 GB | Anime images, fast · same terms as Anima |
+| WAI-ANIMA | 5.6 GB | Anima variant by the maker of WAI · sign in to Civitai, download the file and choose it in the app · same terms as Anima |
+
+The three Anima models share a text encoder and VAE (1.4 GB), so each one after the first is a 4.2 GB download. If a prompt has no rating tag, the app adds `safe`.
 
 **Compact** and **Balanced** share an 11.5 GB file, so the second one needs less. Check each license in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before use.
 
@@ -91,32 +100,42 @@ Compact, Balanced, Qwen4 Vision and Heretic v3 run on [Strata](https://github.co
 ### First chat
 
 1. To test the installation, download **qwen2.5-0.5b-instruct-q4_k_m.gguf** from [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main). It is very small, so use a larger coding model for real work.
-2. Choose **Add model → Add file**, select the GGUF, check its name and context size, and click **Register and select**.
-3. In **Code · Chat**, type a question and press **Ctrl + Enter**. The model loads on the first request.
+2. Choose **Import model**, select the GGUF, check its name and context size, and click **Add model**.
+3. In **Code · Chat**, type a question and press **Enter**. Shift + Enter starts a new line. The model loads on the first request.
 
 Keep all parts of a split GGUF in the same folder. A file can pass the format check and still fail if the engine doesn't support its architecture or quantization. Choose a context size that fits both the model's limit and your memory.
+
+### Long chats and chat options
+
+When a chat gets long, the model summarizes the older part and continues. The original messages are never deleted and stay on screen. Summaries can contain mistakes, so repeat important requirements.
+
+**Memory** at the bottom shows how much of the conversation is sent to the model (an estimate). Click it, or open **Settings**, to change the following. Click **Save** to apply changes or **Cancel** to keep the previous settings.
+
+- **Memory**: the selected model's context size (up to 512K for Heretic v3; the model reloads for the next reply), how much to remember, whether to summarize or forget older messages, and this chat's summary (view, edit or delete)
+- **Replies**: rules for every reply, reply length, temperature, Top P and tool uses
 
 ### Attach files and images
 
 Click **Attach** below the input box, drop files anywhere on the window, or paste them with Ctrl + V.
 
 - **Text files** such as code, CSV, logs and Markdown work with every chat model. They stay attached and are sent with each question until you press ×. Press **Edit** next to a file name to open its folder as a project and propose changes to it.
-- **Folders** open as a project when you drop them.
-- **PDF and Office documents** can't be read. Save them as text or attach a screenshot.
+- **Folders** open as a project, and the model finds and reads files in them to answer. With tools off it can only read. Press × next to the project or above the input box to remove it from the list. No files are deleted.
+- **Programs** (EXE, DLL) are read without being run: publisher and version, the Windows functions they use, the functions they offer, the texts inside and, for .NET, class and function names. Dropping the file sends a part; drop its folder to let the model read all of it in pieces. The original source code is not in the file, and packed or protected programs show little.
+- Text in **docx, xlsx, pptx and hwpx** files is read. ZIP, SQLite and GGUF files show their structure. **PDF, doc, xls, ppt and hwp** can't be read; save them in a newer format or attach a screenshot.
 - If something can't be attached, the reason appears above the input box.
 
-Images work differently. Understanding them needs a Qwen4 model and **Qwen4 Vision** from **Get models**. Regular GGUF models added to a basic installation are text only.
+Images work differently. Understanding them needs a Qwen4 model and **Qwen4 Vision** from **Models**. Regular GGUF models added to a basic installation are text only.
 
 1. In **Code · Chat**, select Compact, Balanced or Heretic v3 with Vision set up.
 2. Attach an image as described above, or paste a screenshot with Ctrl + V.
-3. Remove an image with the × on its thumbnail. Type a question and press Ctrl + Enter. If you leave the question empty, the app asks for a description.
+3. Remove an image with the × on its thumbnail. Type a question and press Enter. If you leave the question empty, the app asks for a description.
 
 You can attach up to four PNG, JPG, BMP or WebP images at once. The longest side is reduced to 1280 pixels, so crop screenshots with small text. The first image request may reload the engine. Images are not saved in the chat history, so attach them again if a later question needs them. Your questions and the answers are saved.
 
 ### First image
 
 1. Download a checkpoint, for example **sd_xl_turbo_1.0_fp16.safetensors** from [SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo/tree/main). Its license sets conditions on commercial use.
-2. Choose **Add model → Add file** and register it as **Turbo**. Register [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) as regular SDXL. LoRA, standalone VAE and separate UNet files are not supported.
+2. Choose **Import model** and register it as **Turbo**. Register [WAI Illustrious v17](https://huggingface.co/LyliaEngine/waiIllustriousSDXL_v170) as regular SDXL. LoRA, standalone VAE and separate UNet files are not supported.
 3. In **Image Studio**, check the model and resolution, enter a prompt such as `a blue teapot on a wooden table, soft daylight`, and click **Generate**.
 4. Find the PNG and its settings in **Results**. Click a recent image to enlarge it. Double-click it or use **Load settings** to restore its prompt, seed and resolution. The bin button or Delete key moves the image and its settings to the Windows Recycle Bin.
 
@@ -128,7 +147,7 @@ A chat message never starts image generation by itself. **Translate prompt to En
 
 ### Edit an existing image
 
-This works with **regular SDXL** models such as WAI Illustrious. If Turbo is selected, the app switches to a model that can edit when you choose an image.
+This works with **regular SDXL** models such as WAI Illustrious. Select an editing model before adding an image. The resolution stays unchanged unless you click **Match image ratio**.
 
 1. Click **Preview** or **Choose file**. You can also paste an image or drop it on the window.
 2. Describe the **whole finished picture**, not only the change. Example: `1girl, blue hair, school uniform, night city`
@@ -141,12 +160,29 @@ The app picks a resolution that matches the original's aspect ratio. If you choo
 
 Open **Advanced** in the Image Studio settings. Everything is automatic or off until you change it.
 
-- **Steps, CFG, sampler, scheduler and images per run** fine-tune the result. CFG applies to regular SDXL models.
+- **Steps, CFG, sampler, scheduler and number of images** fine-tune the result. CFG applies to regular SDXL models.
 - **LoRA → Add** registers a `.safetensors` LoRA. Only the LoRAs that fit the selected model are listed, and up to 3 can be combined.
-- **Highres fix** redraws at a larger size. **Upscale after** enlarges the finished image with Real-ESRGAN (85 MB, downloaded when first needed).
+- **LoRA → Library** shows the LoRAs you have: which model each is for, a preview picture, trigger words (the words written in the file are found for you), a default strength and notes. **Use in image** puts it in a free LoRA row and adds its trigger words to the description. Drop files on the window to add them; rename and delete (to the Recycle Bin) there too.
+- **Highres fix** redraws at a larger size. **Upscale result** enlarges the finished image with Real-ESRGAN (85 MB, downloaded when first needed).
+- The **Upscale** button under the image makes the shown image 2× or 4× larger. **Upscale an image from the PC** works on any other image too, and saves the result in the output folder. The upscale model is chosen automatically, or set it to photos or drawings · anime yourself. The original is kept. Images larger than about 2.5 megapixels (around 1600 × 1600) cannot be upscaled.
 - **Paint area to change** appears when you edit an image with a regular SDXL model such as WAI. Only the painted part is drawn again.
 
-Editing by instruction with Krea 2 does not use these options, except **Upscale after**.
+Editing by instruction with Krea 2 does not use these options, except **Upscale result**.
+
+### Workflows
+
+**Workflows** on the left joins boxes into a flowchart and runs it in one go.
+
+1. It starts with **Prompt → Make → Enlarge**. Add boxes with the buttons at the top. A new box is joined to the selected one where possible.
+2. Drag the dot on the right of a box onto another box to join them, or drop it on an empty spot to pick a new box. Blue lines carry text and orange lines carry images.
+3. Click a box to change its model and text on the right. Join one image to several boxes to get a result from each branch.
+4. Describe what to draw and click **Save and run**. Finished boxes show their result, and each step is saved as its own file.
+
+Click a line or box and press Delete to remove it. Ctrl+Z undoes. In chat, turn on **Tools** and ask, for example, "use my workflow to draw a fox". Image generation must be enabled in **Tools and permissions**, and one reply can make or edit up to 4 images. ComfyUI workflow files cannot be opened.
+
+A **Video** box makes a video from words or an image. **Take a frame** picks the first, middle, last or any numbered frame; connect it to another **Video** box to start a new video from there. The videos are saved separately, not joined. Workflows with video can't be run from chat.
+
+A **Long video** box treats each line of the text joined to it as one scene, makes the scenes in turn and joins them into one video. Each scene starts from the last 22 frames of the one before, picture and sound, so the seams don't show. A **Write · LLM** box uses the model chosen for chat to split a story into scenes, polish a prompt, or follow your own instruction, and frees the GPU before the next step. Pick the template **이야기 → 장편 영상 → MP4** (story → long video → MP4) and type a one-line story. On an RTX 5070, three 2.3-second scenes at 320 × 192 with 10Eros (5.2 s in total) took about 5 minutes.
 
 ### Make and edit images with Krea 2
 
@@ -154,7 +190,7 @@ Editing by instruction with Krea 2 does not use these options, except **Upscale 
 
 > **Non-commercial use only:** the editing LoRA is free for personal and non-commercial use. Commercial use needs a license from its author. See the [LoRA license](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE_V2.md) and the [Krea 2 Community License](https://huggingface.co/conradlocke/krea2-identity-edit/blob/main/LICENSE.pdf). Do not use it to make sexual or deceptive images of real people.
 
-1. Choose **Add model → Get models → Krea 2**. To add the files yourself instead, create a **krea2** folder inside the **Image** folder of your install (by default `%LOCALAPPDATA%\kuma-harness\Image\krea2`) and put these five files in it, about 11 GB in total. Keep the file names.
+1. Choose **Models → Image → Krea 2**. To add the files yourself instead, create a **krea2** folder inside the **Image** folder of your install (by default `%LOCALAPPDATA%\kuma-harness\Image\krea2`) and put these five files in it, about 11 GB in total. Keep the file names.
 
 | File | Size | Download from |
 |---|---|---|
@@ -164,12 +200,28 @@ Editing by instruction with Krea 2 does not use these options, except **Upscale 
 | mmproj-Qwen3VL-4B-Instruct-F16.gguf | 0.8 GB | [Qwen/Qwen3-VL-4B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/tree/main) |
 | wan_2.1_vae.safetensors | 0.2 GB | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/tree/main/split_files/vae) |
 
-2. After a download, **Krea 2** appears by itself. If you added the files yourself, restart the app. It appears in the Image Studio model list. If a file is missing, **Add model** shows its name.
+2. After a download, **Krea 2** appears by itself. If you added the files yourself, restart the app. It appears in the Image Studio model list. If a file is missing, **Models** shows its name.
 3. To make an image, describe it and click **Generate**. Put text that should appear in the picture in quotation marks. Example: `A chalkboard sign that reads "KUMA CAFE" outside a small cafe, morning light, photograph`
 4. To edit, choose an image, then say what to change and what to keep. Example: `Put a red scarf around the fox's neck. Keep everything else unchanged.`
 5. Click **Edit**. The result is saved as a new file.
 
 Leave **automatic translation** on for Korean or Chinese requests. Without it, Krea 2 understood simple requests but misread some words. Changing backgrounds and colors, adding and removing objects, and adding English text to a sign worked in our tests. On an RTX 5070 12 GB with 32 GB of RAM, making an image took 22 seconds at 1024 × 1024 and 29 seconds at 1536 × 1024. A 1024 × 1024 edit took 54 to 72 seconds, or 98 seconds with translation, and used almost all of the GPU memory. Close games and other GPU programs first. Both sides of the resolution must be multiples of 16.
+
+**Several references:** **Add reference images** in the image settings takes up to 4 pictures to follow together, such as front and side views, or a person and a prop. Point at them in the description, for example "the robot from the first picture holds the teapot from the second picture". One 1024 × 768 image took about a minute. The editing LoRA is required.
+
+### Create a video locally
+
+Enter a width and height in **Resolution** (64–4096 pixels per side). Use ⇄ to swap them. A 640 × 360 clip is generated at 640 × 384 and center-cropped. Multiples of 32 skip cropping and re-encoding. High resolutions can exceed available memory.
+
+Use **Turn into video** in Image studio to set the current image as the first frame. Select a clip in **Recent videos** to play or scrub through a silent preview. You can switch pages during generation. Chat and image generation become available again when the video job finishes.
+
+Open **Video studio** and select MiniMax H3 or 10Eros Max v1.0. Download missing files from the model list. The two models share about 7 GB of encoders and VAEs.
+
+Describe the scene and motion. Optionally open an image or use the studio image as the first frame. Check the center crop in the preview. Start with 512 × 288 and 0.92 s. To go on from a finished video, pick a frame with the slider and press **New video from this frame**. Choose whether to generate audio. **Create video** unloads the chat model started by the app. Use **Open video** to play the result or **Video folder** to find previous clips in `Outputs/Videos` (24 FPS AVI). Try 320 × 192 if memory is tight.
+
+**Several reference images** in the video settings adds pictures of how things should look. 10Eros takes them as is; MiniMax H3 needs a Ref2VA model file chosen in the detailed settings. They are not used together with a first image.
+
+**Timeline:** choose a recent video and press **Add chosen video** to put it on the timeline below. Drag cards to reorder. Pick a spot with the slider and use **Start here**, **End here** or **Split** to cut. **Play all** plays it through, and **Save as one video** adds a new AVI to Recent videos. Nothing is re-encoded, so quality stays the same, and the original files are not changed. Make an MP4 with **Export**. Only videos of the same size, all with or all without sound, can be joined.
 
 ## 3. File access and connected programs
 
@@ -181,7 +233,13 @@ Turn on **Tools** below the chat input to let the model use the file actions you
 
 Choose **Save settings** in each window to apply general settings or tool permissions. Discarding changes keeps the previous settings. The startup model and language take effect on next launch.
 
-Open **Tools and permissions → File access** and set reading, editing and creating to **Allow**, **Ask first** or **Block**. By default, reading is allowed, while editing and creating ask first.
+Open **Settings → Tools and permissions → File access** and set reading, editing and creating to **Allow**, **Ask each time** or **Block**. By default, reading is allowed, while editing and creating ask first.
+
+**Thinking**, under Replies in Settings, lets the model think before it answers. Code gets more accurate, but replies take longer. **Auto** thinks briefly, only when using tools or editing files. It works with Qwen4 models run by Strata (Compact, Balanced, Heretic v3).
+
+**Commands and installs** lets the model run `pip install`, scripts and tests in the project folder. It asks each time unless you choose **Allow**. Commands that delete, download or reach outside the project ask even then, but this check can't catch every risk. Python packages go into the project's `.venv`.
+
+**REA**, under the program connections, lets the model read functions of EXE and DLL files as C-like code (for .NET, the order of calls). Programs are not run and the analysis stays on this PC. The first look at a program takes minutes, and the recovered code is not the original source. It appears only when [REA](https://github.com/morluto/rea), Ghidra 12.2, JDK 25 and Node.js are in the `rea` folder of the runtime root (`app`, `ghidra`, `jdk`, `node`).
 
 - File tools work only in the open project and in folders you add.
 - With Ask first, the app shows the change in the chat before making it. The original is backed up to Outputs, and **Undo** reverts the last edit.
@@ -191,11 +249,11 @@ These limits apply to the app's own file tools. MCP servers you add run with you
 
 ### Make images from chat
 
-1. Open **Tools and permissions → Image making** and turn on **Enabled**. It is off at first. Choose **Save settings**.
-2. Choose the default image model, turn on **Tools** below the message box, and ask, for example, `Make an image of a blue teapot on a wooden table`.
+1. Open **Settings → Tools and permissions → Create and edit images** and turn on **Enabled**. It is off at first.
+2. Choose the image model, which is then always used, turn on **Tools** below the message box, and ask, for example, `Make an image of a blue teapot on a wooden table`.
 3. Check the prompt and choose **Run**. The image appears in the chat and in **Results**. You can then ask for a change, such as `Make the teapot red`.
 
-The chat model is unloaded while an image is made and then loaded again, so each image took about 1–1.5 minutes on an RTX 5070 12 GB. A reply can make up to 4 images. Editing from chat uses Krea 2.
+The chat model is unloaded while an image is made and then loaded again, so each image took about 1–1.5 minutes on an RTX 5070 12 GB. A reply can make up to 4 images. Edits use the chosen model too: Krea 2 changes only what you ask for, while WAI and Anima redraw from the original. Color changes such as `make the blue teapot red` keep shapes and background almost unchanged, though other things of the same color may change too. Bigger changes such as clothes or pose also alter the composition, so choose Krea 2 to change just one thing. SDXL Turbo cannot edit, so Krea 2 is used instead.
 
 ### Blender and other programs (MCP)
 
@@ -204,7 +262,7 @@ You need a model that supports tool calls. This was tested with Strata Qwen4.
 #### Blender
 
 1. Install [Blender](https://www.blender.org/download/).
-2. Choose **Tools and permissions → Add Blender → Save settings → Install**. This needs an internet connection and installs [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) and its Blender add-on.
+2. Choose **Settings → Tools and permissions → Programs → Add Blender → Install**. This needs an internet connection and installs [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) and its Blender add-on.
 3. Click **Open Blender**. Once it is detected, click **Connect**.
 4. Turn on **Tools** below the chat input and ask for something such as "Model a wooden chair."
 
@@ -218,17 +276,22 @@ Click **Add server** and enter a command or paste an mcpServers JSON block. Only
 
 ## 4. Review and edit code
 
+When tools change files, the answer lists the **changed files** with the number of lines added, changed and deleted. **Review code** shows them in color: green for added, yellow for changed and red for deleted. When the app window is wide, the changed files appear one below another beside the chat, and **Enlarge** shows before and after side by side. If the file hasn't changed since, **Restore this file** brings back its earlier content. The record is saved with the chat. Files changed directly by connected programs (MCP) are not shown.
+
 - Press **Ctrl + O** to open a project and search its file names. Select several files with Ctrl or Shift. Selected files stay listed even if they don't match the search. The list shows up to 5,000 files, so open a subfolder for larger projects. Opening a project keeps the current chat.
-- Attachments must be UTF-8 or CP949 (EUC-KR) text, up to 400 KB in total. Edits keep the original encoding. The model's actual context may be smaller. The last 8 exchanges and the selected files are sent to the model.
-- Turn on **Edit file** to request a revision of one primary file. Other files are used as references. Check removed and added lines in **Review**. The whole file is replaced, so make sure nothing is missing from long files.
+- Attachments must be UTF-8 or CP949 (EUC-KR) text, up to 400 KB in total. Edits keep the original encoding. The model's actual context may be smaller. The conversation and the selected files are sent to the model.
+- Turn on **Edit file** to request a revision of one primary file. Other files are used as references. **Review** shows added, changed and deleted lines in different colors. The whole file is replaced, so make sure nothing is missing from long files.
 - When you approve an edit, the original is backed up to Outputs. **Undo** works in the same project if the file hasn't changed since. You run terminal commands yourself.
 - **Stop** keeps the partial answer and leaves the model loaded. If it doesn't stop, click again to end the model. Use **Continue** to resume a stopped or cut-off answer.
-- Unsent text is saved when you close the app and restored next time. Attached files, attached images and unapplied edits are not.
+- You can keep sending messages while an answer or image is being made. They wait above the input and run in order; press × to cancel one. Other chats, Image Studio and settings stay available, and a chat at work is marked ● on the left. Requests run one at a time because they share the GPU. Edit requests and deleting models have to wait until the work is done.
+- Unsent text, attachments and unapplied edits are discarded when you close the app.
 - Press **Ctrl + N** for a new chat. Open, delete, restore or permanently delete older chats in **Chat history**. In the sidebar, use the bin button to delete a recent chat, or right-click it to pin or rename it. Select attachments again after reopening a chat.
 
 ## 5. Settings and performance
 
 **Settings** shows RAM, VRAM and page file information and lets you choose the language, startup model and refresh interval. The app follows your Windows language at first. To change it, choose **Language · 언어 · 语言**, save, and restart when asked. Existing chats stay as they were written. The app never changes Windows virtual memory settings.
+
+**Settings → Storage** changes the folder for images, videos and backups, for example to another drive. After you save and restart the app, new results go there; earlier results stay where they were. If the chosen folder can't be used (an unplugged drive, say), results go to the default `Outputs` folder. The page also shows the free space and where the models are.
 
 **Overview** combines model statistics and daily trends with live CPU, GPU, RAM, VRAM and drive usage. On smaller screens, select **Model usage** for all table columns.
 
@@ -276,7 +339,7 @@ On a PC with an RTX 5070 12 GB and 32 GB of RAM, Compact answered about one plai
 
 To update, close the app and run Install.cmd from a new ZIP. Back up your own files separately. If you also run the app from source, a separate installation may replace the desktop shortcut of the same name.
 
-- The Harness folder stores chats (session.json, chats), unsent text (session-draft.json), model paths (models.json) and logs as plain text. Outputs stores images, prompts and file backups. Check their contents before sharing them.
+- The Harness folder stores chats (session.json, chats), model paths (models.json) and logs as plain text. Outputs stores images, prompts and file backups. Check their contents before sharing them.
 - The model server listens on 127.0.0.1:8080. Other programs on the same PC can access it.
 - To remove the app, close it, save any results, backups and models you need, then delete the installation folder and shortcut. The language, startup model and refresh interval may remain in your user settings.
 

@@ -1,4 +1,5 @@
 PySide6-Essentials==6.12.1
+PySide6-Addons==6.12.1
 
 psutil==7.2.2
 nvidia-ml-py==13.620.70

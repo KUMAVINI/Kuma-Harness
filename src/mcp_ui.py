@@ -12,6 +12,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
 from PySide6.QtWidgets import *
 from interface import Combo, Switch, btn, frame, label
+from image_tools import ANY
 import mcp_tools as mcp
 
 # Tools that only read the scene, so they run without asking.
@@ -147,6 +148,10 @@ class ToolDraft(mcp.Hub):
         self.files.folders = live.files.folders.copy()
         self.images = copy(live.images)
         self.images.spec = live.images.spec.copy()
+        self.shell = copy(live.shell)
+        self.shell.files = self.files
+        self.programs = copy(live.programs)
+        self.programs.files = self.files
         self.servers = []
         self.originals = {}
         for server in live.servers:
@@ -175,6 +180,10 @@ class ToolDraft(mcp.Hub):
             live.images.model,
         ):
             yield self.images
+        if self.shell.mode != live.shell.mode:
+            yield self.shell
+        if self.programs.on != live.programs.on:
+            yield self.programs
         if [s.spec for s in self.servers] != [s.spec for s in live.servers]:
             yield self
 
@@ -208,6 +217,10 @@ class ToolDraft(mcp.Hub):
             live.images.spec.update(self.images.spec)
             live.images.confirm = self.images.confirm
             live.images.model = self.images.model
+        if self.shell in changed:
+            live.shell.mode = self.shell.mode
+        if self.programs in changed:
+            live.programs.on = self.programs.on
         if self in changed:
             servers = []
             for draft in self.servers:
@@ -250,8 +263,14 @@ class ToolCheckDelegate(QStyledItemDelegate):
 
 
 class McpDialog(QDialog):
-    def __init__(self, w):
+    """Files, images and programs. Embedded in Settings, changes save at once."""
+
+    changed = Signal()
+
+    def __init__(self, w, embedded=False):
         super().__init__(w)
+        self.embedded = embedded
+        self.part = ""
         self.hub = ToolDraft(w.hub)
         self.busy = False
         self.listening = None
@@ -263,8 +282,10 @@ class McpDialog(QDialog):
         v.setContentsMargins(22, 18, 22, 20)
         v.setSpacing(12)
         top = QHBoxLayout()
-        top.addWidget(label(tr("도구와 권한"), "title"))
-        top.addStretch()
+        self.topic = label(tr("도구와 권한"), "title")
+        top.addWidget(self.topic, 1)
+        if not embedded:
+            top.addStretch()
         self.blender = btn(
             tr("Blender 추가"), self.add_blender, "plus", "primary", "#281809"
         )
@@ -272,13 +293,10 @@ class McpDialog(QDialog):
         self.add = btn(tr("서버 추가"), self.add_server, "plus", "soft")
         top.addWidget(self.add)
         v.addLayout(top)
-        v.addWidget(
-            label(
-                tr(
-                    "대화 모델이 파일, 이미지, 다른 프로그램을 다루게 합니다. 채팅 입력창 아래의 도구를 켜면 사용합니다."
-                )
-            )
+        self.intro = label(
+            tr("채팅 입력창 아래의 도구를 켜면 여기서 허용한 일을 합니다.")
         )
+        v.addWidget(self.intro)
         split = QHBoxLayout()
         split.setSpacing(14)
         v.addLayout(split, 1)
@@ -292,6 +310,8 @@ class McpDialog(QDialog):
         split.addWidget(self.access, 1)
         self.pictures = self.build_images()
         split.addWidget(self.pictures, 1)
+        self.reaPane = self.build_rea()
+        split.addWidget(self.reaPane, 1)
         head = QHBoxLayout()
         self.heading = label("", "title")
         head.addWidget(self.heading)
@@ -314,6 +334,7 @@ class McpDialog(QDialog):
             row = QHBoxLayout()
             name = label(text, "cardtitle")
             mark = label("")
+            mark.setWordWrap(True)
             button = btn(action, callback, kind="soft")
             row.addWidget(name)
             row.addWidget(mark, 1)
@@ -329,12 +350,10 @@ class McpDialog(QDialog):
         self.tools.setSelectionMode(QAbstractItemView.NoSelection)
         self.tools.itemChanged.connect(self.tool_changed)
         p.addWidget(self.tools, 1)
-        self.confirm = Switch(tr("바꾸는 작업은 실행 전에 묻기"))
+        self.confirm = Switch(tr("무언가 바꾸기 전에 먼저 묻기"))
         self.confirm.toggled.connect(lambda on: self.change("confirm", on))
         p.addWidget(self.confirm)
-        self.safe = Switch(
-            tr("안전 모드 · 파일, 인터넷, 다른 프로그램에 접근하는 코드 차단")
-        )
+        self.safe = Switch(tr("안전 모드 · 파일과 인터넷을 건드리는 코드 막기"))
         self.safe.toggled.connect(lambda on: self.change("safe", on))
         p.addWidget(self.safe)
         actions = QHBoxLayout()
@@ -366,9 +385,30 @@ class McpDialog(QDialog):
         v.addLayout(bottom)
         for button in self.findChildren(QPushButton):
             button.setAutoDefault(False)
+        self.empty = label(
+            tr(
+                "Blender를 추가하면 말로 모델링을 시킬 수 있습니다.\n다른 MCP 프로그램은 서버 추가로 연결하세요."
+            )
+        )
+        self.empty.setAlignment(Qt.AlignCenter)
+        self.empty.hide()
+        split.addWidget(self.empty, 1)
+        if embedded:
+            self.setWindowFlags(Qt.Widget)
+            self.setMinimumSize(0, 0)
+            v.setContentsMargins(0, 0, 0, 0)
+            self.items.setFixedWidth(140)
+            self.topic.setObjectName("notice")
+            self.topic.setWordWrap(True)
+            self.tools.setMinimumHeight(40)
+            split.setAlignment(self.pictures, Qt.AlignTop)
+            split.setAlignment(self.reaPane, Qt.AlignTop)
+            for x in (self.intro, self.pending, self.saveButton, self.closeButton):
+                x.hide()
         self.items.currentItemChanged.connect(lambda *_: self.show_server())
         self.probe = QTimer(self)
         self.probe.timeout.connect(self.look_for_blender)
+        self.probe.timeout.connect(self.show_rea)
         self.probe.start(2000)
         self.fill()
         self.look_for_blender()
@@ -377,10 +417,10 @@ class McpDialog(QDialog):
         """Choose what the model may do with files, and where."""
         files = self.hub.files
         pane, v = frame("settings", 18, 12)
-        v.addWidget(label(tr("파일 접근"), "title"))
+        v.addWidget(label(tr("파일 권한"), "title"))
         note = label(
             tr(
-                "도구를 켠 대화에서 모델이 할 수 있는 일을 정합니다. 열어 둔 프로젝트와 아래에 추가한 폴더 밖은 접근할 수 없습니다."
+                "모델이 파일로 할 수 있는 일을 정합니다. 채팅 입력창 아래의 도구를 켜야 작동합니다."
             )
         )
         note.setWordWrap(True)
@@ -390,20 +430,28 @@ class McpDialog(QDialog):
         form.setHorizontalSpacing(24)
         self.policies = {}
         for action, text in (
-            ("read", tr("읽기 · 목록, 내용, 검색")),
-            ("edit", tr("수정 · 기존 파일 바꾸기")),
-            ("create", tr("만들기 · 새 파일")),
+            ("read", tr("파일 읽기")),
+            ("edit", tr("파일 고치기")),
+            ("create", tr("새 파일 만들기")),
         ):
             choice = Combo()
             choice.addItem(tr("허용"), "allow")
-            choice.addItem(tr("실행 전에 묻기"), "ask")
+            choice.addItem(tr("매번 묻기"), "ask")
             choice.addItem(tr("차단"), "off")
             choice.setCurrentIndex(choice.findData(files.policy[action]))
             choice.activated.connect(lambda _, a=action: self.set_policy(a))
             self.policies[action] = choice
             form.addRow(text, choice)
+        self.commands = Combo()
+        self.commands.addItem(tr("허용"), "allow")
+        self.commands.addItem(tr("매번 묻기"), "ask")
+        self.commands.addItem(tr("차단"), "off")
+        self.commands.setCurrentIndex(self.commands.findData(self.hub.shell.mode))
+        self.commands.setToolTip(tr("pip install 같은 설치, 실행, 시험을 프로젝트 폴더에서 합니다."))
+        self.commands.activated.connect(lambda _: self.set_commands())
+        form.addRow(tr("명령 실행과 설치"), self.commands)
         v.addLayout(form)
-        v.addWidget(label(tr("접근할 수 있는 폴더"), "cardtitle"))
+        v.addWidget(label(tr("열어 볼 수 있는 폴더"), "cardtitle"))
         self.folderList = QListWidget()
         v.addWidget(self.folderList, 1)
         row = QHBoxLayout()
@@ -414,7 +462,7 @@ class McpDialog(QDialog):
         v.addLayout(row)
         note = label(
             tr(
-                "파일 삭제 기능은 없습니다. 수정 전 원본은 Outputs 폴더에 백업합니다. .env, 키, 인증 정보로 보이는 파일과 Git 내부 파일은 항상 차단합니다."
+                "파일 도구로는 파일을 지울 수 없고, 고치기 전 원본은 Outputs 폴더에 남습니다. 명령은 이 제한을 받지 않지만, 삭제나 프로젝트 밖을 건드리는 명령은 허용해도 다시 묻습니다."
             )
         )
         note.setWordWrap(True)
@@ -433,7 +481,7 @@ class McpDialog(QDialog):
         images = self.hub.images
         pane, v = frame("settings", 18, 12)
         head = QHBoxLayout()
-        head.addWidget(label(tr("이미지 만들기"), "title"))
+        head.addWidget(label(tr("채팅에서 이미지 만들기"), "title"))
         head.addStretch()
         self.draws = Switch(tr("사용"))
         self.draws.setChecked(images.spec["enabled"])
@@ -442,10 +490,10 @@ class McpDialog(QDialog):
         v.addLayout(head)
         for text in (
             tr(
-                "켜 두면 채팅에서 말로 시켜 이미지를 만들고 고칠 수 있습니다. 모델이 프롬프트를 쓰고, 이미지 입력을 지원하는 모델은 결과도 직접 확인합니다."
+                '"고양이 그려 줘"처럼 채팅으로 이미지를 만들고 고칩니다. 채팅 입력창 아래의 도구를 켜야 작동합니다.'
             ),
             tr(
-                "이미지를 만드는 동안 대화 모델을 잠시 내렸다가 다시 불러옵니다. 한 번에 1~2분쯤 걸리고, 답변 하나에 최대 4장까지 만듭니다."
+                "한 번에 1~2분쯤 걸리며, 그동안 대화는 잠시 멈춥니다. 답변 하나에 4장까지 만듭니다."
             ),
         ):
             note = label(text)
@@ -455,29 +503,120 @@ class McpDialog(QDialog):
         form.setVerticalSpacing(10)
         form.setHorizontalSpacing(24)
         self.drawModel = Combo()
-        self.drawModel.addItems(list(images.entries()))
-        self.drawModel.setCurrentText(images.default())
+        for name in images.entries():
+            self.drawModel.addItem(name, name)
+        self.drawModel.addItem(tr("대화 모델이 알아서 고르기"), ANY)
+        self.pick_model(images)
         self.drawModel.activated.connect(lambda _: self.set_images())
-        form.addRow(tr("기본 이미지 모델"), self.drawModel)
+        form.addRow(tr("그릴 모델"), self.drawModel)
         v.addLayout(form)
-        self.drawAsk = Switch(tr("만들기 전에 묻기"))
+        self.drawAsk = Switch(tr("생성·수정 전에 확인"))
         self.drawAsk.setChecked(images.confirm)
         self.drawAsk.toggled.connect(self.set_images)
         v.addWidget(self.drawAsk)
+        self.editModel = label("", "cardtitle")
+        self.editModel.setWordWrap(True)
+        v.addWidget(self.editModel)
         self.drawNote = label("", "notice")
         self.drawNote.setWordWrap(True)
         v.addWidget(self.drawNote)
         v.addStretch()
         return pane
 
+    def build_rea(self):
+        """Reading the code of programs. Shown only when REA is installed."""
+        pane, v = frame("settings", 18, 12)
+        head = QHBoxLayout()
+        head.addWidget(label("REA", "title"))
+        head.addStretch()
+        self.reaOn = Switch(tr("사용"))
+        self.reaOn.setChecked(self.hub.programs.on)
+        self.reaOn.toggled.connect(self.set_rea)
+        head.addWidget(self.reaOn)
+        v.addLayout(head)
+        self.reaState = label("", "cardtitle")
+        self.reaState.setWordWrap(True)
+        v.addWidget(self.reaState)
+        for text in (
+            tr("EXE와 DLL의 코드를 읽습니다. 프로그램을 실행하지 않고, 분석은 이 PC에서 합니다."),
+            tr("채팅 입력창 아래의 도구를 켜고 프로그램에 대해 물으면 됩니다. 처음 여는 프로그램은 몇 분 걸립니다."),
+        ):
+            note = label(text)
+            note.setWordWrap(True)
+            v.addWidget(note)
+        row = QHBoxLayout()
+        self.reaCheck = btn(tr("작동 확인"), self.check_rea, kind="soft")
+        row.addWidget(self.reaCheck)
+        row.addWidget(label(self.hub.programs.versions()), 1)
+        v.addLayout(row)
+        v.addStretch()
+        return pane
+
+    def set_rea(self, on):
+        self.hub.programs.on = on
+        self.fill()
+
+    def rea_state(self):
+        """(mark for the list, sentence for the page)"""
+        rea, files = self.hub.programs, self.hub.files
+        name = self.hub.live.programs.working
+        if not rea.on:
+            return tr("○  꺼짐"), tr("꺼져 있어 대화에서 사용하지 않습니다.")
+        if name:
+            return tr("●  분석 중"), tr("{0} 분석 중", name)
+        if not files.reads():
+            return tr("○  차단됨"), tr("파일 접근에서 파일 읽기가 차단되어 있습니다.")
+        if not files.roots():
+            return tr("○  열린 폴더 없음"), tr("프로젝트를 열면 사용할 수 있습니다.")
+        return tr("●  사용 가능"), tr("사용할 준비가 됐습니다")
+
+    def rea_row(self):
+        return len(self.hub.servers) + 2 if self.hub.programs.ready() else -1
+
+    def show_rea(self):
+        item = self.items.item(self.rea_row()) if self.rea_row() > 0 else None
+        if item:
+            mark, text = self.rea_state()
+            item.setText("REA\n" + mark)
+            self.reaState.setText(text)
+
+    def check_rea(self):
+        def finished(_, error):
+            if error:
+                self.tip.setText(tr("REA가 응답하지 않습니다. {0}", error))
+            else:
+                self.tip.setText(tr("REA가 정상으로 응답했습니다."))
+
+        self.work(tr("REA 확인 중"), lambda _: self.hub.live.programs.check(), finished)
+
+    def pick_model(self, images):
+        chosen = ANY if images.model == ANY else images.default()
+        self.drawModel.setCurrentIndex(self.drawModel.findData(chosen))
+
     def set_images(self, _=None):
         images = self.hub.images
         images.spec["enabled"] = self.draws.isChecked()
         images.confirm = self.drawAsk.isChecked()
-        selected = self.drawModel.currentText()
+        selected = self.drawModel.currentData()
         original = self.hub.live.images
-        images.model = original.model if selected == original.default() else selected
+        keep = original.model != ANY and selected == original.default()
+        images.model = original.model if keep else selected
         self.fill()
+
+    @staticmethod
+    def about_edits(images):
+        editor = images.editor()
+        if editor["name"] != images.default():
+            return tr(
+                "이 모델은 수정을 못 해서, 고칠 때는 {0}를 씁니다.", editor["name"]
+            )
+        if editor.get("krea"):
+            return tr(
+                "원본과 수정 지시를 함께 사용합니다. 결과는 모델에 따라 달라집니다."
+            )
+        return tr(
+            "고칠 때도 이 모델을 씁니다. 원본을 보고 다시 그리기 때문에 다른 부분도 조금 달라질 수 있습니다."
+        )
 
     def show_images(self):
         images = self.hub.images
@@ -486,12 +625,18 @@ class McpDialog(QDialog):
         self.draws.setEnabled(bool(entries))
         self.drawModel.setEnabled(on and bool(entries))
         self.drawAsk.setEnabled(on and bool(entries))
+        editor = images.editor()
+        self.editModel.setText(
+            tr("수정 모델 · {0}", editor["name"]) if editor else tr("수정 모델 없음")
+        )
         self.drawNote.setText(
-            tr("이미지 모델이 없습니다. 모델 받기에서 먼저 받아 주세요.")
+            tr("이미지 모델이 없습니다. 모델 관리에서 먼저 받아 주세요.")
             if not entries
-            else ""
-            if "Krea 2" in entries
-            else tr("이미지 수정은 Krea 2를 받으면 쓸 수 있습니다.")
+            else self.about_edits(images)
+            if images.editor()
+            else tr(
+                "이 모델로는 이미지를 고칠 수 없습니다. WAI, Anima, Krea 2 중에서 고르세요."
+            )
         )
         self.drawNote.setVisible(bool(self.drawNote.text()))
 
@@ -504,7 +649,7 @@ class McpDialog(QDialog):
         self.dropFolder.setEnabled(False)
         if not self.folderList.count():
             self.folderList.addItem(
-                tr("열린 폴더가 없습니다. 프로젝트를 열거나 폴더를 추가하세요.")
+                tr("아직 없습니다. 프로젝트를 열거나 폴더를 추가하세요.")
             )
 
     def set_policy(self, action):
@@ -528,6 +673,26 @@ class McpDialog(QDialog):
                 )
                 return
         files.policy[action] = value
+        self.fill()
+
+    def set_commands(self):
+        shell, value = self.hub.shell, self.commands.currentData()
+        if value == "allow" and shell.mode != "allow":
+            if (
+                QMessageBox.question(
+                    self,
+                    tr("묻지 않고 허용"),
+                    tr(
+                        "모델이 확인 없이 프로그램을 설치하고 코드를 실행합니다. 실행한 코드는 이 PC의 다른 파일도 건드릴 수 있습니다. 허용할까요?"
+                    ),
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No,
+                )
+                != QMessageBox.Yes
+            ):
+                self.commands.setCurrentIndex(self.commands.findData(shell.mode))
+                return
+        shell.mode = value
         self.fill()
 
     def add_folder(self):
@@ -562,6 +727,9 @@ class McpDialog(QDialog):
 
     def update_dirty(self):
         dirty = any(self.hub.changes())
+        if self.embedded:
+            self.changed.emit()
+            return
         self.pending.setVisible(dirty)
         self.saveButton.setEnabled(dirty and not self.busy)
         self.closeButton.setText(tr("취소") if dirty else tr("닫기"))
@@ -579,10 +747,44 @@ class McpDialog(QDialog):
             QMessageBox.warning(
                 self, tr("설정 저장"), tr("설정을 저장하지 못했습니다. {0}", error)
             )
+            if self.embedded:
+                self.hub = ToolDraft(self.hub.live)
+                self.restore()
             return
         self.hub = ToolDraft(self.hub.live)
+        if self.embedded:
+            self.changed.emit()
+            return
         self.fill()
         self.tip.setText(tr("설정을 저장했습니다."))
+
+    def restore(self):
+        """Show what is really saved after a failed save."""
+        images = self.hub.images
+        for action, box in self.policies.items():
+            box.setCurrentIndex(box.findData(self.hub.files.policy[action]))
+        self.commands.setCurrentIndex(self.commands.findData(self.hub.shell.mode))
+        for box, on in (
+            (self.reaOn, self.hub.programs.on),
+            (self.draws, images.spec["enabled"]),
+            (self.drawAsk, images.confirm),
+        ):
+            box.blockSignals(True)
+            box.setChecked(on)
+            box.blockSignals(False)
+        self.pick_model(images)
+
+    def show_part(self, part):
+        """Show one page of the settings window."""
+        self.part = part
+        programs = part == "programs"
+        if not self.busy:
+            self.tip.clear()
+        self.add.setVisible(programs)
+        self.items.setCurrentRow(
+            {"files": 0, "images": 1}.get(part, max(2, self.items.currentRow()))
+        )
+        self.fill()
 
     def saved_server(self):
         draft = self.server()
@@ -593,12 +795,12 @@ class McpDialog(QDialog):
         return server
 
     def fill(self, select=None):
-        self.update_dirty()
         row = (
             self.hub.servers.index(select) + 2
             if select in self.hub.servers
             else max(0, self.items.currentRow())
         )
+        self.update_dirty()
         self.items.blockSignals(True)
         self.items.clear()
         files = self.hub.files
@@ -625,10 +827,24 @@ class McpDialog(QDialog):
         )
         for s in self.hub.servers:
             self.items.addItem(QListWidgetItem(self.title(s)))
-        self.items.setCurrentRow(min(row, len(self.hub.servers) + 1))
+        rea = self.rea_row() > 0
+        if rea:
+            self.items.addItem("")
+            self.show_rea()
+        self.items.setCurrentRow(min(row, self.items.count() - 1))
+        programs = self.part == "programs"
+        if self.part:
+            for i in range(2):
+                self.items.item(i).setHidden(programs)
+            if programs:
+                self.items.setCurrentRow(
+                    max(2, self.items.currentRow()) if self.hub.servers or rea else -1
+                )
+            self.items.setVisible(programs and bool(self.hub.servers or rea))
         self.items.blockSignals(False)
         self.blender.setVisible(
-            not any(s.spec.get("preset") == "blender" for s in self.hub.servers)
+            (programs or not self.part)
+            and not any(s.spec.get("preset") == "blender" for s in self.hub.servers)
         )
         self.show_server()
 
@@ -646,10 +862,19 @@ class McpDialog(QDialog):
     def show_server(self):
         s = self.server()
         self.filling = True
-        self.pane.setVisible(bool(s))
         drawing = self.items.currentRow() == 1
-        self.access.setVisible(not s and not drawing)
-        self.pictures.setVisible(drawing)
+        rea = self.items.currentRow() == self.rea_row() > 0
+        nothing = self.part == "programs" and not s and not rea
+        pages = (
+            (self.pane, bool(s)),
+            (self.access, not s and not drawing and not rea and not nothing),
+            (self.pictures, drawing),
+            (self.reaPane, rea),
+            (self.empty, nothing),
+        )
+        # Hide first: two pages at once would push the window wider.
+        for page, shown in sorted(pages, key=lambda x: x[1]):
+            page.setVisible(shown)
         if not s:
             self.show_folders()
             self.show_images()
@@ -673,7 +898,7 @@ class McpDialog(QDialog):
             if s.state == "error"
             else tr("연결됨 · 도구 {0}개", len(s.tools))
             if s.alive()
-            else tr("도구를 켠 대화를 보낼 때 자동으로 연결합니다.")
+            else tr("도구를 켜고 메시지를 보내면 자동으로 연결합니다.")
         )
         if blender:
             self.show_steps(s)
@@ -757,6 +982,7 @@ class McpDialog(QDialog):
             self.pane,
             self.access,
             self.pictures,
+            self.reaPane,
             self.add,
             self.blender,
             self.closeButton,
@@ -920,6 +1146,9 @@ class McpDialog(QDialog):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(s.log)))
 
     def reject(self):
+        if self.embedded:
+            self.window().reject()
+            return
         if self.busy:
             self.tip.setText(tr("작업이 끝난 뒤 닫을 수 있습니다."))
             return

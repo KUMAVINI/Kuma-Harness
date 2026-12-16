@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QHeaderView,
+    QPushButton,
     QSizePolicy,
     QStackedWidget,
     QTabBar,
@@ -161,7 +162,7 @@ class UsageChart(QWidget):
         super().__init__()
         self.timeline = timeline
         self.setMouseTracking(True)
-        self.setMinimumHeight(133)
+        self.setMinimumHeight(190)
         self.points = []
         self.hits = []
         self.hover = -1
@@ -230,11 +231,17 @@ class UsageChart(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
-        p.setPen(QColor("#343946"))
+        p.setPen(QColor("#30343f"))
         p.setBrush(QColor("#22252e"))
-        p.drawRoundedRect(1, 1, w - 2, h - 2, 10, 10)
+        p.drawRoundedRect(1, 1, w - 2, h - 2, 12, 12)
+        font = p.font()
+        font.setPixelSize(13)
+        font.setBold(True)
+        p.setFont(font)
         p.setPen(QColor("#e0e6ef"))
-        p.drawText(15, 22, getattr(self, "title", ""))
+        p.drawText(18, 28, getattr(self, "title", ""))
+        font.setBold(False)
+        p.setFont(font)
         self.hits = []
         values = [v for _, v in self.points if v is not None]
         if not values:
@@ -250,45 +257,45 @@ class UsageChart(QWidget):
         font = p.font()
         font.setPixelSize(12)
         p.setFont(font)
-        left = min(186, w // 3)
+        left = min(170, w // 3)
         right = w - max(
-            72, p.fontMetrics().horizontalAdvance(fmt(peak, self.digits)) + 22
+            72, p.fontMetrics().horizontalAdvance(fmt(peak, self.digits)) + 26
         )
-        step = min(30, (h - 40) / len(self.points))
+        step = min(38, (h - 58) / len(self.points))
         for i, (key, value) in enumerate(self.points):
-            y = 33 + step * (i + 0.5)
+            y = 50 + step * (i + 0.5)
             self.hits.append(QPointF(left, y))
             p.setPen(QColor("#f6f8ff" if i == self.hover else "#c7cfdd"))
             p.drawText(
-                15,
+                18,
                 int(y + 4),
-                p.fontMetrics().elidedText(key, Qt.ElideMiddle, left - 24),
+                p.fontMetrics().elidedText(key, Qt.ElideMiddle, left - 30),
             )
             p.drawText(
                 right,
                 int(y - 10),
-                w - right - 14,
+                w - right - 18,
                 20,
                 Qt.AlignRight | Qt.AlignVCenter,
                 fmt(value, self.digits),
             )
             p.setPen(Qt.NoPen)
             p.setBrush(QColor("#373d49"))
-            p.drawRoundedRect(QRectF(left, y - 4, right - left, 8), 4, 4)
+            p.drawRoundedRect(QRectF(left, y - 5, right - left, 10), 5, 5)
             p.setBrush(self.color.lighter(120) if i == self.hover else self.color)
             if value:
                 p.drawRoundedRect(
-                    QRectF(left, y - 4, max(2, (right - left) * value / peak), 8), 4, 4
+                    QRectF(left, y - 5, max(2, (right - left) * value / peak), 10), 5, 5
                 )
 
     def draw_days(self, p, w, h, peak):
         font = p.font()
         font.setPixelSize(12)
         p.setFont(font)
-        left = max(46, 20 + p.fontMetrics().horizontalAdvance(fmt(peak, self.digits)))
-        right = w - 31
-        bottom = h - 28
-        height = bottom - 43
+        left = max(52, 26 + p.fontMetrics().horizontalAdvance(fmt(peak, self.digits)))
+        right = w - 34
+        bottom = h - 32
+        height = bottom - 56
         for part in (0, 0.5, 1):
             y = round(bottom - height * part)
             p.setPen(QColor("#393e4a"))
@@ -321,7 +328,7 @@ class UsageChart(QWidget):
             )
         shade = QColor(self.color)
         shade.setAlpha(95)
-        fill = QLinearGradient(0, 43, 0, bottom)
+        fill = QLinearGradient(0, 56, 0, bottom)
         fill.setColorAt(0, shade)
         shade.setAlpha(10)
         fill.setColorAt(1, shade)
@@ -358,7 +365,7 @@ class UsageChart(QWidget):
                 p.fillRect(QRectF(x - 9, point.y(), 18, bottom - point.y()), fill)
             if self.hover == i:
                 p.setPen(QPen(QColor("#a5acb9"), 1, Qt.DashLine))
-                p.drawLine(QPointF(x, 43), QPointF(x, bottom))
+                p.drawLine(QPointF(x, 56), QPointF(x, bottom))
             prev = (day, point)
         for i, point in enumerate(self.hits):
             if self.points[i][1] is None:
@@ -376,9 +383,9 @@ class UsageChart(QWidget):
         p.setPen(self.color)
         p.drawText(
             4,
-            5,
-            w - 18,
-            25,
+            12,
+            w - 22,
+            22,
             Qt.AlignRight | Qt.AlignVCenter,
             f"{key}    {fmt(value, self.digits)}",
         )
@@ -392,7 +399,7 @@ class LiveSummary(QWidget):
         self.monitor = performance
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(5)
+        layout.setSpacing(9)
         line = QHBoxLayout()
         line.addWidget(label(tr("실시간 시스템"), "cardtitle"))
         self.info = label("")
@@ -402,10 +409,12 @@ class LiveSummary(QWidget):
         line.addWidget(self.pause)
         layout.addLayout(line)
         cards = QHBoxLayout()
+        cards.setSpacing(12)
         layout.addLayout(cards)
         self.readings = []
         for name, meter in zip(("CPU", "GPU", "RAM", "VRAM"), performance.meters):
-            panel, card = frame("settings", 9, 2)
+            panel, card = frame("settings", 0, 6)
+            card.setContentsMargins(14, 10, 14, 10)
             top = QHBoxLayout()
             top.addWidget(label(name, "cardtitle"))
             detail = label("")
@@ -418,12 +427,13 @@ class LiveSummary(QWidget):
             top.addWidget(value)
             graph = Trend(meter.graph.color)
             graph.values = meter.graph.values
-            graph.setFixedHeight(29)
+            graph.setFixedHeight(34)
             card.addLayout(top)
             card.addWidget(graph)
             cards.addWidget(panel, 1)
             self.readings.append((value, graph, detail))
         self.drives = label(tr("시스템 정보를 확인하고 있습니다."))
+        self.drives.setStyleSheet("color:#8d97a9; font-size:12px")
         self.drives.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         layout.addWidget(self.drives)
         performance.sampled.connect(self.update_data)
@@ -473,7 +483,14 @@ class LiveSummary(QWidget):
         self.drives.setText(self.drive_text)
 
 
+CARD_COLORS = ("#ffcb96", "#8bc1ff", "#ffbd80", "#79e1bf", "#c6a3ff")
+PERIODS = ((1, "오늘"), (7, "최근 7일"), (30, "최근 30일"), (0, "전체 기간"))
+
+
 class UsageWindow(QDialog):
+    """Two pages with one job each: the overview (cards, the trend, the PC now)
+    and the models (a comparison and the full table)."""
+
     OVERVIEW, MODELS, PERFORMANCE = range(3)
 
     def __init__(self, w):
@@ -481,17 +498,18 @@ class UsageWindow(QDialog):
         self.log = w.usage
         self.setWindowTitle(tr("kuma-harness · 사용 통계"))
         area = w.screen().availableGeometry()
-        self.resize(min(1120, area.width() - 40), min(820, area.height() - 80))
-        self.setMinimumSize(800, 620)
+        self.resize(min(1180, area.width() - 40), min(860, area.height() - 80))
+        self.setMinimumSize(900, 730)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(14, 12, 14, 14)
+        outer.setContentsMargins(22, 16, 22, 18)
+        outer.setSpacing(14)
         self.tabs = QTabBar()
         self.tabs.setExpanding(False)
         self.tabs.setDrawBase(False)
         self.tabs.setObjectName("usageTabs")
         self.tabs.setStyleSheet("""
             QTabBar#usageTabs {border-bottom:1px solid #393e48}
-            QTabBar::tab {padding:10px 19px; margin-right:5px; border-bottom:3px solid transparent}
+            QTabBar::tab {padding:10px 20px; margin-right:6px; border-bottom:3px solid transparent}
             QTabBar::tab:hover {background:#282b35}
             QTabBar::tab:selected {background:#302a27; color:#ffcc9f; border-bottom-color:#ffb473}
         """)
@@ -518,23 +536,34 @@ class UsageWindow(QDialog):
             activated=lambda: self.tabs.setCurrentIndex(self.PERFORMANCE),
         )
         v = QVBoxLayout(self.usagePage)
-        v.setContentsMargins(8, 4, 8, 4)
-        v.setSpacing(7)
+        v.setContentsMargins(0, 2, 0, 0)
+        v.setSpacing(16)
+
+        # The period is one click: buttons, not a list.
         head = QHBoxLayout()
-        head.addWidget(label(tr("그래프"), "cardtitle"))
-        head.addStretch()
-        self.period = Combo()
-        for name, days in [
-            (tr("오늘"), 1),
-            (tr("최근 7일"), 7),
-            (tr("최근 30일"), 30),
-            (tr("전체 기간"), 0),
-        ]:
-            self.period.addItem(name, days)
+        head.setSpacing(8)
+        self.period = Combo()  # Holds the choice; the buttons show it.
+        self.period.hide()
+        self.periodButtons = []
+        segments = QHBoxLayout()
+        segments.setSpacing(0)
+        for i, (days, name) in enumerate(PERIODS):
+            self.period.addItem(tr(name), days)
+            b = QPushButton(tr(name))
+            b.setCheckable(True)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setObjectName("usagePeriod")
+            b.clicked.connect(lambda _=False, i=i: self.period.setCurrentIndex(i))
+            segments.addWidget(b)
+            self.periodButtons.append(b)
         self.period.setCurrentIndex(1)
+        self.period.currentIndexChanged.connect(self.show_period)
+        self.show_period()
+        head.addLayout(segments)
+        head.addStretch()
         self.model = Combo()
-        self.model.setMaximumWidth(185)
-        self.model.setMinimumWidth(130)
+        self.model.setMinimumWidth(170)
+        self.model.setMaximumWidth(240)
         self.group = Combo()
         for name, key in [
             (tr("모델별"), "model"),
@@ -542,32 +571,57 @@ class UsageWindow(QDialog):
             (tr("날짜별"), "day"),
         ]:
             self.group.addItem(name, key)
+        self.group.setMinimumWidth(110)
         for box in (self.period, self.model, self.group):
-            head.addWidget(box)
             box.currentIndexChanged.connect(self.refresh)
-        head.addWidget(btn(tr("새로고침"), self.refresh, kind="soft"))
+        head.addWidget(self.model)
+        head.addWidget(self.group)
+        refresh = btn(tr("새로고침"), self.refresh, kind="soft")
+        head.addWidget(refresh)
         v.addLayout(head)
-        cards = QHBoxLayout()
-        self.values = []
-        for caption in (
-            tr("모델 호출"),
-            tr("입력 토큰"),
-            tr("출력 토큰"),
-            tr("평균 생성 속도"),
-            tr("이미지 수"),
+
+        # Five numbers, each with the detail that explains it.
+        self.cardRow = QWidget()
+        cards = QHBoxLayout(self.cardRow)
+        cards.setContentsMargins(0, 0, 0, 0)
+        cards.setSpacing(12)
+        self.values, self.notes = [], []
+        for caption, color in zip(
+            (
+                tr("모델 호출"),
+                tr("입력 토큰"),
+                tr("출력 토큰"),
+                tr("평균 생성 속도"),
+                tr("이미지 수"),
+            ),
+            CARD_COLORS,
         ):
-            panel, layout = frame("settings", 9, 3)
-            layout.addWidget(label(caption))
+            panel, layout = frame("settings", 0, 4)
+            layout.setContentsMargins(16, 13, 16, 13)
+            title = label(caption)
+            title.setStyleSheet("color:#a3adbf; font-size:12px")
+            layout.addWidget(title)
             value = label("—", "title")
-            value.setStyleSheet("color: #ffcb96; font-size: 18px")
+            value.setStyleSheet(f"color:{color}; font-size:24px; font-weight:600")
             layout.addWidget(value)
+            note = label("")
+            note.setStyleSheet("color:#8d97a9; font-size:12px")
+            note.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            layout.addWidget(note)
             self.values.append(value)
+            self.notes.append(note)
             cards.addWidget(panel, 1)
-        v.addLayout(cards)
-        self.details = label("")
+        v.addWidget(self.cardRow)
+        self.details = label("")  # Only when there is nothing to show.
         self.details.setWordWrap(True)
-        bar = QHBoxLayout()
-        bar.addWidget(self.details, 1)
+        self.details.setAlignment(Qt.AlignCenter)
+        self.details.setStyleSheet("color:#a3adbf; padding:6px")
+        v.addWidget(self.details)
+
+        # The charts, with what they show next to them.
+        chartHead = QHBoxLayout()
+        chartHead.addWidget(label(tr("그래프"), "cardtitle"))
+        chartHead.addStretch()
         self.metricBox = Combo()
         for caption, key in [
             (tr("모델 호출"), "calls"),
@@ -580,44 +634,64 @@ class UsageWindow(QDialog):
             (tr("초/장"), "image_time"),
         ]:
             self.metricBox.addItem(caption, key)
+        self.metricBox.setMinimumWidth(170)
         self.metricBox.currentIndexChanged.connect(self.refresh)
-        head.insertWidget(1, self.metricBox)
-        self.tokens = label("", "cardtitle")
-        bar.addWidget(self.tokens)
-        v.addLayout(bar)
+        chartHead.addWidget(self.metricBox)
+        v.addLayout(chartHead)
         charts = QHBoxLayout()
+        charts.setSpacing(12)
         self.trend = UsageChart(True)
         self.bars = UsageChart()
-        charts.addWidget(self.trend, 1)
-        charts.addWidget(self.bars, 1)
+        charts.addWidget(self.trend, 3)
+        charts.addWidget(self.bars, 2)
         v.addLayout(charts, 4)
+        self.tokens = label("")  # Kept for older callers; the cards say it now.
+
         self.table = QTableWidget()
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.setFocusPolicy(Qt.NoFocus)
         self.table.verticalHeader().hide()
-        self.table.verticalHeader().setDefaultSectionSize(38)
+        self.table.verticalHeader().setDefaultSectionSize(40)
         self.table.setStyleSheet("""
-            QTableWidget {background:#20232c; border:1px solid #343946; border-radius:9px}
-            QHeaderView::section {background:#303441; color:#d5dbea; padding:5px; border:none}
-            QTableWidget::item {padding:5px; border-bottom:1px solid #323643}
-            QTableWidget::item:selected {background:#44372e;color:#ffdcbb}
+            QTableWidget {background:#20232c; alternate-background-color:#23262f;
+                border:1px solid #30343f; border-radius:10px}
+            QHeaderView::section {background:#2a2e39; color:#c9d1e0; padding:8px 12px;
+                border:none; border-bottom:1px solid #383d49; font-weight:600}
+            QTableWidget::item {padding:6px 12px; border:none}
+            QTableWidget::item:selected {background:#44372e; color:#ffdcbb}
         """)
         self.table.setColumnCount(9)
-        self.table.setMinimumHeight(99)
+        self.table.setMinimumHeight(150)
         h = self.table.horizontalHeader()
         h.setSectionResizeMode(QHeaderView.ResizeToContents)
-        h.setMinimumSectionSize(76)
+        h.setMinimumSectionSize(84)
         h.setSectionResizeMode(0, QHeaderView.Stretch)
+        h.setHighlightSections(False)
         self.table.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
-        v.addWidget(self.table, 5)
+        v.addWidget(self.table, 6)
         self.live = LiveSummary(self.performance)
         v.addWidget(self.live)
         self.note = label("")
         self.note.setWordWrap(True)
+        self.note.setStyleSheet("color:#7f899b; font-size:12px")
         v.addWidget(self.note)
+        self.setStyleSheet("""
+            QPushButton#usagePeriod {background:#252831; color:#b9c2d2; border:1px solid #363b47;
+                padding:7px 16px; min-height:22px; border-radius:0}
+            QPushButton#usagePeriod:hover {background:#2c303b}
+            QPushButton#usagePeriod:checked {background:#3a2f27; color:#ffcc9f; border-color:#8a6243}
+        """)
+        self.periodButtons[0].setStyleSheet("border-top-left-radius:8px; border-bottom-left-radius:8px")
+        self.periodButtons[-1].setStyleSheet("border-top-right-radius:8px; border-bottom-right-radius:8px")
         self.last_group = None
         self.tabs.currentChanged.connect(self.select_page)
+
+    def show_period(self):
+        for i, b in enumerate(self.periodButtons):
+            b.setChecked(i == self.period.currentIndex())
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -628,10 +702,9 @@ class UsageWindow(QDialog):
         super().hideEvent(event)
 
     def fit_columns(self):
-        overview = self.tabs.currentIndex() == self.OVERVIEW
-        self.table.setColumnHidden(8, overview and self.width() < 1050)
-        self.table.setColumnHidden(7, overview and self.width() < 955)
-        self.table.setColumnHidden(5, overview and self.width() < 890)
+        narrow = self.width() < 900
+        self.table.setColumnHidden(8, narrow)
+        self.table.setColumnHidden(5, narrow)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -645,9 +718,12 @@ class UsageWindow(QDialog):
             self.performance if page == self.PERFORMANCE else self.usagePage
         )
         self.performance.set_active(self.isVisible() and page != self.MODELS)
+        # The overview: cards, the trend, the PC now. The models: the comparison and the table.
+        self.cardRow.setVisible(overview)
+        self.trend.setVisible(overview)
         self.live.setVisible(overview)
+        self.table.setVisible(not overview)
         self.live.sync()
-        self.table.verticalHeader().setDefaultSectionSize(30 if overview else 38)
         self.fit_columns()
         self.note.setVisible(not overview)
         self.refresh()
@@ -688,16 +764,23 @@ class UsageWindow(QDialog):
             values[3] = fmt(speed, 1) + " t/s"
         for widget, text in zip(self.values, values):
             widget.setText(text)
+        notes = (
+            [
+                tr("대화 {0} · 이미지 {1}", fmt(total["calls"] - total["pictures"]), fmt(total["pictures"])),
+                tr("캐시 재사용 {0}", fmt(total["cached"])),
+                tr("합계 {0} 토큰", fmt(total["tokens"])),
+                tr("첫 응답 {0}초", fmt(total["first"], 2)),
+                tr("장당 {0}초", fmt(total["image_time"], 1)),
+            ]
+            if rows
+            else [""] * 5
+        )
+        for widget, text in zip(self.notes, notes):
+            widget.setText(text)
+            widget.setToolTip(text)
+        self.details.setVisible(not rows)
         self.details.setText(
-            tr(
-                "첫 응답 {0}초   ·   이미지당 {1}초   ·   캐시 재사용 {2} 토큰   ·   토큰 집계 {3}/{4}회   ·   속도 측정 {5}회",
-                fmt(total["first"], 2),
-                fmt(total["image_time"], 1),
-                fmt(total["cached"]),
-                total["metered"],
-                total["calls"] - total["pictures"],
-                total["timed"],
-            )
+            ""
             if rows
             else tr("선택한 기간에 기록이 없습니다. 완료된 모델 호출부터 표시됩니다.")
         )
@@ -732,6 +815,7 @@ class UsageWindow(QDialog):
                 tr("누적 시간"),
             ]
         )
+        table.horizontalHeaderItem(0).setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         table.setRowCount(len(rows))
         for i, row in enumerate(rows):
             name = (
@@ -765,6 +849,8 @@ class UsageWindow(QDialog):
                 item = MetricItem(text)
                 item.setData(Qt.UserRole, value if value is not None else -1)
                 item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                if value is None:
+                    item.setForeground(QColor("#5f6776"))
                 table.setItem(i, j, item)
         if group != self.last_group:
             table.horizontalHeader().setSortIndicator(

@@ -4610,5 +4610,1209 @@
  "Real-ESRGAN으로 해상도를 2배나 4배로 키웁니다. 원본은 그대로 남습니다.": {
   "en": "Raises the resolution 2× or 4× with Real-ESRGAN. The original is kept.",
   "zh": "用 Real-ESRGAN 将分辨率提高 2 倍或 4 倍。原图保留。"
+ },
+ "태그 찾기": {
+  "en": "Find tags",
+  "zh": "查找标签"
+ },
+ "태그 모음에서 찾아 설명에 넣습니다.": {
+  "en": "Find tags in your tag collections and put them in the description.",
+  "zh": "从标签合集中查找并加入描述。"
+ },
+ "태그 파일을 읽지 못했습니다: {0}": {
+  "en": "Could not read the tag file: {0}",
+  "zh": "无法读取标签文件：{0}"
+ },
+ "태그 파일 형식이 아닙니다: {0}": {
+  "en": "Not a tag file: {0}",
+  "zh": "不是标签文件：{0}"
+ },
+ "기타": {
+  "en": "Other",
+  "zh": "其他"
+ },
+ "태그나 설명으로 찾기 (예: 웃음, smile)": {
+  "en": "Search tags or descriptions (e.g. smile)",
+  "zh": "按标签或说明搜索（例如：smile）"
+ },
+ "태그 파일 추가": {
+  "en": "Add tag file",
+  "zh": "添加标签文件"
+ },
+ "아직 태그 파일이 없습니다. '태그 파일 추가'로 JSON 태그 모음을 고르거나 이 창에 끌어 놓으세요.": {
+  "en": "No tag files yet. Choose a JSON tag collection with 'Add tag file' or drop it on this window.",
+  "zh": "还没有标签文件。点击“添加标签文件”选择 JSON 标签合集，或拖到此窗口。"
+ },
+ "누르면 설명에 넣고, 다시 누르면 뺍니다.": {
+  "en": "Click to add to the description, click again to remove.",
+  "zh": "点击加入描述，再次点击移除。"
+ },
+ "전체 ({0})": {
+  "en": "All ({0})",
+  "zh": "全部（{0}）"
+ },
+ "태그 파일 선택": {
+  "en": "Choose tag files",
+  "zh": "选择标签文件"
+ },
+ "태그 모음 (*.json)": {
+  "en": "Tag collections (*.json)",
+  "zh": "标签合集 (*.json)"
+ },
+ "{0}개 중 {1}개만 보여 줍니다. 더 좁혀 찾아보세요.": {
+  "en": "Showing {1} of {0}. Narrow the search.",
+  "zh": "仅显示 {0} 个中的 {1} 个。请缩小搜索范围。"
+ },
+ "찾은 태그가 없습니다.": {
+  "en": "No tags found.",
+  "zh": "没有找到标签。"
+ },
+ "태그를 넣었습니다 · {0}": {
+  "en": "Added tag · {0}",
+  "zh": "已加入标签 · {0}"
+ },
+ "태그를 뺐습니다 · {0}": {
+  "en": "Removed tag · {0}",
+  "zh": "已移除标签 · {0}"
+ },
+ "태그 파일이 그사이 바뀌었습니다. 창을 다시 열어 주세요.": {
+  "en": "The tag file changed meanwhile. Please open the window again.",
+  "zh": "标签文件已被更改。请重新打开窗口。"
+ },
+ "같은 이름의 태그 파일이 이미 있습니다.": {
+  "en": "A tag file with this name already exists.",
+  "zh": "已有同名的标签文件。"
+ },
+ "예: light smile": {
+  "en": "e.g. light smile",
+  "zh": "例如：light smile"
+ },
+ "예: 옅은 미소": {
+  "en": "e.g. faint smile",
+  "zh": "例如：浅浅的微笑"
+ },
+ "쓰는 법, 주의할 점 등 (없어도 됩니다)": {
+  "en": "How to use it, things to watch out for (optional)",
+  "zh": "用法、注意事项等（可不填）"
+ },
+ "태그 파일": {
+  "en": "Tag file",
+  "zh": "标签文件"
+ },
+ "카테고리": {
+  "en": "Category",
+  "zh": "分类"
+ },
+ "섹션": {
+  "en": "Section",
+  "zh": "小节"
+ },
+ "태그": {
+  "en": "Tag",
+  "zh": "标签"
+ },
+ "설명": {
+  "en": "Description",
+  "zh": "说明"
+ },
+ "추가 설명": {
+  "en": "More details",
+  "zh": "补充说明"
+ },
+ "지금 이미지": {
+  "en": "Current image",
+  "zh": "当前图像"
+ },
+ "이미지 스튜디오에 보이는 이미지를 씁니다.": {
+  "en": "Uses the image shown in Image Studio.",
+  "zh": "使用图像工作室中显示的图像。"
+ },
+ "그림 빼기": {
+  "en": "Remove picture",
+  "zh": "移除图片"
+ },
+ "예시 그림": {
+  "en": "Example picture",
+  "zh": "示例图片"
+ },
+ "저장했습니다 · {0}": {
+  "en": "Saved · {0}",
+  "zh": "已保存 · {0}"
+ },
+ "새 태그 파일 만들기…": {
+  "en": "New tag file…",
+  "zh": "新建标签文件…"
+ },
+ "JSON 태그 파일 가져오기…": {
+  "en": "Import JSON tag file…",
+  "zh": "导入 JSON 标签文件…"
+ },
+ "태그 추가": {
+  "en": "Add tag",
+  "zh": "添加标签"
+ },
+ "고른 파일과 카테고리에 새 태그를 하나씩 넣습니다.": {
+  "en": "Adds new tags one by one to the chosen file and category.",
+  "zh": "把新标签逐个加入所选文件和分类。"
+ },
+ "아직 태그 파일이 없습니다. '태그 파일'에서 새로 만들거나 JSON 태그 모음을 가져오세요. 이 창에 끌어 놓아도 됩니다.": {
+  "en": "No tag files yet. Make one or import a JSON tag collection under 'Tag file'. You can also drop files on this window.",
+  "zh": "还没有标签文件。请在“标签文件”中新建或导入 JSON 标签合集，也可以拖到此窗口。"
+ },
+ "새 태그 파일": {
+  "en": "New tag file",
+  "zh": "新建标签文件"
+ },
+ "파일 이름": {
+  "en": "File name",
+  "zh": "文件名"
+ },
+ "만들었습니다. '태그 추가'로 태그를 넣으세요.": {
+  "en": "Created. Add tags with 'Add tag'.",
+  "zh": "已创建。请用“添加标签”加入标签。"
+ },
+ "고치기…": {
+  "en": "Edit…",
+  "zh": "编辑…"
+ },
+ "지웠습니다 · {0}": {
+  "en": "Deleted · {0}",
+  "zh": "已删除 · {0}"
+ },
+ "태그 고치기": {
+  "en": "Edit tag",
+  "zh": "编辑标签"
+ },
+ "새 이름을 써도 됩니다": {
+  "en": "You can type a new name",
+  "zh": "也可以输入新名称"
+ },
+ "그림 고르기": {
+  "en": "Choose picture",
+  "zh": "选择图片"
+ },
+ "저장하고 계속 추가": {
+  "en": "Save and add another",
+  "zh": "保存并继续添加"
+ },
+ "먼저 '새 태그 파일'로 태그 파일을 만드세요.": {
+  "en": "First make a tag file with 'New tag file'.",
+  "zh": "请先用“新建标签文件”创建标签文件。"
+ },
+ "태그를 입력하세요.": {
+  "en": "Enter a tag.",
+  "zh": "请输入标签。"
+ },
+ "카테고리를 고르거나 새로 쓰세요.": {
+  "en": "Choose a category or type a new one.",
+  "zh": "请选择分类或输入新分类。"
+ },
+ "이 카테고리에 같은 태그가 이미 있습니다.": {
+  "en": "This category already has this tag.",
+  "zh": "此分类中已有相同的标签。"
+ },
+ "누르면 설명에 넣고, 다시 누르면 뺍니다. 오른쪽 클릭으로 고치기·삭제": {
+  "en": "Click to add to the description, again to remove. Right-click to edit or delete.",
+  "zh": "点击加入描述，再次点击移除。右键可编辑或删除。"
+ },
+ "{0}개를 저장했습니다.": {
+  "en": "Saved {0}.",
+  "zh": "已保存 {0} 个。"
+ },
+ "'{0}' 태그를 {1}에서 지울까요?": {
+  "en": "Delete the tag '{0}' from {1}?",
+  "zh": "要从 {1} 中删除标签“{0}”吗？"
+ },
+ "다른 버전 프롬프트 (없어도 됩니다)": {
+  "en": "Another version of the prompt (optional)",
+  "zh": "另一版本的提示词（可不填）"
+ },
+ "예: light smile, closed mouth": {
+  "en": "e.g. light smile, closed mouth",
+  "zh": "例如：light smile, closed mouth"
+ },
+ "프롬프트": {
+  "en": "Prompt",
+  "zh": "提示词"
+ },
+ "프롬프트 2": {
+  "en": "Prompt 2",
+  "zh": "提示词 2"
+ },
+ "이름을 입력하세요.": {
+  "en": "Enter a name.",
+  "zh": "请输入名称。"
+ },
+ "이 카테고리에 같은 이름이 이미 있습니다.": {
+  "en": "This category already has this name.",
+  "zh": "此分类中已有相同的名称。"
+ },
+ "이름이나 프롬프트로 찾기 (예: 웃음, smile)": {
+  "en": "Search names or prompts (e.g. smile)",
+  "zh": "按名称或提示词搜索（例如：smile）"
+ },
+ "프롬프트 2 넣기": {
+  "en": "Add prompt 2",
+  "zh": "加入提示词 2"
+ },
+ "모두 해제": {
+  "en": "Clear all",
+  "zh": "全部取消"
+ },
+ "태그를 누르면 여기에 모입니다.": {
+  "en": "Tags you click gather here.",
+  "zh": "点击的标签会显示在这里。"
+ },
+ "고른 태그를 모두 뺐습니다.": {
+  "en": "Took out all picked tags.",
+  "zh": "已移除所有选中的标签。"
+ },
+ "빼기 · {0}": {
+  "en": "Remove · {0}",
+  "zh": "移除 · {0}"
+ },
+ "선택한 태그 {0}개": {
+  "en": "Picked tags: {0}",
+  "zh": "已选标签 {0} 个"
+ },
+ "선택한 태그": {
+  "en": "Picked tags",
+  "zh": "已选标签"
+ },
+ "태그 {0}개": {
+  "en": "{0} tags",
+  "zh": "{0} 个标签"
+ },
+ "LoRA {0}개": {
+  "en": "{0} LoRAs",
+  "zh": "{0} 个 LoRA"
+ },
+ "최근 만든 이미지입니다. 두 번 누르면 바로 씁니다.": {
+  "en": "Images made recently. Double-click to use one right away.",
+  "zh": "最近生成的图像。双击即可直接使用。"
+ },
+ "다른 파일…": {
+  "en": "Other file…",
+  "zh": "其他文件…"
+ },
+ "이 이미지 쓰기": {
+  "en": "Use this image",
+  "zh": "使用此图像"
+ },
+ "이미지 스튜디오에서 만든 이미지 중에서 고릅니다.": {
+  "en": "Choose from the images made in Image Studio.",
+  "zh": "从图像工作室生成的图像中选择。"
+ },
+ "첫 이미지로 쓸 이미지": {
+  "en": "Image to start from",
+  "zh": "用作首帧的图像"
+ },
+ "스튜디오 이미지…": {
+  "en": "Studio image…",
+  "zh": "工作室图像…"
+ },
+ "예시 그림으로 쓸 이미지": {
+  "en": "Image for the example picture",
+  "zh": "用作示例图片的图像"
+ },
+ "스튜디오 이미지를 미리보기로…": {
+  "en": "Studio image as preview…",
+  "zh": "用工作室图像作预览…"
+ },
+ "미리보기로 쓸 이미지": {
+  "en": "Image for the preview",
+  "zh": "用作预览的图像"
+ },
+ "LoRA 설정": {
+  "en": "LoRA settings",
+  "zh": "LoRA 设置"
+ },
+ "LoRA와 그림체 예시 이미지를 함께 보고 이미지에 넣습니다.": {
+  "en": "See LoRAs with pictures of their style, and put them in the image.",
+  "zh": "查看 LoRA 及其画风示例图，并用于图像。"
+ },
+ "그림체 예시": {
+  "en": "Style examples",
+  "zh": "画风示例"
+ },
+ "그림체 예시 {0}장": {
+  "en": "Style examples: {0}",
+  "zh": "画风示例 {0} 张"
+ },
+ "이미지 추가…": {
+  "en": "Add images…",
+  "zh": "添加图像…"
+ },
+ "이 LoRA로 그린 이미지를 예시로 넣습니다. 이미지를 창에 끌어 놓아도 됩니다.": {
+  "en": "Add images drawn with this LoRA as examples. You can also drop images on the window.",
+  "zh": "添加用此 LoRA 画的图像作为示例。也可以把图像拖到窗口中。"
+ },
+ "두 번 누르면 크게 봅니다. 오른쪽 클릭으로 미리보기로 쓰거나 뺍니다.": {
+  "en": "Double-click to see it large. Right-click to use it as the preview or take it out.",
+  "zh": "双击放大查看。右键可设为预览或移除。"
+ },
+ "아직 예시가 없습니다. 이 LoRA로 그린 이미지를 넣어 두면 그림체를 바로 알 수 있습니다.": {
+  "en": "No examples yet. Add images drawn with this LoRA to see its style at a glance.",
+  "zh": "还没有示例。添加用此 LoRA 画的图像，即可一眼看出画风。"
+ },
+ "그림체 예시를 {0}장 넣었습니다 · {1}": {
+  "en": "Added {0} style examples · {1}",
+  "zh": "已添加 {0} 张画风示例 · {1}"
+ },
+ "그림체 예시로 넣을 이미지": {
+  "en": "Image to add as a style example",
+  "zh": "要添加为画风示例的图像"
+ },
+ "미리보기로 쓰기": {
+  "en": "Use as preview",
+  "zh": "设为预览"
+ },
+ "예시에서 빼기": {
+  "en": "Remove from examples",
+  "zh": "从示例中移除"
+ },
+ "파일 열기": {
+  "en": "Open file",
+  "zh": "打开文件"
+ },
+ "이미지 파일을 열 수 없습니다: {0}": {
+  "en": "Could not open the image file: {0}",
+  "zh": "无法打开图像文件：{0}"
+ },
+ "휴대폰 연결": {
+  "en": "Phone link",
+  "zh": "手机连接"
+ },
+ "LoRA와 고급 설정은 PC 화면의 설정을 그대로 씁니다.": {
+  "en": "LoRA and advanced settings come from the PC screen as they are.",
+  "zh": "LoRA 和高级设置沿用电脑界面上的设置。"
+ },
+ "PC가 응답하지 않습니다. 잠시 후 다시 해 보세요.": {
+  "en": "The PC is not answering. Try again in a moment.",
+  "zh": "电脑没有响应。请稍后再试。"
+ },
+ "PC에 보이는 6자리 코드를 입력하세요.": {
+  "en": "Enter the 6-digit code shown on the PC.",
+  "zh": "请输入电脑上显示的 6 位代码。"
+ },
+ "PC에 보이는 코드를 입력하세요.": {
+  "en": "Enter the code shown on the PC.",
+  "zh": "请输入电脑上显示的代码。"
+ },
+ "PC에서 이미지 모델을 먼저 준비하세요.": {
+  "en": "Set up an image model on the PC first.",
+  "zh": "请先在电脑上准备图像模型。"
+ },
+ "PC에서 이미지를 수정하는 중입니다. PC에서 수정할 이미지를 빼면 여기서 만들 수 있습니다.": {
+  "en": "An image is being edited on the PC. Remove the image to edit on the PC to make images here.",
+  "zh": "电脑上正在修改图像。在电脑上移除要修改的图像后即可在此生成。"
+ },
+ "PC와 연결이 끊겼습니다. 같은 와이파이인지, PC에서 휴대폰 연결이 켜져 있는지 확인하세요.": {
+  "en": "Lost the connection to the PC. Check that you are on the same Wi-Fi and that Phone link is on on the PC.",
+  "zh": "与电脑的连接已断开。请确认处于同一 Wi-Fi，且电脑上已开启手机连接。"
+ },
+ "같은 와이파이의 휴대폰 브라우저에서 이미지를 만들고 봅니다.": {
+  "en": "Make and see images from a phone browser on the same Wi-Fi.",
+  "zh": "在同一 Wi-Fi 下的手机浏览器中生成和查看图像。"
+ },
+ "그 모델이 PC에 없습니다.": {
+  "en": "That model is not on the PC.",
+  "zh": "电脑上没有该模型。"
+ },
+ "대기 {0}개": {
+  "en": "{0} waiting",
+  "zh": "等待 {0} 个"
+ },
+ "만드는 중": {
+  "en": "Making",
+  "zh": "生成中"
+ },
+ "만들 이미지를 설명하세요": {
+  "en": "Describe the image to make",
+  "zh": "描述要生成的图像"
+ },
+ "멈출 이미지 작업이 없습니다.": {
+  "en": "No image work to stop.",
+  "zh": "没有可停止的图像任务。"
+ },
+ "모델": {
+  "en": "Model",
+  "zh": "模型"
+ },
+ "새 코드 · 모두 끊기": {
+  "en": "New code · disconnect all",
+  "zh": "新代码 · 全部断开"
+ },
+ "설명 다시 쓰기": {
+  "en": "Use this description",
+  "zh": "重用此描述"
+ },
+ "설명을 입력하세요.": {
+  "en": "Enter a description.",
+  "zh": "请输入描述。"
+ },
+ "설명이 너무 깁니다.": {
+  "en": "The description is too long.",
+  "zh": "描述太长。"
+ },
+ "쉬는 중": {
+  "en": "Idle",
+  "zh": "空闲"
+ },
+ "시작하지 못했습니다.": {
+  "en": "Could not start.",
+  "zh": "无法开始。"
+ },
+ "아직 연결된 휴대폰이 없습니다.": {
+  "en": "No phone connected yet.",
+  "zh": "尚无已连接的手机。"
+ },
+ "아직 이미지가 없습니다.": {
+  "en": "No images yet.",
+  "zh": "还没有图像。"
+ },
+ "앱을 켤 때 같이 켜기": {
+  "en": "Turn on when the app starts",
+  "zh": "启动应用时一并开启"
+ },
+ "연결": {
+  "en": "Connect",
+  "zh": "连接"
+ },
+ "연결된 휴대폰 {0}대": {
+  "en": "Phones connected: {0}",
+  "zh": "已连接手机 {0} 台"
+ },
+ "요청했습니다.": {
+  "en": "Requested.",
+  "zh": "已请求。"
+ },
+ "이 PC의 네트워크 주소를 찾지 못했습니다.": {
+  "en": "Could not find this PC's network address.",
+  "zh": "找不到这台电脑的网络地址。"
+ },
+ "이미지를 찾지 못했습니다.": {
+  "en": "Image not found.",
+  "zh": "找不到图像。"
+ },
+ "잠시 후 다시 입력하세요.": {
+  "en": "Try again in a moment.",
+  "zh": "请稍后再输入。"
+ },
+ "집 네트워크에서만 쓸 수 있습니다.": {
+  "en": "Only available on your home network.",
+  "zh": "仅可在家庭网络中使用。"
+ },
+ "처음 켤 때 Windows 방화벽이 물으면 '개인 네트워크'만 허용하세요. 카페 같은 공용 와이파이에서는 켜지 마세요. 밖에서 쓰려면 공유기 포트를 열지 말고 Tailscale을 PC와 휴대폰에 설치해 그 주소로 여세요.": {
+  "en": "If Windows Firewall asks the first time, allow only private networks. Don't turn it on on public Wi-Fi such as in a cafe. To use it away from home, don't open router ports; install Tailscale on the PC and the phone and open its address.",
+  "zh": "首次开启时如 Windows 防火墙询问，请只允许“专用网络”。不要在咖啡馆等公共 Wi-Fi 中开启。若要在外使用，请不要开放路由器端口，而是在电脑和手机上安装 Tailscale 并打开其地址。"
+ },
+ "켜기": {
+  "en": "On",
+  "zh": "开启"
+ },
+ "코드 {0}": {
+  "en": "Code {0}",
+  "zh": "代码 {0}"
+ },
+ "코드가 맞지 않습니다.": {
+  "en": "The code is not right.",
+  "zh": "代码不正确。"
+ },
+ "코드를 바꾸고, 이미 연결한 휴대폰도 다시 코드를 넣게 합니다.": {
+  "en": "Changes the code, and phones already connected must enter it again.",
+  "zh": "更换代码，已连接的手机也需重新输入。"
+ },
+ "휴대폰 브라우저에서 이미지를 만들고 최근 이미지를 봅니다. 같은 와이파이에 연결된 휴대폰에서 아래 주소를 여세요.": {
+  "en": "Make images and see recent ones from a phone browser. Open the address below on a phone on the same Wi-Fi.",
+  "zh": "在手机浏览器中生成图像并查看最近的图像。请在连接同一 Wi-Fi 的手机上打开下方地址。"
+ },
+ "휴대폰 연결을 껐습니다.": {
+  "en": "Phone link is off.",
+  "zh": "已关闭手机连接。"
+ },
+ "휴대폰 연결을 열지 못했습니다: {0}": {
+  "en": "Could not open Phone link: {0}",
+  "zh": "无法开启手机连接：{0}"
+ },
+ "휴대폰 연결을 켰습니다.": {
+  "en": "Phone link is on.",
+  "zh": "已开启手机连接。"
+ },
+ "휴대폰에서는 1.6MP 이하 크기로 만듭니다. 더 작은 크기를 고르세요.": {
+  "en": "From a phone, images are up to 1.6 MP. Choose a smaller size.",
+  "zh": "手机上最大生成 1.6MP 的图像。请选择更小的尺寸。"
+ },
+ "전체": {
+  "en": "All",
+  "zh": "全部"
+ },
+ "더 보기": {
+  "en": "Show more",
+  "zh": "显示更多"
+ },
+ "아직 태그 파일이 없습니다. PC의 태그 찾기에서 태그 파일을 넣으세요.": {
+  "en": "No tag files yet. Add one in Find tags on the PC.",
+  "zh": "还没有标签文件。请在电脑的“查找标签”中添加。"
+ },
+ "LoRA 고르기": {
+  "en": "Choose LoRA",
+  "zh": "选择 LoRA"
+ },
+ "LoRA 찾기": {
+  "en": "Find LoRA",
+  "zh": "查找 LoRA"
+ },
+ "LoRA 없음": {
+  "en": "No LoRA",
+  "zh": "无 LoRA"
+ },
+ "LoRA는 {0}개까지 쓸 수 있습니다.": {
+  "en": "Up to {0} LoRAs can be used.",
+  "zh": "最多可使用 {0} 个 LoRA。"
+ },
+ "이 모델에 맞는 LoRA가 없습니다. PC의 LoRA 설정에서 추가하세요.": {
+  "en": "No LoRA fits this model. Add one in LoRA settings on the PC.",
+  "zh": "没有适合此模型的 LoRA。请在电脑的 LoRA 设置中添加。"
+ },
+ "누르면 넣고, 다시 누르면 뺍니다. 트리거 단어는 설명에 붙습니다.": {
+  "en": "Tap to add, tap again to remove. Trigger words are added to the description.",
+  "zh": "点一下加入，再点一下移除。触发词会加到描述中。"
+ },
+ "이 모델에 맞지 않는 LoRA를 뺐습니다.": {
+  "en": "Removed LoRAs that don't fit this model.",
+  "zh": "已移除不适合此模型的 LoRA。"
+ },
+ "이 모델에 맞지 않는 LoRA입니다: {0}": {
+  "en": "This LoRA doesn't fit the model: {0}",
+  "zh": "此 LoRA 不适合该模型：{0}"
+ },
+ "PC에서 오류가 났습니다: {0}": {
+  "en": "Something went wrong on the PC: {0}",
+  "zh": "电脑上出错了：{0}"
+ },
+ "고급 설정은 PC 화면의 설정을 그대로 씁니다.": {
+  "en": "Advanced settings come from the PC screen.",
+  "zh": "高级设置沿用电脑界面上的设置。"
+ },
+ "메시지를 입력하세요": {
+  "en": "Type a message",
+  "zh": "输入消息"
+ },
+ "메시지를 입력하세요.": {
+  "en": "Type a message.",
+  "zh": "请输入消息。"
+ },
+ "답하는 중": {
+  "en": "Answering",
+  "zh": "正在回答"
+ },
+ "아직 대화가 없습니다.": {
+  "en": "No messages yet.",
+  "zh": "还没有对话。"
+ },
+ "PC에서 확인이 필요합니다. PC 화면에서 허용하거나 거절하세요.": {
+  "en": "The PC is asking for permission. Allow or deny it on the PC.",
+  "zh": "电脑正在请求确认，请在电脑上允许或拒绝。"
+ },
+ "PC가 다른 작업을 하는 중입니다. 끝나면 이어서 답합니다.": {
+  "en": "The PC is busy with another task. It answers when that's done.",
+  "zh": "电脑正在处理其他任务，完成后会继续回答。"
+ },
+ "도구와 첨부 파일은 휴대폰에서 쓰지 않습니다. PC 화면에 열린 대화에 이어집니다.": {
+  "en": "Tools and attachments aren't used from the phone. Messages continue the chat open on the PC.",
+  "zh": "手机上不使用工具和附件。消息会接在电脑上打开的对话后面。"
+ },
+ "메시지가 너무 깁니다.": {
+  "en": "The message is too long.",
+  "zh": "消息太长。"
+ },
+ "PC에서 파일을 고르는 문구라 휴대폰에서는 보낼 수 없습니다. 다른 말로 써 보세요.": {
+  "en": "That phrase opens a file picker on the PC, so it can't be sent from the phone. Try other words.",
+  "zh": "这句话会在电脑上打开文件选择，无法从手机发送。请换个说法。"
+ },
+ "PC에서 대화 모델을 먼저 준비하세요.": {
+  "en": "Set up a chat model on the PC first.",
+  "zh": "请先在电脑上准备对话模型。"
+ },
+ "PC 입력칸에 보내지 않은 내용이 있어 새 대화를 열지 않았습니다.": {
+  "en": "The PC input has unsent content, so no new chat was opened.",
+  "zh": "电脑输入框中有未发送的内容，未打开新对话。"
+ },
+ "새 대화를 열지 못했습니다.": {
+  "en": "Couldn't open a new chat.",
+  "zh": "无法打开新对话。"
+ },
+ "멈출 대화가 없습니다.": {
+  "en": "No chat to stop.",
+  "zh": "没有可停止的对话。"
+ },
+ "이 이미지를 PC의 휴지통으로 옮길까요?": {
+  "en": "Move this image to the PC's Recycle Bin?",
+  "zh": "要把这张图像移到电脑的回收站吗？"
+ },
+ "휴지통으로 옮겼습니다.": {
+  "en": "Moved to the Recycle Bin.",
+  "zh": "已移到回收站。"
+ },
+ "한국어 설명을 영어로 바꿀 모델": {
+  "en": "Model that turns Korean descriptions into English",
+  "zh": "把韩语描述译成英语的模型"
+ },
+ "번역 모델: 자동": {
+  "en": "Translator: auto",
+  "zh": "翻译模型：自动"
+ },
+ "번역 모델: {0}": {
+  "en": "Translator: {0}",
+  "zh": "翻译模型：{0}"
+ },
+ "웹페이지": {
+  "en": "Web page",
+  "zh": "网页"
+ },
+ "켜고 끄기는 저장을 누르지 않아도 바로 적용됩니다.": {
+  "en": "Turning it on or off takes effect at once, without Save.",
+  "zh": "开关会立即生效，无需点击保存。"
+ },
+ "화면 크기": {
+  "en": "Frame size",
+  "zh": "画面尺寸"
+ },
+ "자주 쓰는 크기를 고릅니다. 아래 칸에 직접 적어도 됩니다.": {
+  "en": "Pick a common size, or type your own below.",
+  "zh": "选择常用尺寸，也可以在下方直接输入。"
+ },
+ "가로 × 세로 픽셀. 예시 640 x 360": {
+  "en": "Width × height in pixels, e.g. 640 x 360",
+  "zh": "宽 × 高（像素），例如 640 x 360"
+ },
+ "길이와 소리": {
+  "en": "Length and sound",
+  "zh": "时长和声音"
+ },
+ "길수록 오래 걸립니다.": {
+  "en": "Longer videos take longer to make.",
+  "zh": "越长生成越久。"
+ },
+ "시작 이미지 · 선택": {
+  "en": "Starting image · optional",
+  "zh": "起始图像 · 可选"
+ },
+ "넣으면 이 이미지에서 영상이 시작됩니다. 없으면 설명만으로 만듭니다.": {
+  "en": "The video starts from this image. Without one, it is made from the description alone.",
+  "zh": "视频会从这张图像开始。不放图像时只根据描述生成。"
+ },
+ "같은 시드와 설명이면 비슷한 영상이 나옵니다.": {
+  "en": "The same seed and description give a similar video.",
+  "zh": "相同的种子和描述会得到相似的视频。"
+ },
+ "단계 수 · 샘플러 · 스케줄러": {
+  "en": "Steps · sampler · scheduler",
+  "zh": "步数 · 采样器 · 调度器"
+ },
+ "어떤 장면인지 적으세요. 예시  호수 위로 해가 떠오르고 카메라가 천천히 이동한다.": {
+  "en": "Describe the scene. For example  The sun rises over a lake as the camera slowly moves.",
+  "zh": "描述场景。例如  太阳从湖面升起，镜头缓缓移动。"
+ },
+ "어떤 장면을 만들까요?": {
+  "en": "What scene should we make?",
+  "zh": "要生成什么场景？"
+ },
+ "원본 영상 미리보기": {
+  "en": "Original video preview",
+  "zh": "原始视频预览"
+ },
+ "{0}단계": {
+  "en": "{0} steps",
+  "zh": "{0} 步"
+ },
+ "영상 설정": {
+  "en": "Video settings",
+  "zh": "视频设置"
+ },
+ "가로 16:9 · 512 × 288": {
+  "en": "Landscape 16:9 · 512 × 288",
+  "zh": "横屏 16:9 · 512 × 288"
+ },
+ "세로 9:16 · 288 × 512": {
+  "en": "Portrait 9:16 · 288 × 512",
+  "zh": "竖屏 9:16 · 288 × 512"
+ },
+ "정사각형 · 384 × 384": {
+  "en": "Square · 384 × 384",
+  "zh": "正方形 · 384 × 384"
+ },
+ "저용량 · 320 × 192": {
+  "en": "Small · 320 × 192",
+  "zh": "小尺寸 · 320 × 192"
+ },
+ "넓은 화면 · 864 × 480": {
+  "en": "Wide · 864 × 480",
+  "zh": "宽屏 · 864 × 480"
+ },
+ "고급 설정": {
+  "en": "Advanced settings",
+  "zh": "高级设置"
+ },
+ "세부 설정 · 대기열": {
+  "en": "Details · queue",
+  "zh": "详细设置 · 队列"
+ },
+ "엔진 도구 · DGL": {
+  "en": "Engine tools · DGL",
+  "zh": "引擎工具 · DGL"
+ },
+ "현재 작업을 마친 후 엔진 도구를 열어 주세요.": {
+  "en": "Open the engine tools after the current job ends.",
+  "zh": "请在当前任务结束后打开引擎工具。"
+ },
+ "{0}장 ({1}초)": {
+  "en": "{0} frames ({1} s)",
+  "zh": "{0} 帧（{1} 秒）"
+ },
+ "대기열 {0}개": {
+  "en": "{0} in queue",
+  "zh": "队列 {0} 个"
+ },
+ "끝 이미지": {
+  "en": "End image",
+  "zh": "结束图像"
+ },
+ "이 PC에서 만듭니다  ·  Ctrl + Enter": {
+  "en": "Made on this PC  ·  Ctrl + Enter",
+  "zh": "在这台电脑上生成  ·  Ctrl + Enter"
+ },
+ "연속 생성은 첫 프레임 모드입니다. 참조 파일을 비우거나 연속 생성을 꺼 주세요.": {
+  "en": "Continuous generation uses first-frame mode. Clear the reference files or turn off continuous generation.",
+  "zh": "连续生成使用首帧模式。请清空参考文件或关闭连续生成。"
+ },
+ "편집 도구를 불러오지 못했습니다 · {0}": {
+  "en": "Could not load the editing tools · {0}",
+  "zh": "无法加载编辑工具 · {0}"
+ },
+ "첫 이미지 준비 실패": {
+  "en": "Could not prepare the first image",
+  "zh": "无法准备首张图像"
+ },
+ "장편소설 · 줄거리": {
+  "en": "Novel · outline",
+  "zh": "长篇小说 · 大纲"
+ },
+ "장편소설 · {0}/{1}장": {
+  "en": "Novel · chapter {0}/{1}",
+  "zh": "长篇小说 · 第 {0}/{1} 章"
+ },
+ "2단계 확대": {
+  "en": "Two-stage upscale",
+  "zh": "两步放大"
+ },
+ "장편소설 · LLM": {
+  "en": "Novel · LLM",
+  "zh": "长篇小说 · LLM"
+ },
+ "다시 실행하면 멈춘 곳부터 이어서 합니다.": {
+  "en": "Run it again to continue from where it stopped.",
+  "zh": "再次运行会从停下的地方继续。"
+ },
+ "줄거리 쓰는 중": {
+  "en": "Writing the outline",
+  "zh": "正在写大纲"
+ },
+ "{0}/{1}장 쓰는 중": {
+  "en": "Writing chapter {0}/{1}",
+  "zh": "正在写第 {0}/{1} 章"
+ },
+ "{0}장 · 장마다 약 {1}단어": {
+  "en": "{0} chapters · about {1} words each",
+  "zh": "{0} 章 · 每章约 {1} 词"
+ },
+ "템플릿으로 시작 · {0}가지": {
+  "en": "Start from a template · {0}",
+  "zh": "从模板开始 · {0} 种"
+ },
+ "단계 추가": {
+  "en": "Add step",
+  "zh": "添加步骤"
+ },
+ "소설 아이디어를 적으세요. 예: 바다 마을 소녀가 등대지기의 비밀을 알게 되는 이야기 · Shift+Enter 줄바꿈": {
+  "en": "Write your novel idea. e.g. a girl in a seaside town learns the lighthouse keeper's secret · Shift+Enter for a new line",
+  "zh": "写下小说构想。例如：海边小镇的女孩发现灯塔看守人的秘密 · Shift+Enter 换行"
+ },
+ "실행 순서": {
+  "en": "Run order",
+  "zh": "运行顺序"
+ },
+ "이야기를 적으세요. LLM이 장면으로 나눕니다. 예: 여우가 숲에서 하루를 보내는 이야기": {
+  "en": "Write a story. The LLM splits it into scenes. e.g. a fox's day in the forest",
+  "zh": "写下故事，LLM 会拆成场景。例如：狐狸在森林里的一天"
+ },
+ "장면과 움직임을 적으세요. 예: 바닷가 위로 카메라가 천천히 올라갑니다.": {
+  "en": "Describe the scene and motion. e.g. the camera slowly rises over the beach.",
+  "zh": "写下场景和动作。例如：镜头在海边缓缓升起。"
+ },
+ "장 수": {
+  "en": "Chapters",
+  "zh": "章数"
+ },
+ "한 장 길이": {
+  "en": "Chapter length",
+  "zh": "每章长度"
+ },
+ "줄거리를 먼저 짠 뒤 한 장씩 씁니다. 각 장은 줄거리와 앞 장의 끝을 보고 이어 씁니다. 멈추거나 실패해도 다시 실행하면 쓴 장은 건너뛰고 이어 씁니다.": {
+  "en": "Plans the outline first, then writes one chapter at a time. Each chapter follows the outline and the end of the one before. If it stops or fails, running again skips the chapters already written.",
+  "zh": "先写大纲，再一章一章地写。每章参考大纲和上一章的结尾。中途停止或失败时，再次运行会跳过已写好的章节继续。"
+ },
+ "짧게 · 약 {0}단어": {
+  "en": "Short · about {0} words",
+  "zh": "短 · 约 {0} 词"
+ },
+ "보통 · 약 {0}단어": {
+  "en": "Medium · about {0} words",
+  "zh": "中 · 约 {0} 词"
+ },
+ "길게 · 약 {0}단어": {
+  "en": "Long · about {0} words",
+  "zh": "长 · 约 {0} 词"
+ },
+ "예: 1인칭 시점, 따뜻한 성장 이야기, 대사 많이": {
+  "en": "e.g. first person, warm coming-of-age story, lots of dialogue",
+  "zh": "例如：第一人称，温暖的成长故事，多对话"
+ },
+ "멈추거나 실패해도 다시 실행하면 다 만든 장면은 건너뛰고 이어서 만듭니다.": {
+  "en": "If it stops or fails, running again skips the finished scenes and continues.",
+  "zh": "中途停止或失败时，再次运行会跳过已完成的场景继续。"
+ },
+ "{0}개 · 약 {1}": {
+  "en": "{0} · about {1}",
+  "zh": "{0} 个 · 约 {1}"
+ },
+ "장면 {0}개 · 완성 길이 약 {1}": {
+  "en": "{0} scenes · about {1} in total",
+  "zh": "{0} 个场景 · 成片约 {1}"
+ },
+ "프레임 직접 입력 · 자동 올림": {
+  "en": "Frames · rounded up",
+  "zh": "帧数 · 自动向上取整"
+ },
+ "저장 형식": {
+  "en": "Format",
+  "zh": "保存格式"
+ },
+ "연결된 영상 {0}개 · 여러 개를 연결하면 위에서 아래 순서로 합칩니다.": {
+  "en": "{0} videos connected · several are joined top to bottom.",
+  "zh": "已连接 {0} 个视频 · 多个时按从上到下合并。"
+ },
+ "2단계 생성 후 {0} × {1} · 소리 포함": {
+  "en": "{0} × {1} after two stages · with sound",
+  "zh": "两步生成后 {0} × {1} · 含声音"
+ },
+ "생성 · 참조 · 메모리": {
+  "en": "Generation · references · memory",
+  "zh": "生成 · 参考 · 内存"
+ },
+ "선택한 단계에 영상 설정을 복사했습니다. 프롬프트와 대기열은 유지됩니다.": {
+  "en": "Copied the video settings to this step. The prompt and queue are unchanged.",
+  "zh": "已把视频设置复制到所选步骤。提示词和队列保持不变。"
+ },
+ "영상 스튜디오 설정 복사": {
+  "en": "Copy Video Studio settings",
+  "zh": "复制视频工作室设置"
+ },
+ "{0}단계 · {1} · {2}": {
+  "en": "{0} steps · {1} · {2}",
+  "zh": "{0} 步 · {1} · {2}"
+ },
+ "Kuma 원본 선택": {
+  "en": "Choose a Kuma original",
+  "zh": "选择 Kuma 原始文件"
+ },
+ "출력 FPS": {
+  "en": "Output FPS",
+  "zh": "输出 FPS"
+ },
+ "CRF · 낮을수록 고화질": {
+  "en": "CRF · lower is better quality",
+  "zh": "CRF · 越低画质越高"
+ },
+ "소리 제거": {
+  "en": "Remove sound",
+  "zh": "去除声音"
+ },
+ "영상 스튜디오에서 목록에 있는 해상도를 선택한 후 가져오세요.": {
+  "en": "Choose a listed resolution in Video Studio first, then copy.",
+  "zh": "请先在视频工作室选择列表中的分辨率，再复制。"
+ },
+ "24 FPS로 저장한 Kuma AVI를 선택하세요.": {
+  "en": "Choose a Kuma AVI saved at 24 FPS.",
+  "zh": "请选择以 24 FPS 保存的 Kuma AVI。"
+ },
+ "영상 파일 선택": {
+  "en": "Choose video file",
+  "zh": "选择视频文件"
+ },
+ "부드럽게 만들기": {
+  "en": "Smoothing",
+  "zh": "平滑方式"
+ },
+ "대체 오디오": {
+  "en": "Replacement audio",
+  "zh": "替换音频"
+ },
+ "오디오 교체": {
+  "en": "Replace audio",
+  "zh": "替换音频"
+ },
+ "현재 영상 사용": {
+  "en": "Use current video",
+  "zh": "使用当前视频"
+ },
+ "원본 소리 사용": {
+  "en": "Use original sound",
+  "zh": "使用原声"
+ },
+ "움직임 보간": {
+  "en": "Motion interpolation",
+  "zh": "运动插帧"
+ },
+ "프레임 복제": {
+  "en": "Repeat frames",
+  "zh": "复制帧"
+ },
+ "RIFE · 별도 설치": {
+  "en": "RIFE · separate install",
+  "zh": "RIFE · 需单独安装"
+ },
+ "이야기 → 1분 영상 → MP4": {
+  "en": "Story → 1-minute video → MP4",
+  "zh": "故事 → 1 分钟视频 → MP4"
+ },
+ "아래에 이야기를 적고 실행하세요. LLM이 14장면으로 나누고, 장면을 이어 붙여 약 1분짜리 영상을 만듭니다. 멈춰도 다시 실행하면 이어서 만듭니다.": {
+  "en": "Write a story below and run. The LLM splits it into 14 scenes and joins them into a video of about one minute. If it stops, run again to continue.",
+  "zh": "在下方写故事并运行。LLM 会拆成 14 个场景，并接成约 1 分钟的视频。中途停止后再次运行会继续。"
+ },
+ "아이디어 → 장편소설": {
+  "en": "Idea → novel",
+  "zh": "构想 → 长篇小说"
+ },
+ "아래에 소설 아이디어를 적고 실행하세요. 줄거리를 짠 뒤 한 장씩 써서 TXT로 저장합니다. 멈춰도 다시 실행하면 이어서 씁니다.": {
+  "en": "Write a novel idea below and run. It plans an outline, writes one chapter at a time and saves a TXT. If it stops, run again to continue.",
+  "zh": "在下方写小说构想并运行。先写大纲，再逐章写作并保存为 TXT。中途停止后再次运行会继续。"
+ },
+ "이야기 → 장편 영상 → MP4": {
+  "en": "Story → long video → MP4",
+  "zh": "故事 → 长视频 → MP4"
+ },
+ "아래에 이야기를 적고 실행하세요. LLM이 장면을 나누고, 장면을 앞 장면의 끝에서 이어 만든 뒤 MP4로 저장합니다.": {
+  "en": "Write a story below and run. The LLM splits it into scenes, each made from the end of the one before, and saves an MP4.",
+  "zh": "在下方写故事并运行。LLM 拆分场景，每个场景从上一个的结尾接着生成，然后保存为 MP4。"
+ },
+ "글 → 영상 → MP4": {
+  "en": "Text → video → MP4",
+  "zh": "文字 → 视频 → MP4"
+ },
+ "아래에 장면을 적고 실행하세요. 원본 AVI와 MP4가 모두 남습니다.": {
+  "en": "Describe a scene below and run. Both the original AVI and the MP4 are kept.",
+  "zh": "在下方写场景并运行。原始 AVI 和 MP4 都会保留。"
+ },
+ "사진 → 영상 → MP4": {
+  "en": "Photo → video → MP4",
+  "zh": "照片 → 视频 → MP4"
+ },
+ "첫 사진을 선택하고 아래에 움직임을 적으세요.": {
+  "en": "Choose the first picture and describe the motion below.",
+  "zh": "选择第一张图片，并在下方写动作。"
+ },
+ "기존 영상 → 60 FPS": {
+  "en": "Existing video → 60 FPS",
+  "zh": "已有视频 → 60 FPS"
+ },
+ "영상 열기에서 Kuma AVI를 선택하세요. AI 재생성 없이 변환합니다.": {
+  "en": "Choose a Kuma AVI in Open video. Converts without generating again.",
+  "zh": "在“打开视频”中选择 Kuma AVI。不重新生成，直接转换。"
+ },
+ "두 장면 이어 만들기": {
+  "en": "Two connected scenes",
+  "zh": "两个场景连续生成"
+ },
+ "첫 장면의 마지막 화면을 두 번째 장면에 연결합니다. 아래는 공통 설명, 각 영상 상자는 개별 움직임입니다.": {
+  "en": "The last frame of the first scene starts the second. Below is the shared description; each video box has its own motion.",
+  "zh": "第一个场景的最后一帧接到第二个场景。下方是共同描述，每个视频框写各自的动作。"
+ },
+ "2단계 확대 → MP4": {
+  "en": "Two-stage upscale → MP4",
+  "zh": "两步放大 → MP4"
+ },
+ "작은 영상으로 시작해 가로와 세로를 두 배로 만듭니다. 소리도 함께 생성됩니다.": {
+  "en": "Starts small and doubles the width and height. Sound is made too.",
+  "zh": "先生成小视频，再把宽高放大一倍。同时生成声音。"
+ },
+ "영상 → 장면 추출": {
+  "en": "Video → still",
+  "zh": "视频 → 提取画面"
+ },
+ "원본 AVI를 선택하고 첫 장면, 중간, 끝 또는 번호를 고르세요.": {
+  "en": "Choose an original AVI and pick the first, middle, last or a numbered frame.",
+  "zh": "选择原始 AVI，并选第一帧、中间、最后或指定编号。"
+ },
+ "영상 → WAV 추출": {
+  "en": "Video → WAV",
+  "zh": "视频 → 提取 WAV"
+ },
+ "소리가 들어 있는 Kuma AVI를 선택하세요.": {
+  "en": "Choose a Kuma AVI that has sound.",
+  "zh": "请选择带声音的 Kuma AVI。"
+ },
+ "두 영상 합치기": {
+  "en": "Join two videos",
+  "zh": "合并两个视频"
+ },
+ "위에서 아래 순서로 합칩니다. 크기와 소리 유무가 같은 AVI 두 개를 선택하세요.": {
+  "en": "Joined top to bottom. Choose two AVIs with the same size and sound.",
+  "zh": "按从上到下合并。请选择尺寸和有无声音都相同的两个 AVI。"
+ },
+ "이미지 생성 → 확대": {
+  "en": "Make image → upscale",
+  "zh": "生成图片 → 放大"
+ },
+ "아래에 그릴 대상을 적고 실행하세요.": {
+  "en": "Write what to draw below and run.",
+  "zh": "在下方写要画的内容并运行。"
+ },
+ "이 모델은 자동으로 받을 수 없습니다. 다른 모델을 고르세요.": {
+  "en": "This model can't be downloaded automatically. Choose another model.",
+  "zh": "此模型无法自动下载，请选择其他模型。"
+ },
+ "받을 수 없는 모델": {
+  "en": "Not downloadable",
+  "zh": "无法下载的模型"
+ },
+ "GIF 변환": {
+  "en": "GIF converter",
+  "zh": "GIF 转换"
+ },
+ "영상을 GIF로, GIF를 영상으로 바꿉니다.": {
+  "en": "Turns videos into GIFs and GIFs into videos.",
+  "zh": "把视频转成 GIF，或把 GIF 转成视频。"
+ },
+ "영상 → GIF": {
+  "en": "Video → GIF",
+  "zh": "视频 → GIF"
+ },
+ "GIF → 영상": {
+  "en": "GIF → video",
+  "zh": "GIF → 视频"
+ },
+ "{0} FPS": {
+  "en": "{0} FPS",
+  "zh": "{0} FPS"
+ },
+ "가로 {0}px": {
+  "en": "{0}px wide",
+  "zh": "宽 {0}px"
+ },
+ "원래 크기": {
+  "en": "Original size",
+  "zh": "原始尺寸"
+ },
+ "앞 3초": {
+  "en": "First 3 s",
+  "zh": "前 3 秒"
+ },
+ "앞 5초": {
+  "en": "First 5 s",
+  "zh": "前 5 秒"
+ },
+ "앞 10초": {
+  "en": "First 10 s",
+  "zh": "前 10 秒"
+ },
+ "{0}번 재생": {
+  "en": "Play {0}×",
+  "zh": "播放 {0} 次"
+ },
+ "작게 만들수록 파일이 가볍습니다. 소리는 빠집니다.": {
+  "en": "Smaller settings make lighter files. Sound is left out.",
+  "zh": "设置越小文件越轻。声音会被去掉。"
+ },
+ "GIF의 움직임을 그대로 영상으로 바꿉니다. 여러 번 재생하면 그만큼 길어집니다.": {
+  "en": "Turns the GIF's motion into a video. Playing it more times makes it longer.",
+  "zh": "把 GIF 的动画转成视频。播放次数越多，视频越长。"
+ },
+ "변환할 영상을 고르세요.": {
+  "en": "Choose a video to convert.",
+  "zh": "请选择要转换的视频。"
+ },
+ "변환할 GIF를 고르세요.": {
+  "en": "Choose a GIF to convert.",
+  "zh": "请选择要转换的 GIF。"
+ },
+ "변환": {
+  "en": "Convert",
+  "zh": "转换"
+ },
+ "파일을 찾을 수 없습니다. 다시 고르세요.": {
+  "en": "File not found. Choose it again.",
+  "zh": "找不到文件，请重新选择。"
+ },
+ "변환 중…": {
+  "en": "Converting…",
+  "zh": "正在转换…"
+ },
+ "다 만들었습니다 · {0} · {1}": {
+  "en": "Done · {0} · {1}",
+  "zh": "已完成 · {0} · {1}"
+ },
+ "변환하지 못했습니다. {0}": {
+  "en": "Could not convert. {0}",
+  "zh": "无法转换。{0}"
+ },
+ "GIF는 12 FPS로, 이 영상에 맞춘 색으로 만듭니다. 소리는 빠집니다.": {
+  "en": "GIFs are made at 12 FPS with colours fitted to this video. Sound is left out.",
+  "zh": "GIF 以 12 FPS 和适合此视频的配色生成。声音会被去掉。"
+ },
+ "AVI를 선택하세요": {
+  "en": "Choose an AVI",
+  "zh": "请选择 AVI"
+ },
+ "소리만": {
+  "en": "Sound only",
+  "zh": "仅声音"
+ },
+ "이미지 엔진: {0}. 누르면 Vulkan과 CUDA를 바꿉니다.": {
+  "en": "Image engine: {0}. Click to switch between Vulkan and CUDA.",
+  "zh": "图像引擎：{0}。点击在 Vulkan 和 CUDA 之间切换。"
+ },
+ "이미지 엔진: {0}. CUDA 엔진이 설치되어 있지 않습니다.": {
+  "en": "Image engine: {0}. The CUDA engine is not installed.",
+  "zh": "图像引擎：{0}。未安装 CUDA 引擎。"
+ },
+ "이미지 엔진을 {0}(으)로 바꿨습니다.": {
+  "en": "Image engine switched to {0}.",
+  "zh": "图像引擎已切换为 {0}。"
+ },
+ "대화 {0} · 이미지 {1}": {
+  "en": "Chat {0} · Images {1}",
+  "zh": "对话 {0} · 图像 {1}"
+ },
+ "캐시 재사용 {0}": {
+  "en": "Cache reused {0}",
+  "zh": "缓存复用 {0}"
+ },
+ "합계 {0} 토큰": {
+  "en": "{0} tokens in all",
+  "zh": "合计 {0} 个令牌"
+ },
+ "첫 응답 {0}초": {
+  "en": "First reply {0} s",
+  "zh": "首次响应 {0} 秒"
+ },
+ "장당 {0}초": {
+  "en": "{0} s per image",
+  "zh": "每张 {0} 秒"
+ },
+ "제{0}장": {
+  "en": "Chapter {0}",
+  "zh": "第{0}章"
  }
 }

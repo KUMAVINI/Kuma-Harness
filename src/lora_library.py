@@ -7,10 +7,13 @@ import shutil
 import struct
 from pathlib import Path
 
-from PySide6.QtCore import QFile, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtCore import QFile, QSize, Qt, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
+    QLabel,
+    QListView,
+    QMenu,
     QDialog,
     QDoubleSpinBox,
     QFileDialog,
@@ -27,8 +30,11 @@ from PySide6.QtWidgets import (
 from interface import Switch, btn, frame, label
 from lang import tr
 
+SHOT = 76  # Example pictures in the panel.
 PICTURES = (".preview.png", ".png", ".jpg", ".jpeg", ".webp")  # Next to the file, Civitai style.
 NOTES = "loras.json"
+EXAMPLES = "examples"  # Image/loras/examples/<name>/: pictures of the style it gives.
+SHOTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 BAD = re.compile(r'[<>:"/\\|?*]')  # Not in file names, nor in <lora:name:weight>.
 
 
@@ -116,7 +122,42 @@ class Library:
             p = path.with_name(path.stem + end)
             if p.is_file():
                 return p
-        return None
+        shots = self.examples(path)
+        return shots[0] if shots else None
+
+    def example_folder(self, path):
+        return self.folder / EXAMPLES / Path(path).stem
+
+    def examples(self, path):
+        folder = self.example_folder(path)
+        if not folder.is_dir():
+            return []
+        return sorted(f for f in folder.iterdir() if f.suffix.lower() in SHOTS and f.is_file())
+
+    def add_examples(self, path, images, most=1600):
+        """Keep copies of pictures made with the LoRA. Returns the new files."""
+        folder = self.example_folder(path)
+        made = []
+        for image in images:
+            img = image if isinstance(image, QImage) else QImage(str(image))
+            if img.isNull():
+                raise ValueError(tr("이미지 파일을 열 수 없습니다: {0}", Path(str(image)).name))
+            if max(img.width(), img.height()) > most:
+                img = img.scaled(most, most, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            folder.mkdir(parents=True, exist_ok=True)
+            n = len(self.examples(path)) + 1
+            target = folder / f"{n:03d}.jpg"
+            while target.exists():
+                n += 1
+                target = folder / f"{n:03d}.jpg"
+            if not img.convertToFormat(QImage.Format_RGB32).save(str(target), "JPG", 92):
+                raise OSError(tr("이미지를 저장하지 못했습니다."))
+            made.append(target)
+        return made
+
+    def remove_example(self, shot):
+        if not QFile.moveToTrash(str(shot)) and Path(shot).exists():
+            raise OSError(tr("파일을 지우지 못했습니다. 다른 프로그램에서 쓰고 있는지 확인하세요."))
 
     def sidecars(self, path):
         return [p for p in (path.with_name(path.stem + end) for end in PICTURES) if p.is_file()]
@@ -150,9 +191,14 @@ class Library:
         target = path.with_name(name + path.suffix)
         if target.exists() and target.resolve() != path.resolve():
             raise ValueError(tr("같은 이름의 LoRA가 이미 있습니다."))
+        shots = self.example_folder(path)
+        if shots.is_dir() and self.example_folder(target).exists():
+            raise ValueError(tr("같은 이름의 LoRA가 이미 있습니다."))
         for side in self.sidecars(path):
             side.rename(side.with_name(name + side.name[len(path.stem):]))
         path.rename(target)
+        if shots.is_dir():
+            shots.rename(self.example_folder(target))
         if path.stem in self.notes:
             self.notes[name] = self.notes.pop(path.stem)
             self.save()
@@ -160,7 +206,8 @@ class Library:
 
     def remove(self, path):
         """To the recycle bin, with its pictures."""
-        for p in [path, *self.sidecars(path)]:
+        shots = self.example_folder(path)
+        for p in [path, *self.sidecars(path), *([shots] if shots.is_dir() else [])]:
             if not QFile.moveToTrash(str(p)) and p.exists():
                 raise OSError(tr("파일을 지우지 못했습니다. 다른 프로그램에서 쓰고 있는지 확인하세요."))
         if self.notes.pop(path.stem, None) is not None:
@@ -206,7 +253,7 @@ class LoraLibrary(QDialog):
         self.setWindowTitle(tr("LoRA 저장소"))
         self.setAcceptDrops(True)
         room = w.screen().availableGeometry()
-        self.resize(min(920, room.width() - 60), min(620, room.height() - 80))
+        self.resize(min(1000, room.width() - 60), min(760, room.height() - 80))
         outer = QHBoxLayout(self)
         outer.setContentsMargins(18, 16, 18, 16)
         outer.setSpacing(14)
@@ -246,7 +293,7 @@ class LoraLibrary(QDialog):
         outer.addLayout(left, 3)
 
         self.panel, r = frame("settings", 14, 8)
-        self.panel.setFixedWidth(330)
+        self.panel.setFixedWidth(370)
         head = QHBoxLayout()
         self.picture = QPushButton()
         self.picture.setFixedSize(96, 96)
@@ -263,7 +310,8 @@ class LoraLibrary(QDialog):
         self.kind = label("")
         self.kind.setWordWrap(True)
         words.addWidget(self.kind)
-        self.fromImage = btn(tr("지금 이미지를 미리보기로"), self.picture_from_studio, kind="tiny")
+        self.fromImage = btn(tr("스튜디오 이미지를 미리보기로…"), self.picture_from_studio, kind="tiny")
+        self.fromImage.setToolTip(tr("이미지 스튜디오에서 만든 이미지 중에서 고릅니다."))
         words.addWidget(self.fromImage)
         head.addLayout(words, 1)
         r.addLayout(head)
@@ -293,9 +341,37 @@ class LoraLibrary(QDialog):
         self.memo.setObjectName("negative")
         self.memo.setTabChangesFocus(True)
         self.memo.setPlaceholderText(tr("어디서 받았는지, 잘 맞는 설정 등"))
-        self.memo.setFixedHeight(84)
+        self.memo.setFixedHeight(64)
         r.addWidget(self.memo)
-        r.addStretch()
+        # Pictures of what the LoRA draws, to see its style.
+        shots = QHBoxLayout()
+        self.shotsTitle = label(tr("그림체 예시"))
+        shots.addStretch()
+        self.addShot = btn(tr("이미지 추가…"), self.add_shots, kind="tiny")
+        self.addShot.setToolTip(tr("이 LoRA로 그린 이미지를 예시로 넣습니다. 이미지를 창에 끌어 놓아도 됩니다."))
+        shots.addWidget(self.addShot)
+        self.shotFromStudio = btn(tr("스튜디오 이미지…"), self.shots_from_studio, kind="tiny")
+        self.shotFromStudio.setToolTip(tr("이미지 스튜디오에서 만든 이미지 중에서 고릅니다."))
+        shots.addWidget(self.shotFromStudio)
+        r.addWidget(self.shotsTitle)
+        r.addLayout(shots)
+        self.shots = QListWidget()
+        self.shots.setViewMode(QListView.IconMode)
+        self.shots.setMovement(QListView.Static)
+        self.shots.setResizeMode(QListView.Adjust)
+        self.shots.setIconSize(QSize(SHOT, SHOT))
+        self.shots.setGridSize(QSize(SHOT + 8, SHOT + 8))
+        self.shots.setUniformItemSizes(True)
+        self.shots.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.shots.setMinimumHeight(SHOT + 14)
+        self.shots.setToolTip(tr("두 번 누르면 크게 봅니다. 오른쪽 클릭으로 미리보기로 쓰거나 뺍니다."))
+        self.shots.itemDoubleClicked.connect(lambda item: self.view_shot(item.data(Qt.UserRole)))
+        self.shots.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.shots.customContextMenuRequested.connect(self.shot_menu)
+        r.addWidget(self.shots, 1)
+        self.noShots = label(tr("아직 예시가 없습니다. 이 LoRA로 그린 이미지를 넣어 두면 그림체를 바로 알 수 있습니다."))
+        self.noShots.setWordWrap(True)
+        r.addWidget(self.noShots)
         self.warn = label("", "notice")
         self.warn.setWordWrap(True)
         r.addWidget(self.warn)
@@ -357,7 +433,7 @@ class LoraLibrary(QDialog):
         total = self.list.count()
         self.empty.setVisible(not total)
         self.list.setVisible(bool(total))
-        self.count.setText(tr("{0}개 중 {1}개", total, shown) if total and shown != total else (tr("{0}개", total) if total else ""))
+        self.count.setText(tr("{0}개 중 {1}개", total, shown) if total and shown != total else (tr("LoRA {0}개", total) if total else ""))
         current = self.list.currentItem()
         if current is not None and current.isHidden():
             self.list.setCurrentItem(next((self.list.item(i) for i in range(total) if not self.list.item(i).isHidden()), None))
@@ -377,12 +453,14 @@ class LoraLibrary(QDialog):
             self.warn.clear()
             self.takeFound.hide()
             self.picture.setIcon(QIcon(thumb(None, 96)))
+            self.show_shots()
             return
         self.name.setText(x["name"])
         self.trigger.setText(x["trigger"])
         self.memo.setPlainText(x["memo"])
         self.weight.setValue(x["weight"])
         self.picture.setIcon(QIcon(thumb(self.library.picture(x["path"]), 96)))
+        self.show_shots()
         names = families()
         self.kind.setText(
             tr("{0}용 · {1}", names.get(x["family"], ""), size_text(x["size"]))
@@ -469,8 +547,89 @@ class LoraLibrary(QDialog):
             event.acceptProposedAction()
 
     def dropEvent(self, event):
-        self.take([Path(u.toLocalFile()) for u in event.mimeData().urls() if u.isLocalFile()])
+        paths = [Path(u.toLocalFile()) for u in event.mimeData().urls() if u.isLocalFile()]
+        pictures = [p for p in paths if p.suffix.lower() in SHOTS]
+        if pictures and self.info:  # Pictures go to the LoRA on the right.
+            self.keep_shots(pictures)
+        rest = [p for p in paths if p not in pictures]
+        if rest or not pictures:
+            self.take(rest)
         event.acceptProposedAction()
+
+    # Pictures of its style
+
+    def show_shots(self):
+        self.shots.clear()
+        found = self.library.examples(self.info["path"]) if self.info else []
+        for shot in found:
+            item = QListWidgetItem(QIcon(thumb(shot, SHOT)), "")
+            item.setData(Qt.UserRole, str(shot))
+            item.setToolTip(shot.name)
+            self.shots.addItem(item)
+        self.shotsTitle.setText(tr("그림체 예시 {0}장", len(found)) if found else tr("그림체 예시"))
+        self.shots.setVisible(bool(found))
+        self.noShots.setVisible(bool(self.info) and not found)
+
+    def keep_shots(self, images):
+        if not self.info or not images:
+            return
+        try:
+            made, problem = self.library.add_examples(self.info["path"], images), ""
+        except (OSError, ValueError) as e:
+            made, problem = [], str(e)
+        name = self.info["name"]
+        self.reload(name)  # The list picture may now come from them.
+        if problem:  # After the reload, which shows its own warnings.
+            self.warn.setText(problem)
+            self.warn.show()
+        if made:
+            self.count.setText(tr("그림체 예시를 {0}장 넣었습니다 · {1}", len(made), name))
+
+    def add_shots(self):
+        if not self.info:
+            return
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, tr("그림체 예시"), "", tr("이미지 (*.png *.jpg *.jpeg *.webp *.bmp)")
+        )
+        self.keep_shots([Path(p) for p in paths])
+
+    def shots_from_studio(self):
+        from image_picker import pick_image, recent_images
+
+        if not self.info:
+            return
+        if not recent_images(self.w):
+            self.warn.setText(tr("먼저 이미지를 만들거나 최근 이미지에서 고르세요."))
+            self.warn.show()
+            return
+        path = pick_image(self, self.w, tr("그림체 예시로 넣을 이미지"))
+        if path:
+            self.keep_shots([path])
+
+    def shot_menu(self, point):
+        item = self.shots.itemAt(point)
+        if item is None:
+            return
+        shot = Path(item.data(Qt.UserRole))
+        menu = QMenu(self)
+        menu.addAction(tr("크게 보기"), lambda: self.view_shot(shot))
+        menu.addAction(tr("미리보기로 쓰기"), lambda: self.set_picture(shot))
+        menu.addAction(tr("예시에서 빼기"), lambda: self.drop_shot(shot))
+        menu.aboutToHide.connect(menu.deleteLater)
+        menu.popup(self.shots.viewport().mapToGlobal(point))
+
+    def drop_shot(self, shot):
+        try:
+            self.library.remove_example(shot)
+        except OSError as e:
+            self.warn.setText(str(e))
+            self.warn.show()
+            return
+        self.reload(self.info["name"])
+
+    def view_shot(self, shot):
+        shots = [Path(self.shots.item(i).data(Qt.UserRole)) for i in range(self.shots.count())]
+        ShotViewer(self, shots, shots.index(Path(shot)) if Path(shot) in shots else 0).exec()
 
     def rename(self):
         x = self.info
@@ -529,12 +688,17 @@ class LoraLibrary(QDialog):
             self.set_picture(path)
 
     def picture_from_studio(self):
-        shown = self.w.lastimg or self.w.preview
-        if not shown or not Path(shown).is_file():
+        from image_picker import pick_image, recent_images
+
+        if not self.info:
+            return
+        if not recent_images(self.w):
             self.warn.setText(tr("먼저 이미지를 만들거나 최근 이미지에서 고르세요."))
             self.warn.show()
             return
-        self.set_picture(shown)
+        path = pick_image(self, self.w, tr("미리보기로 쓸 이미지"))
+        if path:
+            self.set_picture(path)
 
     def set_picture(self, image):
         try:
@@ -582,6 +746,61 @@ class LoraLibrary(QDialog):
             self.w.input.setPlainText((text.rstrip().rstrip(",") + ", " if text.strip() else "") + ", ".join(new))
         self.w.status.setText(tr("LoRA를 넣었습니다 · {0} · 강도 {1}", x["name"], f"{x['weight']:g}"))
         self.accept()
+
+
+class ShotViewer(QDialog):
+    """One example at a time, as large as the screen allows. Arrow keys move."""
+
+    def __init__(self, parent, shots, at=0):
+        super().__init__(parent)
+        self.shots, self.at = shots, at
+        room = parent.screen().availableGeometry()
+        self.resize(int(room.width() * 0.7), int(room.height() * 0.8))
+        v = QVBoxLayout(self)
+        v.setContentsMargins(12, 12, 12, 10)
+        self.view = QLabel()
+        self.view.setAlignment(Qt.AlignCenter)
+        self.view.setMinimumSize(200, 200)
+        v.addWidget(self.view, 1)
+        row = QHBoxLayout()
+        self.back = btn("‹", lambda: self.move_by(-1), kind="soft")
+        self.next = btn("›", lambda: self.move_by(1), kind="soft")
+        self.where = label("")
+        row.addWidget(self.back)
+        row.addWidget(self.where, 1, Qt.AlignCenter)
+        row.addWidget(self.next)
+        row.addWidget(btn(tr("파일 열기"), lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.shots[self.at]))), kind="soft"))
+        row.addWidget(btn(tr("닫기"), self.accept, kind="soft"))
+        v.addLayout(row)
+        self.show_one()
+
+    def move_by(self, step):
+        self.at = (self.at + step) % len(self.shots)
+        self.show_one()
+
+    def show_one(self):
+        shot = self.shots[self.at]
+        self.image = QPixmap(str(shot))
+        self.setWindowTitle(f"{self.parent().info['name'] if self.parent().info else ''} · {shot.name}")
+        self.where.setText(f"{self.at + 1} / {len(self.shots)}")
+        self.back.setEnabled(len(self.shots) > 1)
+        self.next.setEnabled(len(self.shots) > 1)
+        self.fit()
+
+    def fit(self):
+        if not self.image.isNull():
+            size = self.view.size()
+            self.view.setPixmap(self.image.scaled(size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Left, Qt.Key_Right):
+            self.move_by(-1 if event.key() == Qt.Key_Left else 1)
+        else:
+            super().keyPressEvent(event)
 
 
 def open_library(w):

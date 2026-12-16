@@ -45,7 +45,9 @@ with patch.object(studio, "models", lambda: ""):
     assert w.outputFolder == root / "Outputs"
     d = SettingsWindow(w, "storage")
     assert d.stack.currentWidget() is d.storagePage
-    assert str(root / "Outputs") in d.outputText.text() and "기본" in d.outputText.text()
+    shown = d.outputText.text().replace("\u200b", "")  # Break points let long paths wrap.
+    assert str(root / "Outputs") in shown and "기본" in d.outputText.text()
+    assert d.outputText.toolTip() == str(root / "Outputs")
     assert d.outputDefault.isHidden() and d.outputNote.isHidden() and d.storageRestart.isHidden()
     assert not d.saveButton.isEnabled()
 

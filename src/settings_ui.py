@@ -43,6 +43,11 @@ from memory import (
 TOOL_PAGES = ("files", "images", "programs")
 
 
+def breakable(path):
+    """A long path can wrap after each folder instead of running off the card."""
+    return str(path).replace("\\", "\\\u200b").replace("/", "/\u200b")
+
+
 class SettingsWindow(QDialog):
     def __init__(self, w, page="general"):
         super().__init__(w)
@@ -80,14 +85,18 @@ class SettingsWindow(QDialog):
         self.discarded=False
         self.tools = McpDialog(w, embedded=True)
         self.keys = []
+        self.webShow = None
         for key, name, build in (
             ("general", tr("일반"), self.general),
             ("replies", tr("답변"), self.replies),
             ("memory", tr("기억"), self.memory),
             ("tools", tr("도구와 권한"), None),
             ("storage", tr("저장 위치"), self.storage),
+            ("web", tr("웹페이지"), self.web),
             ("system", tr("PC 상태"), self.system),
         ):
+            if key == "web" and not hasattr(w, "phone"):
+                continue
             self.keys.append(key)
             self.nav.addItem(name)
             if build:
@@ -568,7 +577,6 @@ class SettingsWindow(QDialog):
         self.outputPath = storage.configured(root)
         self.outputText = label("")
         self.outputText.setMinimumWidth(1)
-        self.outputText.setTextInteractionFlags(Qt.TextSelectableByMouse)
         inner = self.card(
             v,
             (
@@ -591,10 +599,10 @@ class SettingsWindow(QDialog):
         self.storageRestart.setEnabled(not self.w.busy)
         v.addWidget(self.storageRestart, 0, Qt.AlignRight)
         models = label(
-            str(root) + "\n" + self.free(root) + "\n"
+            breakable(root) + "\n" + self.free(root) + "\n"
             + tr("앱에서 받은 모델과 실행 엔진이 여기에 있습니다. 다른 위치의 모델 파일은 '모델 관리'에서 직접 추가해 쓸 수 있습니다.")
         )  # fmt: skip
-        models.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        models.setToolTip(str(root))  # The shown path has break points; copying it would carry them.
         models.setMinimumWidth(1)
         self.card(v, (tr("모델 폴더"), models, btn(tr("폴더 열기"), lambda: self.open_folder(root), "folder", "soft")))
         self.show_output()
@@ -614,7 +622,8 @@ class SettingsWindow(QDialog):
         root = Path(self.w.store.root)
         chosen = Path(self.outputPath) if self.outputPath else storage.default_output(root)
         now = Path(self.w.outputFolder)
-        lines = [str(chosen) + ("" if self.outputPath else "  ·  " + tr("기본")), self.free(chosen)]
+        lines = [breakable(chosen) + ("" if self.outputPath else "  ·  " + tr("기본")), self.free(chosen)]
+        self.outputText.setToolTip(str(chosen))
         lines.append(tr("이미지, 영상, 백업 파일이 여기에 저장됩니다."))
         self.outputText.setText("\n".join(x for x in lines if x))
         self.outputDefault.setVisible(bool(self.outputPath))
@@ -626,7 +635,7 @@ class SettingsWindow(QDialog):
             if self.outputPath != saved:
                 note = tr("'저장'을 누른 뒤 앱을 다시 시작하면 새 폴더에 저장합니다. 이전 결과는 지금 폴더에 그대로 남습니다.")
         elif saved and Path(saved) != now:
-            note = tr("고른 폴더를 쓸 수 없어 기본 폴더에 저장하고 있습니다.") + "\n" + saved
+            note = tr("고른 폴더를 쓸 수 없어 기본 폴더에 저장하고 있습니다.") + "\n" + breakable(saved)
         self.outputNote.setText(note)
         self.outputNote.setVisible(bool(note))
         self.storageRestart.setVisible(waiting and self.outputPath == saved)
@@ -684,6 +693,18 @@ class SettingsWindow(QDialog):
             text.setWordWrap(True)
             v.addWidget(text)
 
+    # Web page
+
+    def web(self, v):
+        from phone_link import panel
+
+        box, inner = frame("settings", 16, 10)
+        _, self.webShow = panel(self.w, inner, "cardtitle")
+        v.addWidget(box)
+        hint = label(tr("켜고 끄기는 저장을 누르지 않아도 바로 적용됩니다."))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
     def saved(self, problem=""):
         self.note.setText(
             tr("설정을 저장하지 못했습니다. {0}", problem)
@@ -700,6 +721,8 @@ class SettingsWindow(QDialog):
                 QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel,QMessageBox.Cancel)
             if reply not in (QMessageBox.Save,QMessageBox.Discard) or (reply==QMessageBox.Save and not self.apply_changes()):return
         self.tools.probe.stop()
+        if self.webShow and self.w.phone.changed is self.webShow:
+            self.w.phone.changed = None
         super().done(result)
 
 

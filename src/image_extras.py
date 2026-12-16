@@ -228,7 +228,7 @@ class Extras:
             row.addWidget(weight)
             lb.addLayout(row)
             pick.currentIndexChanged.connect(lambda _: self.show_loras())
-            pick.activated.connect(lambda _, p=pick, wt=weight: self.default_weight(p, wt))
+            pick.activated.connect(lambda at, p=pick: self.default_weight(p, p.itemData(at)))
             self.loraRows.append((pick, weight))
         b.addWidget(self.loraBox)
 
@@ -323,14 +323,26 @@ class Extras:
 
     # LoRA
 
-    def list_loras(self):
-        wanted = self.family() if self.family() != "turbo" else "sdxl"
+    def usable_loras(self, entry=None):
+        """Names of the LoRAs that fit the model (the selected one by default)."""
+        family = self.family(entry)
+        wanted = family if family != "turbo" else "sdxl"
         files = sorted(self.loras.glob("*.safetensors")) if self.loras.is_dir() else []
-        usable = [
-            f.stem
-            for f in files
-            if lora_family(f) in (wanted, "") and self.plain(f.stem)
-        ]
+        return [f.stem for f in files if lora_family(f) in (wanted, "") and self.plain(f.stem)]
+
+    def set_loras(self, pairs):
+        """Put these (name, strength) pairs in the rows, the rest empty."""
+        pairs = list(pairs)[: len(self.loraRows)]
+        for i, (pick, weight) in enumerate(self.loraRows):
+            name, value = pairs[i] if i < len(pairs) else ("", 0.8)
+            pick.blockSignals(True)
+            pick.setCurrentIndex(max(0, pick.findData(name)))
+            pick.blockSignals(False)
+            weight.setValue(value)
+        self.show_loras()
+
+    def list_loras(self):
+        usable = self.usable_loras()
         for pick, _ in self.loraRows:
             kept = pick.currentData()
             pick.blockSignals(True)
@@ -348,7 +360,20 @@ class Extras:
         return not re.search(r"[<>:]", name)
 
     def show_loras(self):
-        """Show one empty row after the ones in use."""
+        """Close up the rows: no gaps, no LoRA twice. Then one empty row after them."""
+        chosen, seen = [], set()
+        for pick, weight in self.loraRows:
+            name = pick.currentData()
+            if name and name not in seen:
+                seen.add(name)
+                chosen.append((name, weight.value()))
+        for i, (pick, weight) in enumerate(self.loraRows):
+            name, value = chosen[i] if i < len(chosen) else ("", 0.8)
+            if pick.currentData() != name:
+                pick.blockSignals(True)
+                pick.setCurrentIndex(max(0, pick.findData(name)))
+                pick.blockSignals(False)
+                weight.setValue(value)
         ahead = True
         for pick, weight in self.loraRows:
             pick.setVisible(ahead)
@@ -360,12 +385,15 @@ class Extras:
 
         open_library(self.w)
 
-    def default_weight(self, pick, weight):
-        """A LoRA picked by hand starts at the strength kept in the library."""
-        if pick.currentData():
+    def default_weight(self, pick, name):
+        """A LoRA picked by hand starts at the strength kept in the library.
+
+        Not when it was already in another row: that row keeps its strength."""
+        row = next((r for r in self.loraRows if r[0] is pick), None)
+        if row and name and pick.currentData() == name:
             from lora_library import Library
 
-            weight.setValue(Library(self.loras).note(pick.currentData())["weight"])
+            row[1].setValue(Library(self.loras).note(name)["weight"])
 
     def add_lora(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -636,8 +664,11 @@ class Extras:
                 at = pick.findData(name)
                 if at < 0:
                     missing.append(str(name))
+                pick.blockSignals(True)  # All rows first, then close them up.
                 pick.setCurrentIndex(max(0, at))
+                pick.blockSignals(False)
                 weight.setValue(float(value))
+            self.show_loras()
         except (TypeError, ValueError):
             return tr("고급 설정을 읽지 못했습니다.")
         if data and self.body.isHidden():

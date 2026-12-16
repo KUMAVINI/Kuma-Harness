@@ -8,6 +8,8 @@ looked at and written again before the next one starts.
 
 import json
 import re
+import shutil
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -197,16 +199,30 @@ def scenes_in(texts):
     return found
 
 
-def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: None):
-    """Make the scenes one after another and join them. Runs on the work thread."""
+def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: None, keep=None):
+    """Make the scenes one after another and join them. Runs on the work thread.
+
+    With a keep folder every finished scene stays there, so running again with the
+    same scenes goes on from the first scene that is not done yet."""
     from workflow_video import execute
 
     root, folder = w.store.root, w.videos.folder
     native = engine_size(size)
-    w.free_gpu()
     w.check()
     folder.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as temp:
+    if keep:
+        keep.mkdir(parents=True, exist_ok=True)
+        made_before = keep / "film.txt"
+        if made_before.is_file() and Path(made_before.read_text("utf8")).is_file():
+            return Path(made_before.read_text("utf8"))
+        kept_seed = keep / "seed.txt"
+        if kept_seed.is_file():
+            seed = int(kept_seed.read_text("utf8"))
+        else:
+            kept_seed.write_text(str(seed), "utf8")
+    w.free_gpu()
+    place = nullcontext(str(keep)) if keep else TemporaryDirectory(dir=folder, ignore_cleanup_errors=True)
+    with place as temp:
         temp, made, previous, look = Path(temp), [], None, None
         if first is not None:
             look = temp / "first.png"
@@ -214,11 +230,20 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                 raise RuntimeError(tr("첫 이미지를 저장할 수 없습니다."))
         for i, text in enumerate(scenes):
             w.check()
+            part = temp / str(i)
+            done = [part / x for x in ("done", "scene.npy", "last.png")]
+            if keep and all(x.is_file() for x in done):  # Made in an earlier run.
+                out = part / ("cropped.avi" if native != size else "scene.avi")
+                if out.is_file():
+                    made.append(out)
+                    previous, look = part / "scene.npy", part / "last.png"
+                    continue
             tell(i, len(scenes))
             w.bus.event.emit(
                 "stage", w.stepMark + tr("장편 영상 · 장면 {0}/{1}", i + 1, len(scenes))
             )
-            part = temp / str(i)
+            if part.exists():  # Stopped half way.
+                shutil.rmtree(part)
             part.mkdir()
             out, latent = part / "scene.avi", part / "scene.npy"
             args = scene_args(
@@ -239,10 +264,13 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                 for _ in crop_video(out, cropped, size):
                     w.check()
                 out = cropped
+            (part / "done").write_text("", "utf8")
             made.append(out)
             previous = latent
         dest = clip_name(folder, model, seed)
         join_videos(made, dest, w.check)
+        if keep:
+            (keep / "film.txt").write_text(str(dest), "utf8")
         return dest
 
 

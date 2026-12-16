@@ -163,7 +163,8 @@ w.stepMark = ""
 w.bus = SimpleNamespace(event=SimpleNamespace(emit=lambda kind, s: news.append((kind, s))))
 
 
-def fake_film(w, model, scenes, size, frames, seed, first, tell):
+def fake_film(w, model, scenes, size, frames, seed, first, tell, keep):
+    assert keep.parent == workflows.runs_folder(w.image_access, flow)  # Kept for a new run.
     calls.append((model, scenes, size, frames, first))
     tell(1, len(scenes))
     return root / "long.avi"

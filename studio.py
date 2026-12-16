@@ -318,6 +318,7 @@ from memory import (
 from model_store import Store
 from file_tools import FileServer, decode_text, outline, source_files
 from image_extras import Extras
+from image_server import Painter, engine_folder, engine_name
 from image_tools import ImageServer, edit_sources, image_request, supports_edit, unverified_image_reply
 from commands import CommandServer
 from rea_tools import ProgramServer
@@ -421,6 +422,8 @@ class Studio(Jobs, QMainWindow):
             ):
                 self.editLora.addItem(title, filename)
         self.extras = Extras(self, ROOT)
+        self.painter = Painter(APP / "image-server.log", self.extras.loras)
+        self.show_engine()
         self.extrasSlot.addWidget(self.extras.panel)
         self.maskSlot.addWidget(self.extras.maskBox)
         self.store = Store(self)
@@ -486,9 +489,9 @@ class Studio(Jobs, QMainWindow):
         size = f"{context_size(self.catalog, key) // 1024}K" if key else ""
         self.badge.setText(size or tr("미등록"))
         info = {
-            "heretic": tr("별도 모델 · Heretic v3 UD-IQ4_XS GGUF"),
-            "compact": tr("Strata Compact · 원본"),
-            "balanced": tr("Strata Balanced · 원본"),
+            "heretic": "Qwen4 35B-A3B Uncensored Heretic v3 · UD-IQ4_XS",
+            "compact": "Qwen4 35B-A3B · Strata Compact",
+            "balanced": "Qwen4 35B-A3B · Strata Balanced",
         }.get(key, entry.get("path", tr("모델 관리에서 모델을 받거나 불러오세요.")))
         self.model.setToolTip(info)
         self.show_memory()
@@ -572,6 +575,7 @@ class Studio(Jobs, QMainWindow):
         self.pages.parentWidget().setMaximumWidth(16777215 if wide else 980)
         self.composer.setVisible(not wide)
         self.videoFolder.setVisible(video)
+        self.gifButton.setVisible(video)
         for button in (self.resultsButton, self.addModel, self.unload):
             button.setVisible(not wide)
         if i == 1:
@@ -1155,8 +1159,11 @@ class Studio(Jobs, QMainWindow):
             trusted.add(key)
         return self.decision in ("yes", "all")
 
-    def free_gpu(self):
-        """End the chat model once, so the image engine has the memory."""
+    def free_gpu(self, pictures=False):
+        """End the chat model once, so the image engine has the memory.
+        Anything but a picture (a video) also ends the image engine."""
+        if not pictures:
+            self.painter.stop()
         if self.server or not self.swapped:
             self.bus.event.emit("stage", tr("GPU 정리 · 이미지 모델 준비"))
             self.swapped = True
@@ -1166,13 +1173,76 @@ class Studio(Jobs, QMainWindow):
             if models():
                 raise ToolError("Another program is using the model server port.")
 
+    def image_engine(self):
+        """vulkan or cuda, as chosen next to the image model."""
+        from monitor import prefs
+
+        return str(prefs().value("image/engine", "vulkan") or "vulkan")
+
+    def show_engine(self):
+        """Which engine draws: Vulkan or CUDA, on the button next to the image model."""
+        from image_server import has_cuda
+
+        name = engine_name(ROOT, self.image_engine())
+        self.engineButton.setText(name)
+        self.engineButton.setEnabled(has_cuda(ROOT))
+        self.engineButton.setToolTip(
+            tr("이미지 엔진: {0}. 누르면 Vulkan과 CUDA를 바꿉니다.", name)
+            if has_cuda(ROOT)
+            else tr("이미지 엔진: {0}. CUDA 엔진이 설치되어 있지 않습니다.", name)
+        )
+
+    def switch_engine(self):
+        from monitor import prefs
+
+        now = engine_name(ROOT, self.image_engine())
+        prefs().setValue("image/engine", "vulkan" if now == "CUDA" else "cuda")
+        if not self.busy:
+            self.painter.stop()  # The next picture starts the other engine.
+        self.show_engine()
+        self.status.setText(
+            tr("이미지 엔진을 {0}(으)로 바꿨습니다.", engine_name(ROOT, self.image_engine()))
+        )
+
+    def paint(self, params, log, cancel):
+        """Make the pictures sd-cli arguments ask for. True when the engine finished.
+
+        The image engine stays loaded for the next picture of the same model.
+        A request it cannot take (a DGL script) runs sd-cli as before."""
+        folder = engine_folder(ROOT, self.image_engine())
+        params = [str(folder / "sd-cli.exe")] + list(params[1:])
+        try:
+            if self.painter.make(folder, params, cancel):
+                return True
+        except InterruptedError:
+            self.check()
+            raise
+        except (OSError, RuntimeError, ValueError, KeyError) as e:
+            log.write(f"Image engine: {e}\n".encode("utf8", "replace"))
+            try:
+                log.write(self.painter.log.read_bytes()[-20000:])
+            except OSError:
+                pass
+            self.painter.stop()
+            return False
+        self.painter.stop()  # sd-cli needs the memory for itself.
+        self.task = sp.Popen(
+            params, cwd=ROOT / "Image", stdout=log, stderr=sp.STDOUT,
+            creationflags=sp.CREATE_NO_WINDOW,
+        )  # fmt: skip
+        while self.task.poll() is None:
+            if cancel.wait(0.35):
+                stop(self.task)
+                self.check()
+        return self.task.returncode == 0
+
     def draw(
         self, entry, prompt, size, seed, negative, source, out, cancel, strength=0,
         options=None,
     ):  # fmt: skip
         """Make one image for a tool call, taking the GPU from the chat model."""
         emit = self.bus.event.emit
-        self.free_gpu()
+        self.free_gpu(pictures=True)
         self.check()
         init = APP / "tool-image.png"
         anime = not entry.get("turbo") and not entry.get("krea")
@@ -1199,21 +1269,11 @@ class Studio(Jobs, QMainWindow):
             self.errorLog = APP / "image.log"
             with open(APP / "image.log", "wb") as log:
                 image_started = time.monotonic()
-                self.task = sp.Popen(
-                    params,
-                    cwd=ROOT / "Image",
-                    stdout=log,
-                    stderr=sp.STDOUT,
-                    creationflags=sp.CREATE_NO_WINDOW,
-                )
-                while self.task.poll() is None:
-                    if cancel.wait(0.35):
-                        stop(self.task)
-                        self.check()
+                made = self.paint(params, log, cancel)
             self.check()
         finally:
             init.unlink(missing_ok=True)
-        if self.task.returncode or not out.is_file():
+        if not made or not out.is_file():
             raise ToolError("The image could not be made. Details are in image.log.")
         return image_started
 
@@ -2153,6 +2213,7 @@ class Studio(Jobs, QMainWindow):
             self.timer.stop()
 
     def release(self):
+        self.painter.stop()
         stop(self.server)
         self.server = None
         self.active = ""
@@ -2378,9 +2439,7 @@ class Studio(Jobs, QMainWindow):
             seed=self.seed.value(),
             negative=self.negative.toPlainText(),
             translate=self.translate.isChecked(),
-            translator="compact"
-            if "compact" in self.catalog.base.values()
-            else self.model.currentData(),
+            translator=self.translator_key(),
             source=(self.base, self.baseSource, self.strength.value() / 100)
             if editing_image
             else None,
@@ -2475,6 +2534,7 @@ class Studio(Jobs, QMainWindow):
             self.active = ""
         if self.server and self.server.poll() is None and models():
             return
+        self.painter.stop()  # The chat model needs the graphics card.
         if models():
             raise RuntimeError(tr("8080 포트를 쓰는 기존 서버를 먼저 종료하세요."))
         self.bus.event.emit("stage",tr("모델 불러오는 중"))
@@ -2515,23 +2575,31 @@ class Studio(Jobs, QMainWindow):
         """A write step of a workflow, done by the chat model in use."""
         from writing import answer, messages
 
+        tokens = min(8192, 250 * count + 1500) if task == "scenes" else 2048
+        reply = self.complete(messages(task, text, count, seconds, instruction), tokens)
+        made = answer(task, reply, count)
+        if not made:
+            raise RuntimeError(tr("LLM이 쓴 글이 비어 있습니다. 다시 실행해 보세요."))
+        return made
+
+    def complete(self, messages, max_tokens, stage=""):
+        """One reply from the chat model in use, for a workflow step."""
         key = (self.running or {}).get("key")
         if not key:
             raise ValueError(tr("글을 쓸 대화 모델을 먼저 고르세요."))
-        self.bus.event.emit("stage", self.stepMark + tr("LLM 글 쓰기"))
+        self.bus.event.emit("stage", self.stepMark + (stage or tr("LLM 글 쓰기")))
         self.boot(key)
         self.check()
         payload = dict(
             model=models(),
-            messages=messages(task, text, count, seconds, instruction),
-            max_tokens=min(8192, 250 * count + 1500) if task == "scenes" else 2048,
+            messages=messages,
+            max_tokens=max_tokens,
             temperature=0.7,
             stream=False,
         )
         started = time.monotonic()
         with self.post(payload, 900) as r:
             reply = json.load(r)
-        made = answer(task, reply["choices"][0]["message"].get("content") or "", count)
         self.usage.language(
             self.running.get("name", ""),
             "write",
@@ -2539,9 +2607,14 @@ class Studio(Jobs, QMainWindow):
             reply.get("usage"),
             reply.get("timings"),
         )
-        if not made:
-            raise RuntimeError(tr("LLM이 쓴 글이 비어 있습니다. 다시 실행해 보세요."))
-        return made
+        return reply["choices"][0]["message"].get("content") or ""
+
+    def translator_key(self):
+        """The model chosen for translation, else Compact, else the chat model."""
+        chosen = self.translator.currentData()
+        if chosen and self.model.findData(chosen) >= 0:
+            return chosen
+        return "compact" if "compact" in self.catalog.base.values() else self.model.currentData()
 
     def translate_prompt(self, prompt, entry, editing):
         """Put a Korean or Chinese prompt into English for an image model."""
@@ -2577,7 +2650,7 @@ class Studio(Jobs, QMainWindow):
             answer = json.load(r)
             prompt = answer["choices"][0]["message"]["content"].strip()
         self.usage.language(
-            "Compact" if self.translateKey == "compact" else self.usage_model,
+            self.model.itemText(self.model.findData(self.translateKey)) or self.usage_model,
             "translate",
             started,
             answer.get("usage"),
@@ -2598,9 +2671,7 @@ class Studio(Jobs, QMainWindow):
                 file=None, data=None, notes=[], folder=self.folder, editing=False,
                 images=(), docs=(), tools=False, entry=None, anime=False, size=[],
                 seed=-1, negative="", translate=self.translate.isChecked(),
-                translator="compact"
-                if "compact" in self.catalog.base.values()
-                else chat,
+                translator=self.translator_key(),
                 source=None, lora=None, extra={}, flow=flow, start=start,
             )
         )  # fmt: skip
@@ -2641,7 +2712,8 @@ class Studio(Jobs, QMainWindow):
                 self.check()
                 emit(
                     "stage",
-                    tr("이미지 수정") if self.source else tr("로컬 이미지 생성"),
+                    (tr("이미지 수정") if self.source else tr("로컬 이미지 생성"))
+                    + " · " + engine_name(ROOT, self.image_engine()),
                 )
                 self.errorLog = APP / "image.log"
                 with open(APP / "image.log", "wb") as log:
@@ -2706,17 +2778,7 @@ class Studio(Jobs, QMainWindow):
                             )  # fmt: skip
                         params = self.extras.apply(params, self.extraJob, size, mask)
                         image_started = time.monotonic()
-                        self.task = sp.Popen(
-                            params,
-                            cwd=ROOT / "Image",
-                            stdout=log,
-                            stderr=sp.STDOUT,
-                            creationflags=sp.CREATE_NO_WINDOW,
-                        )
-                        while self.task.poll() is None:
-                            if self.cancel.wait(0.35):
-                                stop(self.task)
-                                self.check()
+                        painted = self.paint(params, log, self.cancel)
                     finally:
                         init.unlink(missing_ok=True)
                         mask.unlink(missing_ok=True)
@@ -2724,7 +2786,7 @@ class Studio(Jobs, QMainWindow):
                             (APP / f"ref-image-{i}.png").unlink(missing_ok=True)
                 self.check()
                 made = self.extras.collect(out, seed, self.extraJob)
-                if self.task.returncode or not made:
+                if not painted or not made:
                     raise RuntimeError(
                         tr("이미지를 만들지 못했습니다. 로그에서 원인을 확인하세요.")
                     )
@@ -3298,8 +3360,8 @@ class Studio(Jobs, QMainWindow):
             self.result_ready(Path(s))
             return
         if kind == "image":
+            self.lastimg = Path(s)  # First, so the recent list marks the new one.
             self.refresh_gallery()
-            self.lastimg = Path(s)
             self.showpic()
             self.status.setText(tr("저장됨  ·  ") + self.lastimg.name)
             self.result_ready(self.lastimg)

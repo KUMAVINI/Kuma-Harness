@@ -167,28 +167,40 @@ class VideoPage(QWidget):
         self.gen_scroll=scroll
         scroll.setWidget(self.controls)
         top.addWidget(scroll)
-        settings.addWidget(label("영상 설정", "cardtitle"))
+        settings.addWidget(label(tr("영상 설정"), "cardtitle"))
+
+        def heading(text, hint=""):
+            """A step of the settings, with a line on what it does."""
+            settings.addSpacing(6)
+            settings.addWidget(label(text, "section"))
+            if hint:
+                words = label(hint, "muted")
+                words.setWordWrap(True)
+                settings.addWidget(words)
+
+        heading(tr("모델"))
         self.model = Combo()
         self.model.setSizeAdjustPolicy(Combo.AdjustToMinimumContentsLengthWithIcon)
         self.model.addItems([H3, EROS])
         if w.store.missing(H3) and not w.store.missing(EROS):
             self.model.setCurrentText(EROS)
         settings.addWidget(self.model)
+
+        heading(tr("화면 크기"))
         self.preset = Combo()
         self.preset.addItems(
             [
-                "화면 비율 선택",
-                "가로 16:9 · 512 × 288",
-                "세로 9:16 · 288 × 512",
-                "정사각형 · 384 × 384",
-                "저용량 · 320 × 192",
-                "넓은 화면 · 864 × 480",
+                tr("직접 입력"),
+                tr("가로 16:9 · 512 × 288"),
+                tr("세로 9:16 · 288 × 512"),
+                tr("정사각형 · 384 × 384"),
+                tr("저용량 · 320 × 192"),
+                tr("넓은 화면 · 864 × 480"),
             ]
         )
+        self.preset.setToolTip(tr("자주 쓰는 크기를 고릅니다. 아래 칸에 직접 적어도 됩니다."))
         self.preset.activated.connect(self.apply_ratio)
         settings.addWidget(self.preset)
-        grid = QGridLayout()
-        settings.addWidget(label(tr("해상도 · 직접 입력 가능")))
         sizes = QHBoxLayout()
         settings.addLayout(sizes)
         self.resolution = Combo()
@@ -196,6 +208,7 @@ class VideoPage(QWidget):
         self.resolution.setInsertPolicy(Combo.NoInsert)
         self.resolution.setCompleter(None)
         self.resolution.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.resolution.setToolTip(tr("가로 × 세로 픽셀. 예시 640 x 360"))
         sizes.addWidget(self.resolution, 1)
         self.swap = btn("⇄", self.swap_size, kind="soft")
         self.swap.setToolTip(tr("가로와 세로 바꾸기"))
@@ -206,39 +219,38 @@ class VideoPage(QWidget):
         settings.addWidget(self.size_hint)
         for width, height in SIZES:
             self.resolution.addItem(f"{width} × {height}", (width, height))
+
+        heading(tr("길이와 소리"))
         self.duration = Combo()
         for count in FRAMES:
             self.duration.addItem(length_name(count), count)
-        self.seed = QSpinBox()
-        self.seed.setRange(-1, 2147483647)
-        self.seed.setSpecialValueText(tr("무작위"))
-        self.seed.setValue(-1)
-        self.seed.setButtonSymbols(QSpinBox.NoButtons)
-        for i, (name, widget) in enumerate(
-            (
-                (tr("길이"), self.duration),
-                (tr("시드"), self.seed),
-            )
-        ):
-            grid.addWidget(label(name), i, 0)
-            grid.addWidget(widget, i, 1)
-        grid.setColumnStretch(1, 1)
+        self.duration.setToolTip(tr("길수록 오래 걸립니다."))
+        settings.addWidget(self.duration)
         self.audio = Switch(tr("소리 생성"))
         self.audio.setChecked(True)
+        settings.addWidget(self.audio)
+
+        heading(
+            tr("시작 이미지 · 선택"),
+            tr("넣으면 이 이미지에서 영상이 시작됩니다. 없으면 설명만으로 만듭니다."),
+        )
         self.preview = label(tr("첫 이미지 · 선택"))
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setFixedSize(222, 68)
         self.preview.setStyleSheet("background:#111319;border-radius:8px")
         source = QHBoxLayout()
         source.addWidget(btn(tr("이미지 열기"), self.pick, "image", "soft"), 1)
+        self.current = btn(tr("스튜디오 이미지"), self.choose_studio_image, kind="soft")
+        self.current.setToolTip(tr("이미지 스튜디오에서 만든 이미지 중에서 고릅니다."))
+        source.addWidget(self.current, 1)
+        settings.addLayout(source)
+        clearRow = QHBoxLayout()
+        clearRow.addWidget(self.preview, 1, Qt.AlignCenter)
         self.clear = btn("", lambda: self.attach(None), "trash", "soft")
         self.clear.setToolTip(tr("이미지 빼기"))
-        source.addWidget(self.clear)
-        settings.addWidget(label("첫 이미지 · 선택 사항", "muted"))
-        settings.addLayout(source)
-        self.current = btn(tr("스튜디오 이미지 사용"), self.use_current, kind="soft")
-        settings.addWidget(self.current)
-        settings.addWidget(self.preview, 0, Qt.AlignCenter)
+        self.clear.setAccessibleName(tr("이미지 빼기"))
+        clearRow.addWidget(self.clear, 0, Qt.AlignTop)
+        settings.addLayout(clearRow)
         refs = QHBoxLayout()
         self.refButton = btn(tr("참조 이미지 여러 장"), self.pick_refs, "image", "soft")
         self.refButton.setToolTip(
@@ -250,19 +262,38 @@ class VideoPage(QWidget):
         self.dropRefs.setAccessibleName(tr("참조 이미지 빼기"))
         refs.addWidget(self.dropRefs)
         settings.addLayout(refs)
-        settings.addLayout(grid)
-        settings.addWidget(self.audio)
+
+        # Rarely needed: folded away until asked for.
+        settings.addSpacing(6)
+        self.moreButton = btn(tr("고급 설정") + "  ▸", self.toggle_more, kind="soft")
+        settings.addWidget(self.moreButton)
+        self.more = QWidget()
+        mv = QVBoxLayout(self.more)
+        mv.setContentsMargins(0, 2, 0, 0)
+        mv.setSpacing(7)
+        self.seed = QSpinBox()
+        self.seed.setRange(-1, 2147483647)
+        self.seed.setSpecialValueText(tr("무작위"))
+        self.seed.setValue(-1)
+        self.seed.setButtonSymbols(QSpinBox.NoButtons)
+        self.seed.setToolTip(tr("같은 시드와 설명이면 비슷한 영상이 나옵니다."))
+        grid = QGridLayout()
+        grid.addWidget(label(tr("시드")), 0, 0)
+        grid.addWidget(self.seed, 0, 1)
+        grid.setColumnStretch(1, 1)
+        mv.addLayout(grid)
         self.detail = label("")
         self.detail.setWordWrap(True)
-        settings.addWidget(self.detail)
-        settings.addWidget(
-            btn("세부 설정 · 대기열", lambda: Advanced(self).exec(), "settings", "soft")
-        )
+        self.detail.setToolTip(tr("단계 수 · 샘플러 · 스케줄러"))
+        mv.addWidget(self.detail)
+        mv.addWidget(btn(tr("세부 설정 · 대기열"), lambda: Advanced(self).exec(), "settings", "soft"))
+        mv.addWidget(btn(tr("엔진 도구 · DGL"), self.workbench, "terminal", "flat"))
+        self.more.hide()
+        settings.addWidget(self.more)
         self.export_button = btn(
-            "내보내기", lambda: Export(self).exec(), "save", "soft", "#72d9b5"
+            tr("내보내기"), lambda: Export(self).exec(), "save", "soft", "#72d9b5"
         )
         bar.addWidget(self.export_button)
-        settings.addWidget(btn("엔진 도구 · DGL", self.workbench, "terminal", "flat"))
         self.summary()
         settings.addStretch()
         composer, entry = frame("composer", 12, 6)
@@ -273,7 +304,7 @@ class VideoPage(QWidget):
         self.prompt.setFixedHeight(62)
         self.prompt.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed)
         self.prompt.setPlaceholderText(
-            "장면을 입력하세요. 예시  호수 위로 해가 떠오르고 카메라가 천천히 이동한다."
+            tr("어떤 장면인지 적으세요. 예시  호수 위로 해가 떠오르고 카메라가 천천히 이동한다.")
         )
         entry.addWidget(self.prompt)
         self.info = label("")
@@ -363,9 +394,9 @@ class VideoPage(QWidget):
         self.trash.hide()
         self.play.setEnabled(False)
         self.canvas.setText(
-            "어떤 장면을 만들까요?"
+            tr("어떤 장면을 만들까요?")
         )
-        self.caption.setText("원본 영상 미리보기")
+        self.caption.setText(tr("원본 영상 미리보기"))
         self.clock.setText("0.00 / 0.00")
 
     def select_clip(self, item):
@@ -532,7 +563,7 @@ class VideoPage(QWidget):
             self.prompt.setFocus()
         except (ImportError, OSError, ValueError) as err:
             self.show_generator()
-            self.info.setText("편집 도구를 불러오지 못했습니다 · " + str(err))
+            self.info.setText(tr("편집 도구를 불러오지 못했습니다 · {0}", err))
 
     def show_generator(self):
         if self.editor:
@@ -551,7 +582,7 @@ class VideoPage(QWidget):
         from local_workbench import Workbench
 
         if self.w.busy or self.w.waiting:
-            self.info.setText("현재 작업을 마친 후 엔진 도구를 열어 주세요.")
+            self.info.setText(tr("현재 작업을 마친 후 엔진 도구를 열어 주세요."))
             return
         Workbench(self).exec()
         self.reload_history()
@@ -581,22 +612,27 @@ class VideoPage(QWidget):
         self.duration.setEnabled(not n)
         steps = o.get("steps", 8 if self.model.currentText() == EROS else 20)
         parts = [
-            f"{steps}단계",
-            o.get("sampling-method") or "자동",
-            o.get("scheduler") or "자동",
+            tr("{0}단계", steps),
+            o.get("sampling-method") or tr("자동"),
+            o.get("scheduler") or tr("자동"),
         ]
         if n:
-            parts.append(f"{aligned(n)}장 ({aligned(n) / 24:.2f}초)")
+            parts.append(tr("{0}장 ({1}초)", aligned(n), f"{aligned(n) / 24:.2f}"))
         count = (
             1 + len([x for x in o.get("jobs", "").splitlines() if x.strip()])
         ) * o.get("repeat", 1)
         if count > 1:
-            parts.append(f"대기열 {count}개")
+            parts.append(tr("대기열 {0}개", count))
         if o.get("end"):
-            parts.append("끝 이미지")
+            parts.append(tr("끝 이미지"))
         if o.get("checkpoint"):
             parts.append(Path(o["checkpoint"]).name)
         self.detail.setText(" · ".join(parts))
+
+    def open_gif(self):
+        from gif_tools import open_gif_tool
+
+        self.gifDialog = open_gif_tool(self.w)
 
     def missing(self):
         files = self.w.store.missing(self.model.currentText())
@@ -611,18 +647,26 @@ class VideoPage(QWidget):
         self.summary()
         if self.process is not None:
             return
-        self.current.setVisible(self.image_source() is not None)
+        from image_picker import recent_images
+
+        self.current.setVisible(self.image_source() is not None or bool(recent_images(self.w)))
         self.update_preview()
         self.play.setEnabled(bool(self.result and self.result.is_file()))
         missing = self.missing()
-        self.start.setText(tr("모델 받기") if missing else tr("영상 만들기"))
+        from model_store import offered
+
+        self.start.setText(
+            (tr("모델 받기") if offered(self.model.currentText()) else tr("받을 수 없는 모델"))
+            if missing
+            else tr("영상 만들기")
+        )
         self.start.setShortcut("Ctrl+Return")  # Qt drops it when the text changes.
         if missing:
             self.info.setText(
                 tr("필요한 파일 · {0:.1f} GB", sum(f["size"] for f in missing) / 1e9)
             )
         else:
-            self.info.setText("로컬 생성  ·  Ctrl + Enter")
+            self.info.setText(tr("이 PC에서 만듭니다  ·  Ctrl + Enter"))
 
     def pick(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -649,6 +693,17 @@ class VideoPage(QWidget):
     def use_current(self):
         self.attach(self.image_source())
 
+    def choose_studio_image(self):
+        """Show the studio's images to pick the first one from."""
+        from image_picker import pick_image, recent_images
+
+        if not recent_images(self.w):
+            self.use_current()  # Only an unsaved image, if any.
+            return
+        path = pick_image(self, self.w, tr("첫 이미지로 쓸 이미지"))
+        if path:
+            self.attach(str(path))
+
     def attach(self, source):
         try:
             self.source = read_image(source, 2048) if source is not None else None
@@ -671,7 +726,20 @@ class VideoPage(QWidget):
     def apply_ratio(self, i):
         if i:
             self.resolution.setCurrentIndex((0, 0, 1, 2, 5, 3)[i])
-            self.preset.setCurrentIndex(0)
+
+    def match_preset(self):
+        """Show the preset the size is, or 직접 입력."""
+        size = self.requested_size()
+        at = 0
+        for i, k in enumerate((0, 0, 1, 2, 5, 3)):
+            if i and size == SIZES[k]:
+                at = i
+        self.preset.setCurrentIndex(at)
+
+    def toggle_more(self):
+        on = self.more.isHidden()
+        self.more.setVisible(on)
+        self.moreButton.setText(tr("고급 설정") + ("  ▾" if on else "  ▸"))
 
     def requested_size(self):
         match = re.fullmatch(
@@ -689,6 +757,7 @@ class VideoPage(QWidget):
             self.resolution.setCurrentText(f"{size[1]} × {size[0]}")
 
     def update_preview(self):
+        self.match_preset()
         size = self.requested_size()
         self.swap.setEnabled(bool(size))
         if not size:
@@ -740,6 +809,11 @@ class VideoPage(QWidget):
         if self.process is not None:
             return
         if self.missing():
+            from model_store import offered
+
+            if not offered(model):
+                self.info.setText(tr("이 모델은 자동으로 받을 수 없습니다. 다른 모델을 고르세요."))
+                return
             store.show(3)
             action = store.dialog.rows[model]["action"]
             store.dialog.findChild(QScrollArea).ensureWidgetVisible(action)
@@ -774,7 +848,7 @@ class VideoPage(QWidget):
             )
         ):
             self.info.setText(
-                "연속 생성은 첫 프레임 모드입니다. 참조 파일을 비우거나 연속 생성을 꺼 주세요."
+                tr("연속 생성은 첫 프레임 모드입니다. 참조 파일을 비우거나 연속 생성을 꺼 주세요.")
             )
             self.queue.clear()
             return
@@ -819,7 +893,7 @@ class VideoPage(QWidget):
         except (ValueError, OSError) as exc:
             if getattr(self, "temp", None):
                 self.temp.cleanup()
-            self.info.setText(str(exc) or "첫 이미지 준비 실패")
+            self.info.setText(str(exc) or tr("첫 이미지 준비 실패"))
             self.queue.clear()
             return
         args = arguments(
@@ -843,7 +917,7 @@ class VideoPage(QWidget):
             self.info.setText(str(exc))
             return
         self.preview_time = None
-        if self.w.server:
+        if self.w.server or self.w.painter.running():
             self.w.release()
         self.w.toVideo.setEnabled(False)
         self.w.go.setEnabled(False)

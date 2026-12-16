@@ -78,7 +78,7 @@ Choose **Models** to download the models this app was tested with. Files come st
 | WAI Illustrious v17 | 6.9 GB | Anime images · check the base model too |
 | SDXL Turbo | 6.9 GB | Fast images · conditions on commercial use |
 | MiniMax H3 | 18.4 GB | FL2VA Q4 · MiniMax H3 Community License |
-| 10Eros Max v1.0 | 29.9 GB | Hybrid INT8 HQ · MiniMax H3 Community License |
+| 10Eros Max v1.0 | 29.9 GB | Hybrid INT8 HQ · No longer offered for download in the app; files you already have keep working · MiniMax H3 Community License |
 | Krea 2 | 11.5 GB | Making images and editing by instruction · non-commercial use only |
 | Anima | 5.6 GB | Anime images, quality first · model for non-commercial use, images may be used commercially |
 | Anima Turbo | 5.6 GB | Anime images, fast · same terms as Anima |
@@ -87,6 +87,8 @@ Choose **Models** to download the models this app was tested with. Files come st
 The three Anima models share a text encoder and VAE (1.4 GB), so each one after the first is a 4.2 GB download. If a prompt has no rating tag, the app adds `safe`.
 
 **Compact** and **Balanced** share an 11.5 GB file, so the second one needs less. Check each license in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before use.
+
+The list and **My models** show each publisher's logo and the full model name, for example `Qwen4 35B-A3B · Strata Compact`. Logos are the public profile pictures on Hugging Face and GitHub, fetched once and kept; if one can't be fetched, a letter stands in.
 
 ### Qwen4 models and Strata
 
@@ -143,7 +145,7 @@ You can attach up to four PNG, JPG, BMP or WebP images at once. The longest side
 
 There are 21 resolution presets for regular SDXL and 8 for Turbo. You can also type a size such as 1344x768 or swap width and height with ⇄. Both sides must be multiples of 8 and at least 64. The app warns about memory use above 1.6 million pixels.
 
-A chat message never starts image generation by itself. **Translate prompt to English** handles Korean and Chinese prompts. It uses Compact if it is registered, or otherwise the selected chat model. English prompts are used as written.
+A chat message never starts image generation by itself. **Translate prompt to English** handles Korean and Chinese prompts. Pick the model for this in **Translator** just below it. On **auto** it uses Compact if it is registered, or otherwise the selected chat model. English prompts are used as written.
 
 ### Edit an existing image
 
@@ -162,12 +164,27 @@ Open **Advanced** in the Image Studio settings. Everything is automatic or off u
 
 - **Steps, CFG, sampler, scheduler and number of images** fine-tune the result. CFG applies to regular SDXL models.
 - **LoRA → Add** registers a `.safetensors` LoRA. Only the LoRAs that fit the selected model are listed, and up to 3 can be combined.
-- **LoRA → Library** shows the LoRAs you have: which model each is for, a preview picture, trigger words (the words written in the file are found for you), a default strength and notes. **Use in image** puts it in a free LoRA row and adds its trigger words to the description. Drop files on the window to add them; rename and delete (to the Recycle Bin) there too.
+- **LoRA settings** under Find tags in the generation settings, or **LoRA → Library**, shows the LoRAs you have: which model each is for, a preview picture, trigger words (the words written in the file are found for you), a default strength and notes. **Use in image** puts it in a free LoRA row and adds its trigger words to the description. Drop files on the window to add them; rename and delete (to the Recycle Bin) there too. **Style examples** keeps several images drawn with the LoRA (**Add images…**, **Studio image…**, or drop images on the window) to see next to it. Double-click to see one large; right-click to use it as the preview or take it out. Examples are kept in `Image/loras/examples/<LoRA name>`.
+- **Find tags** in the generation settings searches JSON tag collections. Pick a file, category or section on the left and search by name or prompt. Click an entry to add its prompt to the description (tags already there are not added twice), and again to take it out. Entries with a prompt 2 offer it on right-click. What you put in gathers under **Picked tags** on the right; take one out with ×, or all with **Clear all**. Files added with **Tag file → Import JSON tag file** or by dropping are copied as they are into `Image/tags`. Make your own with **Tag file → New tag file**, then put in categories, sections, names, prompts and example pictures one by one with **Add tag**. **Save and add another** keeps the category for the next one. Right-click a tag to edit or delete it; the rest of the file is left as it was. The JSON you make can be shared as it is. The format is JSON with `sections` holding `name`, `category` and `rows`; in each row `tag` is the name, `desc` the prompt, `desc2` prompt 2 and `img` the example picture.
 - **Highres fix** redraws at a larger size. **Upscale result** enlarges the finished image with Real-ESRGAN (85 MB, downloaded when first needed).
 - The **Upscale** button under the image makes the shown image 2× or 4× larger. **Upscale an image from the PC** works on any other image too, and saves the result in the output folder. The upscale model is chosen automatically, or set it to photos or drawings · anime yourself. The original is kept. Images larger than about 2.5 megapixels (around 1600 × 1600) cannot be upscaled.
 - **Paint area to change** appears when you edit an image with a regular SDXL model such as WAI. Only the painted part is drawn again.
 
 Editing by instruction with Krea 2 does not use these options, except **Upscale result**.
+
+### Image engine · Vulkan and CUDA
+
+When you make several images with the same model, it stays on the graphics card, so every image after the first starts drawing at once. It is unloaded only when you switch image models, or when the chat model or a video needs the card. After 3 minutes without an image, the engine lets go of the model so games and other programs get the memory back. The engine starts again only when you generate. Krea 2 edits and multi-reference images still start fresh for each image.
+
+The **Vulkan** button next to the image model shows the engine in use; click it to switch to **CUDA**. The CUDA engine is a separate download: get `sd-master-98f6b26-bin-win-cuda12-x64.zip` and `cudart-sd-bin-win-cu12-x64.zip` from [stable-diffusion.cpp master-1237-98f6b26](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1237-98f6b26) and unzip both into an `Image\cuda` folder inside the install folder. Without that folder the button is greyed out.
+
+| RTX 5070 12GB · WAI Illustrious 832 × 1216, 24 steps | First image | Each image after |
+|---|---|---|
+| Before (a fresh start each time) | 13.1 s | 13.1 s |
+| Vulkan | 13.5 s | 10.2 s |
+| CUDA | 15.4 s | 11.4 s |
+
+Vulkan was a little faster on this card, so it is the default. Other cards and larger models may differ.
 
 ### Workflows
 
@@ -176,13 +193,30 @@ Editing by instruction with Krea 2 does not use these options, except **Upscale 
 1. It starts with **Prompt → Make → Enlarge**. Add boxes with the buttons at the top. A new box is joined to the selected one where possible.
 2. Drag the dot on the right of a box onto another box to join them, or drop it on an empty spot to pick a new box. Blue lines carry text and orange lines carry images.
 3. Click a box to change its model and text on the right. Join one image to several boxes to get a result from each branch.
-4. Describe what to draw and click **Save and run**. Finished boxes show their result, and each step is saved as its own file.
+4. Describe what to draw and click **Save and run** (Enter; Shift + Enter starts a new line). Finished boxes show their result, and each step is saved as its own file.
 
 Click a line or box and press Delete to remove it. Ctrl+Z undoes. In chat, turn on **Tools** and ask, for example, "use my workflow to draw a fox". Image generation must be enabled in **Tools and permissions**, and one reply can make or edit up to 4 images. ComfyUI workflow files cannot be opened.
 
 A **Video** box makes a video from words or an image. **Take a frame** picks the first, middle, last or any numbered frame; connect it to another **Video** box to start a new video from there. The videos are saved separately, not joined. Workflows with video can't be run from chat.
 
-A **Long video** box treats each line of the text joined to it as one scene, makes the scenes in turn and joins them into one video. Each scene starts from the last 22 frames of the one before, picture and sound, so the seams don't show. A **Write · LLM** box uses the model chosen for chat to split a story into scenes, polish a prompt, or follow your own instruction, and frees the GPU before the next step. Pick the template **이야기 → 장편 영상 → MP4** (story → long video → MP4) and type a one-line story. On an RTX 5070, three 2.3-second scenes at 320 × 192 with 10Eros (5.2 s in total) took about 5 minutes.
+A **Long video** box treats each line of the text joined to it as one scene, makes the scenes in turn and joins them into one video. Each scene starts from the last 22 frames of the one before, picture and sound, so the seams don't show. A **Write · LLM** box uses the model chosen for chat to split a story into scenes, polish a prompt, or follow your own instruction, and frees the GPU before the next step. Pick the template **Story → long video → MP4** and type a one-line story. On an RTX 5070, three 2.3-second scenes at 320 × 192 with 10Eros (5.2 s in total) took about 5 minutes.
+
+The template **Story → 1-minute video → MP4** splits a story into 14 scenes for a video of about one minute. Change the number of scenes or the scene length in the long video box and it shows the finished length right away.
+
+![Novel workflow](docs/images/workflow-en.png)
+
+A **Novel · LLM** box plans an outline from your idea and then writes one chapter at a time. Choose the number of chapters (3 to 100) and the chapter length (short, medium or long), and optionally add a point of view or mood. Each chapter follows the outline and the end of the chapter before; at the end, the chapters are joined into one TXT. Pick the template **Idea → novel** and type your idea below.
+
+**Picks up where it stopped:** if a novel or long video stops or fails part way, run the same workflow again. Finished chapters and scenes are skipped and it goes on from where it stopped. The in-between files are removed once everything is done.
+
+### Make images from your phone
+
+Turn on **Phone link** in **Settings › Web page** (or with the phone icon next to **Settings** at the bottom left). On a phone on the same Wi-Fi as the PC, open the address shown (for example `http://192.168.0.20:8765`) in the browser and enter the 6-digit code. You can then describe and make images, watch the progress, and see and save recent images. Choose the model, size and LoRAs (with strength) on the phone; advanced settings come from the PC screen. Picking a LoRA adds its trigger words to the description. Images from the phone are up to 1.6 MP, and it waits while an image is being edited on the PC. **Find tags** above the description box browses the PC's tag files with their pictures; tap a tag to add it, and remove picked tags from the top. **Delete** in the full view moves an image to the PC's Recycle Bin. The **Chat** tab continues the chat open on the PC: send messages to the LLM, watch the answer as it comes, stop it, or start a new chat. Messages from the phone don't use tools or attachments.
+
+- If Windows Firewall asks the first time, allow only **private networks**. Don't turn it on on public Wi-Fi such as in a cafe.
+- A phone that entered the code stays connected after the app restarts. **New code · disconnect all** makes every phone enter the code again.
+- Only home networks and Tailscale addresses can connect. To use it away from home, don't open router ports; install [Tailscale](https://tailscale.com/) on the PC and the phone and open its address.
+- The connection is plain HTTP, not encrypted. Use it only on a home Wi-Fi you trust.
 
 ### Make and edit images with Krea 2
 
@@ -215,13 +249,17 @@ Enter a width and height in **Resolution** (64–4096 pixels per side). Use ⇄ 
 
 Use **Turn into video** in Image studio to set the current image as the first frame. Select a clip in **Recent videos** to play or scrub through a silent preview. You can switch pages during generation. Chat and image generation become available again when the video job finishes.
 
-Open **Video studio** and select MiniMax H3 or 10Eros Max v1.0. Download missing files from the model list. The two models share about 7 GB of encoders and VAEs.
+Open **Video studio** and select MiniMax H3 or 10Eros Max v1.0. Download missing files from the model list. The two models share about 7 GB of encoders and VAEs. 10Eros is no longer offered for download in the app; files you already have keep working.
 
-Describe the scene and motion. Optionally open an image or use the studio image as the first frame. Check the center crop in the preview. Start with 512 × 288 and 0.92 s. To go on from a finished video, pick a frame with the slider and press **New video from this frame**. Choose whether to generate audio. **Create video** unloads the chat model started by the app. Use **Open video** to play the result or **Video folder** to find previous clips in `Outputs/Videos` (24 FPS AVI). Try 320 × 192 if memory is tight.
+Describe the scene and motion. Optionally open an image or use a studio image as the first frame; **Use studio image** lists the images made recently as pictures to choose from. Check the center crop in the preview. Start with 512 × 288 and 0.92 s. To go on from a finished video, pick a frame with the slider and press **New video from this frame**. Choose whether to generate audio. **Create video** unloads the chat model started by the app. Use **Open video** to play the result or **Video folder** to find previous clips in `Outputs/Videos` (24 FPS AVI). Try 320 × 192 if memory is tight.
 
 **Several reference images** in the video settings adds pictures of how things should look. 10Eros takes them as is; MiniMax H3 needs a Ref2VA model file chosen in the detailed settings. They are not used together with a first image.
 
 **Timeline:** choose a recent video and press **Add chosen video** to put it on the timeline below. Drag cards to reorder. Pick a spot with the slider and use **Start here**, **End here** or **Split** to cut. **Play all** plays it through, and **Save as one video** adds a new AVI to Recent videos. Nothing is re-encoded, so quality stays the same, and the original files are not changed. Make an MP4 with **Export**. Only videos of the same size, all with or all without sound, can be joined.
+
+**GIF converter:** **GIF converter** at the top of Video studio turns a video into a GIF, or a GIF into a video. For a GIF, choose the frame rate (8 to 24), the width and how much of the start to use; sound is dropped. For a video, choose how many times the GIF repeats and it is saved as MP4. Results go to `Outputs/Videos/GIF` and the original is not changed. The **Export** box in workflows can make a GIF too. `ffmpeg.exe` must be in the install folder's `Image` folder or on PATH.
+
+![GIF converter](docs/images/gif-en.png)
 
 ## 3. File access and connected programs
 
@@ -293,7 +331,9 @@ When tools change files, the answer lists the **changed files** with the number 
 
 **Settings → Storage** changes the folder for images, videos and backups, for example to another drive. After you save and restart the app, new results go there; earlier results stay where they were. If the chosen folder can't be used (an unplugged drive, say), results go to the default `Outputs` folder. The page also shows the free space and where the models are.
 
-**Overview** combines model statistics and daily trends with live CPU, GPU, RAM, VRAM and drive usage. On smaller screens, select **Model usage** for all table columns.
+![Usage window · test data](docs/images/usage-en.png)
+
+Pick the period with one click at the top: today, last 7 days, last 30 days or all time. **Overview** shows number cards (calls, tokens, speed and images, each with its details), the daily trend and the top five, and live CPU, GPU, RAM, VRAM and drive usage. **Model usage** has the comparison chart and the full table per model.
 
 Open **Usage** with **Ctrl + Shift + U**. Filter by period or model, choose a chart metric and hover for values. Compare daily trends and the top five models or tasks. Click a table heading to sort. Completed calls are tracked locally in Harness/usage.sqlite3 starting with this update. Tool chats can make several calls. Input tokens include cache hits. Speed is weighted by decoding time. A dash indicates unavailable measurements. Statistics exclude prompts, replies, file contents and images.
 

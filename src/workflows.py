@@ -4,6 +4,7 @@ A workflow has nodes and links. A link carries words, a picture or a video, and 
 picture can go on to several steps. workflow_ui.py draws the chart.
 """
 
+import hashlib
 import json
 import re
 import secrets
@@ -30,6 +31,7 @@ from workflow_video import (
 )
 from video import FRAMES, SIZES, frame_image
 from writing import TASKS
+from novel import CHAPTERS, LENGTHS
 
 NEGATIVE = "low quality, blurry, watermark, text, bad anatomy"
 NODES = 30  # In one workflow.
@@ -50,6 +52,7 @@ KINDS = {
     "clip": ((), "video"),
     "hires_video": (("text",), "video"),
     "write": (("text",), "text"),
+    "novel": (("text",), "text"),
     "long_video": (("image", "text"), "video"),
     "export": (("video",), None),
 }
@@ -57,6 +60,7 @@ VIDEO_MODELS = (H3, EROS)
 MOMENTS = ("first", "middle", "last", "number")
 # A scene shorter than this has almost nothing to carry into the next.
 SCENE_FRAMES = (56, 73, 90, 124)
+WRITERS = ("write", "novel")  # Steps the language model does.
 
 
 def titles():
@@ -69,11 +73,12 @@ def titles():
         "enlarge": tr("확대"),
         "video": tr("영상"),
         "frame": tr("장면 꺼내기"),
-        "clip": "영상 열기",
-        "hires_video": "2단계 확대",
+        "clip": tr("영상 열기"),
+        "hires_video": tr("2단계 확대"),
         "write": tr("글 쓰기 · LLM"),
+        "novel": tr("장편소설 · LLM"),
         "long_video": tr("장편 영상"),
-        "export": "내보내기",
+        "export": tr("내보내기"),
     }
 
 
@@ -106,6 +111,7 @@ def node(kind, x=0, y=0, **values):
             "clip": dict(path=""),
             "hires_video": dict(model=H3, size="320x192", frames=22, words="", seed=-1),
             "write": dict(task="scenes", count=6, words=""),
+            "novel": dict(chapters=12, length=LENGTHS[1], words=""),
             "long_video": dict(model=H3, size="512x288", frames=90, words="", seed=-1),
             "export": dict(
                 fmt="mp4",
@@ -238,7 +244,9 @@ def clean(flow):
         "audio": (True, False),
         "at": MOMENTS,
         "task": TASKS,
-        "count": range(1, 41),
+        "count": range(1, 61),
+        "chapters": CHAPTERS,
+        "length": LENGTHS,
     }
     found = dict(
         id=flow["id"] if isinstance(flow.get("id"), str) else uuid.uuid4().hex,
@@ -357,7 +365,7 @@ def incoming(flow, n, prompt, written=None):
     written = written or {}
     found = [
         prompt if a["type"] == "ask"
-        else written.get(a["id"], "") if a["type"] == "write"
+        else written.get(a["id"], "") if a["type"] in WRITERS
         else a["words"]
         for a in inputs(flow, n, "text")
     ]  # fmt: skip
@@ -366,13 +374,13 @@ def incoming(flow, n, prompt, written=None):
 
 def words_for(flow, n, prompt, written=None):
     """The words that reach a node: the ones joined to it, then its own."""
-    own = [] if n["type"] == "write" else [n["words"].strip()]
+    own = [] if n["type"] in WRITERS else [n["words"].strip()]
     return incoming(flow, n, prompt, written) + [x for x in own if x]
 
 
 def writers(flow):
     """Until they run, write steps count as having written something."""
-    return {n["id"]: "…" for n in flow["nodes"] if n["type"] == "write"}
+    return {n["id"]: "…" for n in flow["nodes"] if n["type"] in WRITERS}
 
 
 def scene_seconds(flow, n):
@@ -394,14 +402,14 @@ def problem(w, flow, prompt="", source=True):
     written = writers(flow)
     for n in todo:
         at = n["id"]
-        if n["type"] == "write":
+        if n["type"] in WRITERS:
             if not w.model.currentData():
                 return tr("글을 쓸 대화 모델을 먼저 고르세요."), at
             if not incoming(flow, n, prompt, written):
                 if any(a["type"] == "ask" for a in inputs(flow, n, "text")):
                     return tr("무엇을 쓸지 적으세요."), at
                 return tr("'그릴 것'이나 '고정 문구'를 이어 주세요."), at
-            if n["task"] == "free" and not n["words"].strip():
+            if n["type"] == "write" and n["task"] == "free" and not n["words"].strip():
                 return tr("LLM에게 시킬 일을 적으세요."), at
             continue
         if n["type"] == "long_video":
@@ -496,6 +504,17 @@ def cost(flow):
     return sum(n["type"] in ("make", "edit") for n in flow["nodes"])
 
 
+def runs_folder(access, flow):
+    """Where a workflow keeps finished parts of long steps until it is done."""
+    return access.out / "workflow-runs" / re.sub(r"[^0-9A-Za-z_-]", "", flow["id"])[:40]
+
+
+def run_folder(access, flow, n, *made_from):
+    """The parts of one step for these inputs. Other inputs start over."""
+    key = hashlib.sha1(json.dumps(made_from, ensure_ascii=False).encode()).hexdigest()[:12]
+    return runs_folder(access, flow) / f"{n['id'][:12]}-{key}"
+
+
 def png(image):
     buffer = QBuffer()
     buffer.open(QIODevice.WriteOnly)
@@ -512,13 +531,18 @@ def run(w, flow, prompt, source=None, raw=None, translate=True):
         w.bus.event.emit("flow", json.dumps(data))
 
     tell("start")
+    runs = runs_folder(w.image_access, flow)
     try:
         made = steps(w, flow, prompt, source, raw, translate, tell)
     except Exception as e:
-        tell("failed", text=tr("중지했습니다.") if w.cancel.is_set() else str(e))
+        text = tr("중지했습니다.") if w.cancel.is_set() else str(e)
+        if runs.is_dir() and any(runs.iterdir()):
+            text += " " + tr("다시 실행하면 멈춘 곳부터 이어서 합니다.")
+        tell("failed", text=text)
         raise
     finally:
         w.stepMark = ""
+    shutil.rmtree(runs, ignore_errors=True)  # Everything is in the results now.
     tell("end")
     return made
 
@@ -533,21 +557,40 @@ def steps(w, flow, prompt, source, raw, translate, tell):
     # Write and translate first. The language model has to leave the GPU before drawing.
     texts, known, written, pictures = {}, {}, {}, {}
     for n in todo:
-        if n["type"] != "write":
+        if n["type"] not in WRITERS:
             continue
         w.check()
         tell("running", n)
-        task = n["task"]
         text = "\n\n".join(incoming(flow, n, prompt, written))
-        made = w.write_text(task, text, n["count"], scene_seconds(flow, n), n["words"])
+        if n["type"] == "novel":
+            from novel import write as write_novel
+
+            folder = run_folder(access, flow, n, text, n["chapters"], n["length"], n["words"])
+            made = write_novel(
+                w, text, n["chapters"], n["length"], n["words"], folder,
+                lambda at, count: tell(
+                    "running", n,
+                    text=tr("줄거리 쓰는 중") if at < 0 else tr("{0}/{1}장 쓰는 중", at + 1, count),
+                ),
+            )  # fmt: skip
+        else:
+            seconds = scene_seconds(flow, n)
+            folder = run_folder(access, flow, n, n["task"], text, n["count"], seconds, n["words"])
+            kept = folder / "written.txt"
+            if kept.is_file():  # Written before a stop. The scenes made from it stay valid.
+                made = kept.read_text("utf8")
+            else:
+                made = w.write_text(n["task"], text, n["count"], seconds, n["words"])
+                folder.mkdir(parents=True, exist_ok=True)
+                kept.write_text(made, "utf8")
         written[n["id"]] = made
         seed, out = new_file()
         out = out.with_suffix(".txt")
-        out.write_text(made + "\n", "utf8")
+        out.write_text(made.rstrip("\n") + "\n", "utf8")
         pictures[n["id"]] = out, None, None
         tell("done", n, out, made)
     for n in todo:
-        if n["type"] in ("enlarge", "frame", "export", "write", "long_video"):
+        if n["type"] in ("enlarge", "frame", "export", "long_video", *WRITERS):
             continue
         if n["type"] in (
             "video",
@@ -571,7 +614,7 @@ def steps(w, flow, prompt, source, raw, translate, tell):
             own = (Path(n["path"]), None) if n["path"] else (source, raw)
             pictures[n["id"]] = (*own, {"krea": True})
     for i, n in enumerate(todo, 1):
-        if n["type"] == "write":
+        if n["type"] in WRITERS:
             continue
         w.check()
         w.stepMark = f"{i}/{len(todo)}  ·  "
@@ -594,10 +637,13 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 x + (" " + common if common else "")
                 for x in scenes_in(incoming(flow, n, prompt, written))
             ]
+            look = hashlib.sha1(png(first)).hexdigest() if first is not None else ""
+            keep = run_folder(access, flow, n, n["model"], scenes, n["size"], n["frames"], n["seed"], look)
             made = film(
                 w, n["model"], scenes, tuple(map(int, n["size"].split("x"))),
                 n["frames"], seed, first,
                 lambda at, count: tell("running", n, text=tr("장면 {0}/{1}", at + 1, count)),
+                keep,
             )  # fmt: skip
             pictures[n["id"]] = made, None, None
             tell("done", n, made)
@@ -650,7 +696,7 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                     raise RuntimeError(tr("이미지 파일을 열 수 없습니다."))
                 path = out
             w.errorLog = access.path.with_name("image.log")
-            w.free_gpu()
+            w.free_gpu(pictures=True)
             made = w.extras.enlarge_file(path, n["factor"], w.extras.upscaler(drawn))
             pictures[n["id"]] = made, None, drawn
             tell("done", n, made)

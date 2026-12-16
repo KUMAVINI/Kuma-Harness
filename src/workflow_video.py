@@ -7,7 +7,7 @@ import subprocess
 from video import index_video, valid_video, engine_size, clip_name
 from video_local import file, ffmpeg, media_jobs, REFS
 
-FORMATS = ("mp4", "webm", "webp", "avi", "wav", "png", "jpg")
+FORMATS = ("mp4", "webm", "webp", "gif", "avi", "wav", "png", "jpg")
 RATES = (24, 30, 48, 60, 120)
 METHODS = ("motion", "repeat", "RIFE")
 

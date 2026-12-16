@@ -38,6 +38,9 @@ paths = {
     "trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
     "panel": "M3 4h18v16H3zM10 4v16",
     "flow": "M3 4h8v5H3zM13 15h8v5h-8zM7 9v8.5h6",
+    "tag": "M3 12V3h9l9 9-9 9ZM7.5 7.5h.1",
+    "layers": "M12 3l9 5-9 5-9-5ZM3 13l9 5 9-5M3 17l9 5 9-5",
+    "phone": "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2",
 }
 
 
@@ -737,6 +740,9 @@ def build(w, models, out):
     rule.setStyleSheet("background:#333741")
     side.addWidget(rule)
     side.addWidget(w.toolsButton)
+    from phone_link import open_phone, setup
+
+    setup(w)
     from monitor import prefs
     from settings_ui import settings_window
     from usage_ui import open_usage
@@ -757,6 +763,11 @@ def build(w, models, out):
     w.localState=label("")
     w.localState.setWordWrap(True)
     system.addWidget(w.localState,1)
+    # Beside settings, so a short window keeps the project button in view.
+    w.phoneButton = btn("", lambda: open_phone(w), "phone", "flat")
+    w.phoneButton.setToolTip(tr("휴대폰 연결") + "\n" + tr("같은 와이파이의 휴대폰 브라우저에서 이미지를 만들고 봅니다."))
+    w.phoneButton.setAccessibleName(tr("휴대폰 연결"))
+    system.addWidget(w.phoneButton)
     w.settingsButton = btn(tr("설정"), lambda: settings_window(w), "settings", "flat")
     system.addWidget(w.settingsButton)
     side.addLayout(system)
@@ -829,6 +840,9 @@ def build(w, models, out):
     w.toVideo.setToolTip(tr("영상으로 만들기"))
 
 
+    w.gifButton = btn(tr("GIF 변환"), lambda: w.videos.open_gif(), "video", "soft")
+    w.gifButton.setToolTip(tr("영상을 GIF로, GIF를 영상으로 바꿉니다."))
+    h.addWidget(w.gifButton)
     w.videoFolder = btn(tr("영상 폴더"), lambda: w.videos.browse(), "folder", "soft")
     h.addWidget(w.videoFolder)
     main.addWidget(head)
@@ -932,7 +946,19 @@ def build(w, models, out):
     defaults.addWidget(w.saveImageDefaults)
     defaults.addWidget(w.restoreImageDefaults)
     settings.addLayout(defaults)
+    from tag_search import open_tags
+
+    w.tagsButton = btn(tr("태그 찾기"), lambda: open_tags(w), "tag", "soft")
+    w.tagsButton.setToolTip(tr("태그 모음에서 찾아 설명에 넣습니다."))
+    settings.addWidget(w.tagsButton)
+    from lora_library import open_library
+
+    w.loraButton = btn(tr("LoRA 설정"), lambda: open_library(w), "layers", "soft")
+    w.loraButton.setToolTip(tr("LoRA와 그림체 예시 이미지를 함께 보고 이미지에 넣습니다."))
+    settings.addWidget(w.loraButton)
     w.artModel = Combo()
+    w.engineButton = btn("", w.switch_engine, kind="soft")
+    w.engineButton.setFixedWidth(72)
     w.artModel.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
     w.sizebox = Combo()
     w.sizebox.setEditable(True)
@@ -984,6 +1010,12 @@ def build(w, models, out):
             seed_row.addWidget(w.seed, 1)
             seed_row.addWidget(w.randomSeed)
             settings.addLayout(seed_row)
+        elif x is w.artModel:
+            settings.addWidget(label(t))
+            model_row = QHBoxLayout()
+            model_row.addWidget(x, 1)
+            model_row.addWidget(w.engineButton)
+            settings.addLayout(model_row)
         else:
             settings.addWidget(label(t))
             settings.addWidget(x)
@@ -1054,6 +1086,14 @@ def build(w, models, out):
     w.translate = Switch(tr("한국어 자동 번역"))
     w.translate.setChecked(True)
     settings.addWidget(w.translate)
+    w.translator = Combo()
+    w.translator.setToolTip(tr("한국어 설명을 영어로 바꿀 모델"))
+    w.translator.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    settings.addWidget(w.translator)
+    w.translate.toggled.connect(w.translator.setVisible)
+    w.translator.currentIndexChanged.connect(
+        lambda i: i >= 0 and prefs().setValue("translator", w.translator.itemData(i) or "")
+    )
     w.extrasSlot = QVBoxLayout()
     settings.addLayout(w.extrasSlot)
     settings.addStretch()

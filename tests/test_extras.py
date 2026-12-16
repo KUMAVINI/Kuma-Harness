@@ -131,6 +131,8 @@ with (
     original = w.lastimg.with_name(w.lastimg.name.replace("-x2", ""))
     assert original.is_file() and "lora" not in original.with_suffix(".txt").read_text()
     assert w.gallery.count() == 5
+    # The recent list marks the new image, so its settings are the ones loaded.
+    assert Path(w.gallery.currentItem().data(Qt.UserRole)) == w.lastimg
 
     # The saved options come back with the image, and are cleared without them.
     x.steps.setValue(0)

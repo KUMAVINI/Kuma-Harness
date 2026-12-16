@@ -4,12 +4,21 @@ import uuid
 from pathlib import Path
 from PySide6.QtWidgets import QFileDialog, QSpinBox
 from interface import btn, Switch
+from lang import tr
 from workflows import link, inputs
 from workflow_video import RATES, FORMATS
 from video_local import aligned
 from video_panels import Advanced
 
 PRESETS = {
+    "minute": (
+        "이야기 → 1분 영상 → MP4",
+        "아래에 이야기를 적고 실행하세요. LLM이 14장면으로 나누고, 장면을 이어 붙여 약 1분짜리 영상을 만듭니다. 멈춰도 다시 실행하면 이어서 만듭니다.",
+    ),
+    "novel": (
+        "아이디어 → 장편소설",
+        "아래에 소설 아이디어를 적고 실행하세요. 줄거리를 짠 뒤 한 장씩 써서 TXT로 저장합니다. 멈춰도 다시 실행하면 이어서 씁니다.",
+    ),
     "story": (
         "이야기 → 장편 영상 → MP4",
         "아래에 이야기를 적고 실행하세요. LLM이 장면을 나누고, 장면을 앞 장면의 끝에서 이어 만든 뒤 MP4로 저장합니다.",
@@ -46,7 +55,7 @@ PRESETS = {
 
 def template(d, key):
     page = d.w.videos
-    name, tip = PRESETS[key]
+    name, tip = (tr(x) for x in PRESETS[key])
     existing = {x["name"] for x in d.store.items}
     base = name
     i = 2
@@ -86,9 +95,13 @@ def template(d, key):
         select = dest if src["path"] and key != "merge" else src
     else:
         ask = add("ask", 0)
-        if key == "story":
-            writer = add("write", 1)
-            select = add("long_video", 2)
+        if key == "novel":
+            select = add("novel", 1)
+            wire(ask, select, "text")
+        elif key in ("story", "minute"):
+            minute = key == "minute"
+            writer = add("write", 1, count=14 if minute else 6)
+            select = add("long_video", 2, frames=124 if minute else 90)
             wire(ask, writer, "text")
             wire(writer, select, "text")
             output(select, 3)
@@ -124,7 +137,7 @@ def edit_number(d, n, key, title, low, high):
     box.setRange(low, high)
     box.setValue(n[key])
     if key == "seed":
-        box.setSpecialValueText("무작위")
+        box.setSpecialValueText(tr("무작위"))
 
     def update():
         value = aligned(box.value()) if key == "frames" else box.value()
@@ -144,13 +157,13 @@ def edit_number(d, n, key, title, low, high):
 
 
 def video_fields(d, n):
-    edit_number(d, n, "frames", "프레임 직접 입력 · 자동 올림", 22, 10001)
-    edit_number(d, n, "seed", "시드", -1, 2147483647)
+    edit_number(d, n, "frames", tr("프레임 직접 입력 · 자동 올림"), 22, 10001)
+    edit_number(d, n, "seed", tr("시드"), -1, 2147483647)
     if n["type"] == "hires_video":
         from video import engine_size
 
         a, b = engine_size(tuple(map(int, n["size"].split("x"))))
-        d.hint(f"2단계 생성 후 {a * 2} × {b * 2} · 소리 포함")
+        d.hint(tr("2단계 생성 후 {0} × {1} · 소리 포함", a * 2, b * 2))
         return
 
     def advanced():
@@ -160,7 +173,7 @@ def video_fields(d, n):
             n["options"] = dialog.selection
             d.redraw(n["id"])
 
-    d.fields.addWidget(btn("생성 · 참조 · 메모리", advanced, "settings", "soft"))
+    d.fields.addWidget(btn(tr("생성 · 참조 · 메모리"), advanced, "settings", "soft"))
 
     def import_settings():
         from video import SIZES
@@ -170,7 +183,7 @@ def video_fields(d, n):
         opts = copy.deepcopy(page.options())
         size = page.requested_size()
         if size not in SIZES:
-            d.refresh("영상 스튜디오에서 목록에 있는 해상도를 선택한 후 가져오세요.")
+            d.refresh(tr("영상 스튜디오에서 목록에 있는 해상도를 선택한 후 가져오세요."))
             return
         d.mark()
         frames = (
@@ -200,21 +213,21 @@ def video_fields(d, n):
         )
         d.redraw(n["id"])
         d.refresh(
-            "선택한 단계에 영상 설정을 복사했습니다. 프롬프트와 대기열은 유지됩니다."
+            tr("선택한 단계에 영상 설정을 복사했습니다. 프롬프트와 대기열은 유지됩니다.")
         )
 
-    d.fields.addWidget(btn("영상 스튜디오 설정 복사", import_settings, kind="soft"))
+    d.fields.addWidget(btn(tr("영상 스튜디오 설정 복사"), import_settings, kind="soft"))
     if n["options"]:
         o = n["options"]
         d.hint(
-            f"{o.get('steps', '기본')}단계 · {o.get('sampling-method') or '자동'} · {o.get('scheduler') or '자동'}"
+            tr("{0}단계 · {1} · {2}", o.get("steps", tr("기본")), o.get("sampling-method") or tr("자동"), o.get("scheduler") or tr("자동"))
         )
 
 
 def media_fields(d, n):
     def pick():
         path, _ = QFileDialog.getOpenFileName(
-            d, "Kuma 원본 선택", str(d.w.videos.folder), "Kuma AVI (*.avi)"
+            d, tr("Kuma 원본 선택"), str(d.w.videos.folder), "Kuma AVI (*.avi)"
         )
         if path:
             d.set_file(n, path)
@@ -223,42 +236,44 @@ def media_fields(d, n):
         d.hint(
             Path(n["path"]).name
             if n["path"]
-            else "24 FPS로 저장한 Kuma AVI를 선택하세요."
+            else tr("24 FPS로 저장한 Kuma AVI를 선택하세요.")
         )
-        d.fields.addWidget(btn("영상 파일 선택", pick, "folder", "soft"))
+        d.fields.addWidget(btn(tr("영상 파일 선택"), pick, "folder", "soft"))
         if d.w.videos.result:
             d.fields.addWidget(
                 btn(
-                    "현재 영상 사용",
+                    tr("현재 영상 사용"),
                     lambda: d.set_file(n, str(d.w.videos.result)),
                     kind="soft",
                 )
             )
         return
-    d.field("저장 형식", d.select(n, "fmt", [(k.upper(), k) for k in FORMATS]))
-    if n["fmt"] != "wav":
-        d.field("출력 FPS", d.select(n, "fps", [(f"{f} FPS", f) for f in RATES]))
+    d.field(tr("저장 형식"), d.select(n, "fmt", [(k.upper(), k) for k in FORMATS]))
+    if n["fmt"] == "gif":
+        d.hint(tr("GIF는 12 FPS로, 이 영상에 맞춘 색으로 만듭니다. 소리는 빠집니다."))
+    if n["fmt"] not in ("wav", "gif"):
+        d.field(tr("출력 FPS"), d.select(n, "fps", [(f"{f} FPS", f) for f in RATES]))
         if n["fps"] != 24:
             d.field(
-                "부드럽게 만들기",
+                tr("부드럽게 만들기"),
                 d.select(
                     n,
                     "method",
                     [
-                        ("움직임 보간", "motion"),
-                        ("프레임 복제", "repeat"),
-                        ("RIFE · 별도 설치", "RIFE"),
+                        (tr("움직임 보간"), "motion"),
+                        (tr("프레임 복제"), "repeat"),
+                        (tr("RIFE · 별도 설치"), "RIFE"),
                     ],
                 ),
             )
         d.field(
-            "해상도 키우기",
-            d.select(n, "scale", [("그대로", 1)] + [(f"{x}배", x) for x in (2, 3, 4)]),
+            tr("해상도 키우기"),
+            d.select(n, "scale", [(tr("그대로"), 1)] + [(tr("{0}배", x), x) for x in (2, 3, 4)]),
         )
     if n["fmt"] in ("mp4", "webm"):
-        edit_number(d, n, "quality", "CRF · 낮을수록 고화질", 0, 51)
+        edit_number(d, n, "quality", tr("CRF · 낮을수록 고화질"), 0, 51)
     if n["fmt"] in ("mp4", "webm", "avi"):
-        mute = Switch("소리 제거")
+        mute = Switch(tr("소리 제거"))
         mute.setChecked(n["mute"])
 
         def toggle(v):
@@ -271,14 +286,14 @@ def media_fields(d, n):
 
         def audio():
             path, _ = QFileDialog.getOpenFileName(
-                d, "대체 오디오", "", "Audio (*.wav *.mp3 *.m4a *.flac)"
+                d, tr("대체 오디오"), "", "Audio (*.wav *.mp3 *.m4a *.flac)"
             )
             if path:
                 d.mark()
                 n.update(sound=path, mute=False)
                 d.redraw(n["id"])
 
-        d.fields.addWidget(btn("오디오 교체", audio, kind="soft"))
+        d.fields.addWidget(btn(tr("오디오 교체"), audio, kind="soft"))
         if n["sound"]:
 
             def clear():
@@ -287,6 +302,6 @@ def media_fields(d, n):
                 d.redraw(n["id"])
 
             d.hint(Path(n["sound"]).name)
-            d.fields.addWidget(btn("원본 소리 사용", clear))
+            d.fields.addWidget(btn(tr("원본 소리 사용"), clear))
     count = len(inputs(d.flow, n, "video"))
-    d.hint(f"연결된 영상 {count}개 · 여러 개를 연결하면 위에서 아래 순서로 합칩니다.")
+    d.hint(tr("연결된 영상 {0}개 · 여러 개를 연결하면 위에서 아래 순서로 합칩니다.", count))

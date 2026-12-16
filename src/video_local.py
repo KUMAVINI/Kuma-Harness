@@ -240,7 +240,7 @@ def media_jobs(
         inputs = ["-i", str(files[0])]
     jobs = []
     filters = []
-    if fps != 24 and fmt != "wav":
+    if fps != 24 and fmt not in ("wav", "gif"):
         if method == "RIFE":
             rife = file(root / "Image/rife/rife-ncnn-vulkan.exe")
             if len(files) != 1 or not frames:
@@ -296,6 +296,10 @@ def media_jobs(
                     "-c:a",
                     {"mp4": "aac", "webm": "libopus", "avi": "pcm_s16le"}[fmt],
                 ]
+        if fmt == "gif":  # Light enough to share: 12 FPS, its own palette.
+            from gif_tools import PALETTE
+
+            filters = ["fps=12", *filters, PALETTE]
         if filters:
             cmd += ["-vf", ",".join(filters)]
         if frames:
@@ -308,6 +312,8 @@ def media_jobs(
             cmd += ["-crf", str(quality)] if codec == "libx264" else ["-q:v", "3"]
         elif fmt == "webm":
             cmd += ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", str(quality)]
+        elif fmt == "gif":
+            cmd += ["-loop", "0", "-an"]
         elif fmt == "webp":
             cmd += ["-c:v", "libwebp_anim", "-loop", "0", "-an"]
         elif fmt == "avi":

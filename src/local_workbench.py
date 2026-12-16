@@ -348,8 +348,9 @@ class LocalServer(Panel):
                 keyfile = Path(temp) / "session.key"
                 secret = secrets.token_urlsafe(32)
                 keyfile.write_text(secret + "\n", "ascii")
-                if self.work.page.w.server:
-                    self.work.page.w.release()
+                w = self.work.page.w
+                if w.server or w.painter.running():
+                    w.release()
                 runner = Runner(
                     self,
                     [loopback_args(root, folder, keyfile, opts)],
@@ -640,8 +641,9 @@ class Workbench(QDialog):
                         and (folder / args[i + 1]).exists()
                     ):
                         raise ValueError("이미 있는 출력 파일을 바꿀 수 없습니다.")
-            if not check and self.page.w.server:
-                self.page.w.release()
+            w = self.page.w
+            if not check and (w.server or w.painter.running()):
+                w.release()
             Runner(self, [[str(self.exe)] + args], folder, "로컬 엔진").exec()
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "로컬 엔진", str(exc))

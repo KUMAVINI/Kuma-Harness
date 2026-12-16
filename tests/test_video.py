@@ -124,14 +124,24 @@ with tempfile.TemporaryDirectory() as tmp:
     d.resolution.setCurrentText("320 x 192")
     d.clear.click()
     assert d.source is None
-    d.model.setCurrentText(EROS)
-    with patch.object(w.store, "missing", return_value=MODELS[EROS]["files"]):
+    d.model.setCurrentText(H3)
+    with patch.object(w.store, "missing", return_value=MODELS[H3]["files"]):
         d.refresh()
+        assert d.start.text() == "모델 받기"
         with patch.object(w.store, "show", wraps=w.store.show) as show:
             d.start.click()
             show.assert_called_once()
             w.store.dialog.close()
         assert d.process is None
+    d.model.setCurrentText(EROS)  # Not offered for download any more.
+    with patch.object(w.store, "missing", return_value=MODELS[EROS]["files"]):
+        d.refresh()
+        assert d.start.text() == "받을 수 없는 모델"
+        with patch.object(w.store, "show") as show:
+            d.start.click()
+            show.assert_not_called()
+        assert "자동으로 받을 수 없습니다" in d.info.text() and d.process is None
+    assert EROS not in w.store.dialog.rows and H3 in w.store.dialog.rows
     with patch.object(w.store, "missing", return_value=[]):
         d.refresh()
         d.start.click()

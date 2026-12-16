@@ -4,7 +4,7 @@ import copy
 import uuid
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -50,10 +50,12 @@ from workflows import (
     NODES,
     SCENE_FRAMES,
     VIDEO_MODELS,
+    WRITERS,
     asks,
     by_id,
     can_change,
     can_join,
+    in_order,
     inputs,
     join,
     link,
@@ -68,6 +70,67 @@ WIDTH, TOP, PICTURE = 190, 32, 104
 GAP = 60  # Between boxes placed by the app.
 COLORS = {"text": "#8cc6ff", "image": "#ffb473", "video": "#c7a6ff"}
 EDGE = {"running": "#ffb473", "done": "#72d9b5", "wrong": "#ff8585"}
+NOVEL_CHAPTERS = (3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100)
+
+
+def clock(seconds):
+    """A length as m:ss."""
+    m, s = divmod(round(seconds), 60)
+    return f"{m}:{s:02}"
+
+
+def film_length(flow, n):
+    """How many scenes reach a long video step, and how long it will be."""
+    from long_video import FPS, scenes_in, total_frames
+
+    count = 0
+    for a in inputs(flow, n, "text"):
+        if a["type"] == "write" and a["task"] == "scenes":
+            count += a["count"]
+        elif a["type"] == "text":
+            count += len(scenes_in([a["words"]]))
+        elif a["type"] in ("ask", "novel", "write"):
+            return None, 0  # Known only when it runs.
+    return count, total_frames(n["frames"], count) / FPS
+
+
+class PromptBox(QPlainTextEdit):
+    """What is typed for a run. Enter runs it, Shift+Enter starts a new line."""
+
+    returnPressed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.setTabChangesFocus(True)
+        self.setStyleSheet(
+            "QPlainTextEdit{background:#1b1d25;border:1px solid #3a3e4b;"
+            "border-radius:10px;padding:6px 8px}"
+            "QPlainTextEdit:focus{border-color:#e0a774}"
+            "QPlainTextEdit:disabled{color:#6b7080}"
+        )
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.textChanged.connect(self.fit)
+        self.fit()
+
+    def text(self):
+        return self.toPlainText()
+
+    def setText(self, text):
+        self.setPlainText(text)
+
+    def fit(self):
+        """Grow with the text, up to six lines."""
+        lines = max(1, min(6, self.toPlainText().count("\n") + 1))
+        height = self.fontMetrics().lineSpacing() * lines + 24
+        if height != self.height():
+            self.setFixedHeight(height)
+
+    def keyPressEvent(self, e):
+        enter = e.key() in (Qt.Key_Return, Qt.Key_Enter)
+        if enter and not e.modifiers() & Qt.ShiftModifier:
+            self.returnPressed.emit()
+            return
+        super().keyPressEvent(e)
 
 
 class Box(QGraphicsItem):
@@ -100,16 +163,10 @@ class Box(QGraphicsItem):
         if n["type"] == "text":
             return [short(n["words"]) or tr("비어 있음")]
         if n["type"] == "clip":
-            return [Path(n["path"]).name if n["path"] else "AVI를 선택하세요"]
+            return [Path(n["path"]).name if n["path"] else tr("AVI를 선택하세요")]
         if n["type"] == "export":
-            return [
-                n["fmt"].upper()
-                + (
-                    "  ·  " + str(n["fps"]) + " FPS"
-                    if n["fmt"] != "wav"
-                    else "  ·  소리만"
-                )
-            ]
+            rate = {"wav": tr("소리만"), "gif": "12 FPS"}.get(n["fmt"], f"{n['fps']} FPS")
+            return [n["fmt"].upper() + "  ·  " + rate]
         if n["type"] == "open":
             return [Path(n["path"]).name if n["path"] else tr("스튜디오 이미지")]
         if n["type"] == "enlarge":
@@ -120,6 +177,10 @@ class Box(QGraphicsItem):
                 task += "  ·  " + tr("{0}개", n["count"])
             shown = self.written.splitlines()[:3] if self.written else []
             return [task] + (shown or ([short(n["words"])] if n["words"].strip() else []))
+        if n["type"] == "novel":
+            shown = self.written.splitlines()[:3] if self.written else []
+            about = tr("{0}장 · 장마다 약 {1}단어", n["chapters"], n["length"])
+            return [about] + (shown or ([short(n["words"])] if n["words"].strip() else []))
         if n["type"] == "long_video":
             from long_video import new_frames
 
@@ -208,7 +269,7 @@ class Box(QGraphicsItem):
     def show_result(self, state, file="", text=""):
         self.prepareGeometryChange()
         self.state = state
-        if state == "done" and self.n["type"] == "write":
+        if state == "done" and self.n["type"] in WRITERS:
             self.written = text
         if file:
             self.file = file
@@ -522,7 +583,7 @@ class WorkflowPage(QWidget):
         row = QHBoxLayout()
         row.setSpacing(6)
         self.templates = self.combo()
-        self.templates.setPlaceholderText(f"템플릿 선택 · {len(PRESETS)}가지")
+        self.templates.setPlaceholderText(tr("템플릿으로 시작 · {0}가지", len(PRESETS)))
         self.templates.setStyleSheet(
             "QComboBox{background:#382f49;border:1px solid #745893;color:#ebddff;font-weight:700;}"
             "QComboBox QAbstractItemView{background:#252934;color:#e8e9ed;font-weight:400;"
@@ -530,8 +591,8 @@ class WorkflowPage(QWidget):
         )
         self.templates.setMinimumWidth(178)
         for key, (title, tip) in PRESETS.items():
-            self.templates.addItem(title, key)
-            self.templates.setItemData(self.templates.count() - 1, tip, Qt.ToolTipRole)
+            self.templates.addItem(tr(title), key)
+            self.templates.setItemData(self.templates.count() - 1, tr(tip), Qt.ToolTipRole)
         self.templates.setCurrentIndex(-1)
         self.templates.activated.connect(
             lambda i: self.use_template(self.templates.itemData(i))
@@ -539,7 +600,7 @@ class WorkflowPage(QWidget):
         row.addWidget(self.templates, 1)
         self.adders = {}
         self.more = btn(
-            "단계 추가",
+            tr("단계 추가"),
             lambda: self.menu.exec(
                 self.more.mapToGlobal(self.more.rect().bottomLeft())
             ),
@@ -580,7 +641,7 @@ class WorkflowPage(QWidget):
         middle.addWidget(self.panel)
         v.addLayout(middle, 1)
 
-        self.prompt = QLineEdit()
+        self.prompt = PromptBox()
         self.prompt.setAccessibleName(tr("그릴 것"))
         self.prompt.returnPressed.connect(self.run)
         v.addWidget(self.prompt)
@@ -592,7 +653,7 @@ class WorkflowPage(QWidget):
         self.halt = btn(tr("중지"), w.interrupt, "stop", "stopAction", "#ff8585")
         self.halt.setMinimumHeight(42)
         self.halt.hide()
-        self.view_output = btn("결과 열기", self.open_output, "arrow", "soft")
+        self.view_output = btn(tr("결과 열기"), self.open_output, "arrow", "soft")
         self.view_output.hide()
         row.addWidget(self.view_output)
         self.go = btn(tr("실행"), self.run, "send", "primary", "#2c1d16")
@@ -848,6 +909,11 @@ class WorkflowPage(QWidget):
                 tr("빈 곳을 끌면 이동하고, 휠로 확대합니다."),
             ):
                 self.hint(text)
+            order = [titles()[n["type"]] for n in in_order(self.flow)] if self.flow else []
+            if order:
+                self.fields.addSpacing(8)
+                self.fields.addWidget(label(tr("실행 순서"), "cardtitle"))
+                self.hint("\n".join(f"{i}. {x}" for i, x in enumerate(order, 1)))
             self.fields.addStretch()
             return
         n = by_id(self.flow)[chosen[0]]
@@ -894,7 +960,18 @@ class WorkflowPage(QWidget):
             tasks = [(text, k) for k, text in self.tasks().items()]
             self.field(tr("할 일"), self.select(n, "task", tasks))
             if n["task"] == "scenes":
-                counts = [(tr("{0}개", x), x) for x in range(2, 41)]
+                from long_video import FPS, total_frames
+
+                target = next(
+                    (t for t in self.flow["nodes"] if t["type"] == "long_video"
+                     and n in inputs(self.flow, t, "text")),
+                    None,
+                )  # fmt: skip
+                counts = [
+                    (tr("{0}개 · 약 {1}", x, clock(total_frames(target["frames"], x) / FPS))
+                     if target else tr("{0}개", x), x)
+                    for x in range(2, 61)
+                ]  # fmt: skip
                 self.field(tr("장면 수"), self.select(n, "count", counts))
                 self.field(
                     tr("더 바라는 점 (선택)"),
@@ -920,6 +997,26 @@ class WorkflowPage(QWidget):
                 shown.setReadOnly(True)
                 shown.setFixedHeight(150)
                 self.field(tr("쓴 글"), shown)
+        elif kind == "novel":
+            chapters = sorted(set(NOVEL_CHAPTERS) | {n["chapters"]})
+            self.field(
+                tr("장 수"), self.select(n, "chapters", [(str(x), x) for x in chapters])
+            )
+            lengths = [(tr("짧게 · 약 {0}단어", 800), 800), (tr("보통 · 약 {0}단어", 1500), 1500), (tr("길게 · 약 {0}단어", 2500), 2500)]
+            self.field(tr("한 장 길이"), self.select(n, "length", lengths))
+            self.field(
+                tr("더 바라는 점 (선택)"),
+                self.words(n, tr("예: 1인칭 시점, 따뜻한 성장 이야기, 대사 많이")),
+            )
+            self.hint(
+                tr("줄거리를 먼저 짠 뒤 한 장씩 씁니다. 각 장은 줄거리와 앞 장의 끝을 보고 이어 씁니다. 멈추거나 실패해도 다시 실행하면 쓴 장은 건너뛰고 이어 씁니다.")
+            )
+            box = self.canvas.boxes.get(n["id"])
+            if box and box.written:
+                shown = QPlainTextEdit(box.written)
+                shown.setReadOnly(True)
+                shown.setFixedHeight(150)
+                self.field(tr("쓴 글"), shown)
         elif kind == "long_video":
             from long_video import new_frames
 
@@ -931,6 +1028,9 @@ class WorkflowPage(QWidget):
                 for x in SCENE_FRAMES
             ]
             self.field(tr("한 장면 길이"), self.select(n, "frames", lengths))
+            count, seconds = film_length(self.flow, n)
+            if count:
+                self.hint(tr("장면 {0}개 · 완성 길이 약 {1}", count, clock(seconds)))
             self.field(
                 tr("모든 장면에 넣을 말 (선택)"),
                 self.words(n, tr("예: 수채화 애니메이션, 부드러운 피아노 음악")),
@@ -938,6 +1038,7 @@ class WorkflowPage(QWidget):
             from flow_presets import edit_number
 
             edit_number(self, n, "seed", tr("시드"), -1, 2147483647)
+            self.hint(tr("멈추거나 실패해도 다시 실행하면 다 만든 장면은 건너뛰고 이어서 만듭니다."))
             self.hint(
                 tr(
                     "이어진 글의 한 줄이 한 장면입니다. 각 장면은 앞 장면의 마지막 22프레임에서 이어지고, 끝나면 하나의 영상으로 합칩니다. 이미지를 이으면 그 이미지에서 시작합니다."
@@ -1059,7 +1160,7 @@ class WorkflowPage(QWidget):
         self.canvas.boxes[selected["id"]].setSelected(True)
         self.prompt.setText(
             self.w.videos.prompt.toPlainText().strip()
-            if asks(flow) and key != "picture"
+            if asks(flow) and key not in ("picture", "novel")
             else ""
         )
         self.refresh(tip)
@@ -1130,12 +1231,15 @@ class WorkflowPage(QWidget):
         typed = asks(self.flow)
         self.prompt.setEnabled(typed)
         self.prompt.setVisible(typed)
+        kinds = {n["type"] for n in self.flow["nodes"]}
         self.prompt.setPlaceholderText(
             (
-                "장면과 움직임을 적으세요. 예를 들어 바닷가 위로 카메라가 천천히 올라갑니다."
-                if any(
-                    n["type"] in ("video", "hires_video") for n in self.flow["nodes"]
-                )
+                tr("소설 아이디어를 적으세요. 예: 바다 마을 소녀가 등대지기의 비밀을 알게 되는 이야기 · Shift+Enter 줄바꿈")
+                if "novel" in kinds
+                else tr("이야기를 적으세요. LLM이 장면으로 나눕니다. 예: 여우가 숲에서 하루를 보내는 이야기")
+                if "long_video" in kinds
+                else tr("장면과 움직임을 적으세요. 예: 바닷가 위로 카메라가 천천히 올라갑니다.")
+                if kinds & {"video", "hires_video"}
                 else tr("이번에 그릴 것을 적으세요. 예: 눈 내리는 숲속의 여우")
             )
             if typed

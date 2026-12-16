@@ -63,7 +63,12 @@ trashed = []
 
 def to_trash(path):
     trashed.append(Path(path).name)
-    Path(path).unlink()
+    if Path(path).is_dir():
+        import shutil
+
+        shutil.rmtree(path)
+    else:
+        Path(path).unlink()
     return True
 
 
@@ -135,6 +140,57 @@ with patch.object(studio, "models", lambda: ""), patch.object(QFile, "moveToTras
     d.picture_from_studio()
     assert "먼저 이미지를" in d.warn.text()
 
+    # Pictures of its style: added, shown, large, taken out, dropped on the window.
+    for side in Library(e.loras).sidecars(e.loras / "anima_light.safetensors"):
+        side.unlink()  # So the list picture has to come from the examples.
+    pick("anima_light")
+    assert d.shots.isHidden() and not d.noShots.isHidden() and d.shotsTitle.text() == "그림체 예시"
+    assert d.list.currentItem().data(Qt.UserRole)["name"] == "anima_light"
+    shots = []
+    for i, color in enumerate(("red", "lime", "blue")):
+        img = QImage(2400 if i == 0 else 600, 900, QImage.Format_RGB32)
+        img.fill(QColor(color))
+        shots.append(outside / f"style{i}.png")
+        img.save(str(shots[-1]))
+    with patch("lora_library.QFileDialog.getOpenFileNames", return_value=([str(p) for p in shots[:2]], "")):
+        d.add_shots()
+    kept = d.library.examples(e.loras / "anima_light.safetensors")
+    assert [p.name for p in kept] == ["001.jpg", "002.jpg"] and QImage(str(kept[0])).width() == 1600
+    assert d.shots.count() == 2 and d.shotsTitle.text() == "그림체 예시 2장" and d.noShots.isHidden()
+    assert d.info["name"] == "anima_light" and "2장" in d.count.text()
+    # With no picture of its own, the list shows the first example.
+    icon = d.list.currentItem().icon().pixmap(64).toImage()
+    assert QColor(icon.pixelColor(32, 32)).red() > 200 and QColor(icon.pixelColor(32, 32)).green() < 60
+    with patch("image_picker.pick_image", return_value=shots[2]), patch("image_picker.recent_images", return_value=[shots[2]]):
+        d.shots_from_studio()
+    assert d.shots.count() == 3
+    drop = QMimeData()
+    drop.setUrls([QUrl.fromLocalFile(str(shots[1]))])
+    d.dropEvent(QDropEvent(QPointF(5, 5), Qt.CopyAction, drop, Qt.LeftButton, Qt.NoModifier))
+    assert d.shots.count() == 4 and len(list(e.loras.glob("*.safetensors"))) == 3  # No new LoRA from a picture.
+    from lora_library import ShotViewer
+
+    view = ShotViewer(d, [Path(d.shots.item(i).data(Qt.UserRole)) for i in range(4)], 1)
+    assert view.where.text() == "2 / 4" and not view.image.isNull()
+    view.move_by(-1)
+    view.move_by(-1)
+    assert view.where.text() == "4 / 4"
+    view.close()
+    d.drop_shot(Path(d.shots.item(3).data(Qt.UserRole)))
+    assert d.shots.count() == 3 and trashed == ["004.jpg"]
+    trashed.clear()
+    bad = outside / "bad.png"
+    bad.write_bytes(b"not an image")
+    d.keep_shots([bad])
+    assert "열 수 없습니다" in d.warn.text() and d.shots.count() == 3
+    # The image studio has a button for the library under the tags one.
+    assert w.loraButton.text() == "LoRA 설정"
+    with patch("lora_library.LoraLibrary.exec") as shown:
+        w.loraButton.click()
+    assert shown.called
+    pick("kuma_style")
+    assert d.shots.isHidden()
+
     # Renaming takes the picture, the notes and the studio's rows along.
     e.list_loras()
     e.loraRows[0][0].setCurrentIndex(e.loraRows[0][0].findData("kuma_style"))
@@ -164,10 +220,17 @@ with patch.object(studio, "models", lambda: ""), patch.object(QFile, "moveToTras
     assert "kuma_v2" in w.status.text()
 
     # Picking it by hand in a row starts at the kept strength.
-    pick_box, weight = e.loraRows[1]
-    pick_box.setCurrentIndex(pick_box.findData("kuma_v2"))
-    pick_box.activated.emit(pick_box.currentIndex())
+    pick_box, weight = e.loraRows[0]
+    pick_box.setCurrentIndex(0)
+    weight.setValue(1.5)
+    at = pick_box.findData("kuma_v2")
+    pick_box.setCurrentIndex(at)
+    pick_box.activated.emit(at)
     assert weight.value() == 0.65
+    # Not twice: the same one picked in the next row is taken out again.
+    at = e.loraRows[1][0].findData("kuma_v2")
+    e.loraRows[1][0].setCurrentIndex(at)
+    assert e.loraRows[1][0].currentData() == "" and e.loraRows[0][0].currentData() == "kuma_v2"
 
     # Deleting asks, then moves the file and its picture to the bin.
     d = LoraLibrary(w)
@@ -178,8 +241,17 @@ with patch.object(studio, "models", lambda: ""), patch.object(QFile, "moveToTras
     with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
         d.remove()
     assert trashed == ["kuma_v2.safetensors", "kuma_v2.preview.png"]
+    # Renaming and deleting take the examples along.
+    d.reload("anima_light")
+    d.name.setText("anima_v2")
+    d.rename()
+    assert len(d.library.examples(e.loras / "anima_v2.safetensors")) == 3
+    assert not (e.loras / "examples/anima_light").exists()
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        d.remove()
+    assert trashed[-2:] == ["anima_v2.safetensors", "anima_v2"] and not (e.loras / "examples/anima_v2").exists()
     assert "kuma_v2" not in json.loads((e.loras / "loras.json").read_text("utf8"))
-    assert d.list.count() == 2 and e.loraRows[0][0].findData("kuma_v2") < 0
+    assert d.list.count() == 1 and e.loraRows[0][0].findData("kuma_v2") < 0
     w.close()
 
 # Notes that were edited by hand don't break it.

@@ -372,6 +372,15 @@ class Catalog:
             if chosen and box.findText(chosen)<0:box.setCurrentIndex(-1)
         w.model.blockSignals(False)
         w.artModel.blockSignals(False)
+        if hasattr(w, "translator"):
+            chosen = w.translator.currentData() or prefs().value("translator", "")
+            w.translator.blockSignals(True)
+            w.translator.clear()
+            w.translator.addItem(tr("번역 모델: 자동"), "")
+            for i in range(w.model.count()):
+                w.translator.addItem(tr("번역 모델: {0}", w.model.itemText(i)), w.model.itemData(i))
+            w.translator.setCurrentIndex(max(0, w.translator.findData(chosen)))
+            w.translator.blockSignals(False)
         w.model.setPlaceholderText(tr("모델 선택") if w.model.count() else tr("등록된 모델 없음"))
         w.artModel.setPlaceholderText(tr("모델 선택") if w.artModel.count() else tr("등록된 모델 없음"))
         w.artOptions(w.artModel.currentIndex())
@@ -505,7 +514,10 @@ def library_panel(w, dlg):
         words = QVBoxLayout()
         words.setSpacing(4)
         # Long file names have no spaces, so let them wrap after "_" too.
-        title = label(name.replace("_", "_\u200b"), "cardtitle")
+        from model_store import title as full_name
+
+        shown = name if entry else full_name(name)
+        title = label(shown.replace("_", "_\u200b"), "cardtitle")
         title.setWordWrap(True)
         words.addWidget(title)
         text, usable = (problem, False) if problem else describe(name, entry)

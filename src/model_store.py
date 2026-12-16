@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QDialog,QLineEdit,QTabBar,
     QFileDialog,
     QHBoxLayout,
+    QLabel,
     QMessageBox,
     QProgressBar,
     QScrollArea,
@@ -102,6 +103,7 @@ MODELS = {
     ),
     "Qwen2.5 0.5B": dict(
         kind="gguf",
+        title="Qwen2.5 0.5B Instruct · Q4_K_M",
         about=tr("작은 대화 모델 · 설치 확인용"),
         page="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
         license="Apache-2.0",
@@ -120,6 +122,7 @@ MODELS = {
     ),
     "Compact": dict(
         kind="strata",
+        title="Qwen4 35B-A3B · Strata Compact",
         about=tr("Qwen4 대화 · 코딩 · 가벼운 쪽"),
         page=STRATA[0],
         license="Apache-2.0",
@@ -137,6 +140,7 @@ MODELS = {
     ),
     "Balanced": dict(
         kind="strata",
+        title="Qwen4 35B-A3B · Strata Balanced",
         about=tr("Qwen4 대화 · 코딩 · RAM을 많이 사용"),
         page=STRATA[0],
         license="Apache-2.0",
@@ -154,6 +158,7 @@ MODELS = {
     ),
     "Qwen4 Vision": dict(
         kind="strata",
+        title="Qwen4 35B-A3B · Vision",
         about=tr("Qwen4 모델의 이미지 보기 기능"),
         page=STRATA[0],
         license="Apache-2.0",
@@ -169,6 +174,7 @@ MODELS = {
     ),
     "Heretic v3": dict(
         kind="strata",
+        title="Qwen4 35B-A3B Uncensored Heretic v3 · IQ4_XS",
         about=tr("거절을 줄인 Qwen4 변형 · 변환에 21 GB가 더 필요"),
         page=HERETIC[0],
         license="Apache-2.0",
@@ -420,6 +426,7 @@ MODELS[H3] = dict(
 EROS = "10Eros Max v1.0 · Hybrid INT8 HQ"
 MODELS[EROS] = dict(
     kind="video",
+    listed=False,  # Not offered for download. Kept so a copy already there still works.
     about=tr("8단계 영상 생성 · H3 인코더와 VAE 공유"),
     page="TenStrip/10Eros-Max",
     license="MiniMax H3 Community License · PrunaAI P-H3 · Qwen3-VL",
@@ -434,6 +441,16 @@ MODELS[EROS] = dict(
         *MODELS[H3]["files"][1:],
     ],
 )
+
+
+def title(name):
+    """The full name of a model, where the short one would not say which it is."""
+    return MODELS.get(name, {}).get("title", name)
+
+
+def offered(name):
+    """Whether the model is in the download list."""
+    return MODELS[name].get("listed", True)
 
 
 class Stopped(Exception):
@@ -791,7 +808,12 @@ class StoreDialog(QDialog):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setWidget(body)
         v.addWidget(scroll, 1)
-        self.rows = {name: self.row(name, rows) for name in sorted(MODELS,key=lambda key:key==ENGINE)}
+        from model_logos import Logos
+
+        self.logos = Logos(self.store.root / "logos")
+        self.logos.ready.connect(self.show_logo)
+        shown = [x for x in MODELS if offered(x) or not self.store.missing(x)]
+        self.rows = {name: self.row(name, rows) for name in sorted(shown,key=lambda key:key==ENGINE)}
         rows.addStretch()
         foot = label(
             tr(
@@ -819,14 +841,28 @@ class StoreDialog(QDialog):
         self.search.setVisible(bool(tab))
         query=self.search.text().strip().casefold()
         for name,row in self.rows.items():
-            row["card"].setVisible(self.category(name)==tab and query in (name+" "+MODELS[name]["about"]).casefold())
+            row["card"].setVisible(self.category(name)==tab and query in (name+" "+title(name)+" "+MODELS[name]["about"]).casefold())
         self.scroll.verticalScrollBar().setValue(0)
 
+    def show_logo(self, key):
+        for name, row in self.rows.items():
+            if row["maker"] == key:
+                row["logo"].setPixmap(self.logos.picture(key, name))
+
     def row(self, name, rows):
+        from model_logos import SIZE, maker
+
         info = MODELS[name]
         card, v = frame("settings", 13, 5)
         line = QHBoxLayout()
-        title=label(name,"cardtitle")
+        key = maker(name, info)
+        logo = QLabel()
+        logo.setFixedSize(SIZE, SIZE)
+        logo.setPixmap(self.logos.picture(key, name))
+        self.logos.request(key)
+        line.addWidget(logo, 0, Qt.AlignTop)
+        line.addSpacing(4)
+        title=label(MODELS[name].get("title", name),"cardtitle")
         title.setWordWrap(True)
         line.addWidget(title,1)
         page = btn(
@@ -857,7 +893,7 @@ class StoreDialog(QDialog):
         bar.setTextVisible(False)
         v.addWidget(bar)
         rows.addWidget(card)
-        return dict(card=card,action=action, discard=discard, remove=remove, state=state, bar=bar)
+        return dict(card=card,action=action, discard=discard, remove=remove, state=state, bar=bar, logo=logo, maker=key)
 
     def pick(self, name, file):
         """Get a file that the publisher only gives to signed-in users."""

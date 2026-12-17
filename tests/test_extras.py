@@ -187,7 +187,8 @@ with (
     texts = [a.text() for a in menu.actions()]
     assert texts[:3] == ["보이는 이미지 2배로", "보이는 이미지 4배로", "PC의 이미지 키우기"]
     kinds = next(a.menu() for a in menu.actions() if a.text() == "확대 모델")
-    assert [a.isChecked() for a in kinds.actions()] == [True, False, False]
+    assert [a.isChecked() for a in kinds.actions()] == [True, False, False, False]
+    assert kinds.actions()[3].text() == "NVIDIA PiD 1.5 · CUDA"
     kinds.actions()[1].trigger()
     assert x.upscaleKind == "photo"
     w.lastimg = original

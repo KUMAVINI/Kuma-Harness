@@ -15,7 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from lang import tr
-from model_store import MODELS, is_turbo
+from model_store import MODELS, is_turbo, supports_ref2va
 from video import (
     clip_name,
     crop_video,
@@ -411,7 +411,7 @@ def scene_args(root, model, prompt, size, frames, seed, out, latent, previous=No
         values["previous_path"] = Path(previous).as_posix()
     if first_frame:
         values["first_frame_path"] = Path(first_frame).as_posix()
-    anchor = anchor if previous and is_turbo(model) else None  # Needs a Ref2VA model.
+    anchor = anchor if previous and supports_ref2va(model) else None  # Needs a Ref2VA model.
     if anchor:
         values["anchor_path"] = Path(anchor).as_posix()
     text = script(previous, first_frame, anchor)

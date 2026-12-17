@@ -626,7 +626,8 @@ class PhoneLink:
                 boxes=[dict(id=n["id"], title=names.get(n["type"], n["type"]), work=n in draws(f),
                             pick=picks.get(n["id"]),
                             chapters=n.get("chapters") if n["type"] == "novel" else None,
-                            length=n.get("length") if n["type"] == "novel" else None) for n in shown],
+                            length=n.get("length") if n["type"] == "novel" else None,
+                            parts=n["parts"] if n["type"] == "scene_text" else None) for n in shown],
             ))  # fmt: skip
         job = w.running or {}
         with self.guard:
@@ -685,6 +686,9 @@ class PhoneLink:
     def set_flow_length(self, fid, node, value):
         return self.set_flow_value(fid, node, "length", value)
 
+    def set_flow_parts(self, fid, node, value):
+        return self.set_flow_value(fid, node, "parts", value)
+
     def set_flow_value(self, fid, node, what, value):
         """Change one setting of one box of a saved workflow: its model or a novel's chapters."""
         import copy
@@ -717,6 +721,18 @@ class PhoneLink:
             if value not in LENGTHS or type(value) is not int:
                 return tr("한 장 길이를 다시 고르세요.")
             key = "length"
+        elif what == "parts":
+            from workflows import PART_MAX, SCENES_MAX
+
+            if not n or n["type"] != "scene_text":
+                return tr("장면별 글쓰기 상자가 아닙니다.")
+            if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+                return tr("장면 글을 읽지 못했습니다. 다시 저장하세요.")
+            if not 1 <= len(value) <= SCENES_MAX:
+                return tr("장면은 1~{0}개까지 적을 수 있습니다.", SCENES_MAX)
+            if any(len(x) > PART_MAX for x in value):
+                return tr("한 장면은 {0}자까지 적을 수 있습니다.", PART_MAX)
+            key = "parts"
         else:
             pick = self.flow_picks(flow, real=True).get(node) if n else None
             if pick is None:
@@ -1397,6 +1413,9 @@ class Page(BaseHTTPRequestHandler):
             elif path == "/api/flow/length":
                 fid, node, value = str(data.get("id") or ""), str(data.get("node") or ""), data.get("value")
                 problem = self.link.on_main(lambda: self.link.set_flow_length(fid, node, value))
+            elif path == "/api/flow/parts":
+                fid, node, value = str(data.get("id") or ""), str(data.get("node") or ""), data.get("value")
+                problem = self.link.on_main(lambda: self.link.set_flow_parts(fid, node, value))
             elif path == "/api/flow/stop":
                 problem = self.link.on_main(self.link.halt_flow)
             elif path == "/api/chat/new":
@@ -1441,6 +1460,7 @@ WORDS = (
     "저장된 워크플로가 없습니다. PC의 워크플로 화면에서 만드세요.", "워크플로를 만들거나 고치는 것은 PC에서 합니다.",
     "글 쓸 모델", "저장했습니다.", "모델, 장 수, 길이는 여기서 바꿀 수 있고, 다른 설정은 PC에서 고칩니다.",
     "장 수", "한 장 길이", "짧게 · 약 {0}단어", "보통 · 약 {0}단어", "길게 · 약 {0}단어",
+    "장면 {0}", "장면 추가", "비운 장면은 저장할 때 빠집니다.",
 )
 
 
@@ -1727,9 +1747,18 @@ function boxField(name,control){const d=document.createElement("div"),l=document
 function saveOn(control,path,f,b,read,keep){control.onchange=async()=>{const want=read();control.disabled=true;$("ferr").textContent="";
   try{await call(path,{id:f.id,node:b.id,value:want});keep(want);$("fstate").textContent=t("저장했습니다.");flowKey=""}
   catch(e){control.value=read.old();$("ferr").textContent=e.message}control.disabled=false;refreshFlows()}}
+function showParts(card,f,b){const list=document.createElement("div"),fields=[];
+ const addField=text=>{const a=document.createElement("textarea");a.value=text;a.style.minHeight="72px";fields.push(a);list.append(boxField(t("장면 {0}",fields.length),a))};
+ b.parts.forEach(addField);const more=document.createElement("button"),save=document.createElement("button"),row=document.createElement("div");
+ more.textContent=t("장면 추가");more.onclick=()=>addField("");save.textContent=t("저장");save.className="go";row.className="row";row.append(more,save);
+ save.onclick=async()=>{const want=fields.map(a=>a.value).filter(x=>x.trim());if(!want.length)want.push("");save.disabled=true;$("ferr").textContent="";
+  try{await call("/api/flow/parts",{id:f.id,node:b.id,value:want});b.parts=want;$("fstate").textContent=t("저장했습니다.");flowKey=""}
+  catch(e){$("ferr").textContent=e.message}save.disabled=false;refreshFlows()};
+ const note=document.createElement("p");note.className="memo";note.textContent=t("비운 장면은 저장할 때 빠집니다.");card.append(list,note,row)}
 function showPicks(f){const box=$("fpicks");box.innerHTML="";if(!f)return;let n=0;
- for(const b of f.boxes){if(!b.pick)continue;n++;const card=document.createElement("div"),head=document.createElement("div"),num=document.createElement("b");
+ for(const b of f.boxes){if(!b.pick&&!b.parts)continue;n++;const card=document.createElement("div"),head=document.createElement("div"),num=document.createElement("b");
   card.className="sbox";head.className="sh";num.textContent=n;head.append(num,document.createTextNode(b.title));card.append(head);
+  if(b.parts){showParts(card,f,b);box.append(card);continue}
   const s=document.createElement("select");
   for(const[text,value]of b.pick.choices){const o=document.createElement("option");o.value=value;o.textContent=text;s.append(o)}s.value=b.pick.value;
   const readS=()=>s.value;readS.old=()=>b.pick.value;saveOn(s,"/api/flow/model",f,b,readS,v=>b.pick.value=v);

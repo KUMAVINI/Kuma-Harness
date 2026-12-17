@@ -108,7 +108,6 @@ def found_loras(root, entry):
     return found
 
 
-
 def gemma_projector(entry):
     if entry.get("kind") != "gguf" or not entry.get("path"):
         return None
@@ -254,10 +253,14 @@ def inspect_model(p, root):
         record.update(kind="strata", ple=str(gguf(ple)), tier=data["tier"])
     elif ext == ".safetensors":
         with p.open("rb") as f:
-            n = struct.unpack("<Q", f.read(8))[0]
-            if n > 32 * 1024 * 1024:
+            n = int.from_bytes(f.read(8), "little")
+            if not 0 < n < 200_000_000:
                 raise ValueError(tr("지원하지 않는 모델 헤더입니다."))
             tensors = json.loads(f.read(n))
+            from model_store import h3_info
+            video = h3_info(p, tensors, n)
+            if video:
+                return dict(record, **video, name=p.stem[:60])
             krea = {
                 "blocks.0.attn.wq.weight",
                 "blocks.0.attn.qknorm.qnorm.scale",
@@ -274,7 +277,7 @@ def inspect_model(p, root):
             if not krea and not anima and not required.issubset(tensors):
                 raise ValueError(
                     tr(
-                        "SDXL 전체 체크포인트나 Krea 2, Anima 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다."
+                        "MiniMax H3 영상 또는 SDXL, Krea 2, Anima 이미지 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다."
                     )
                 )
             if (
@@ -774,6 +777,11 @@ def library_panel(w, dlg):
             return
         try:
             e = inspect_model(Path(path), catalog.root)
+            if e["kind"] == "video":
+                if w.videos.register_h3(e["path"], e, dlg):
+                    reload_items()
+                    w.status.setText(w.videos.info.text())
+                return
             if any(
                 Path(e["path"]) == Path(x["path"]) for x in catalog.items.values()
             ) or any(Path(e["path"]) == Path(x) for x in catalog.images.values()):

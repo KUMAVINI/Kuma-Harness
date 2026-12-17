@@ -7,9 +7,10 @@ import hashlib
 import shutil
 import subprocess
 from pathlib import Path
-from model_store import EROS, MODELS, is_turbo
+from model_store import EROS, MODELS, supports_ref2va
 from video import fill_frame, engine_size
 from vision import read_image
+import seedvr2
 
 SAMPLERS = "euler euler_a heun dpm2 dpm++2s_a dpm++2m dpm++2mv2 ipndm ipndm_v lcm ddim_trailing tcd res_multistep res_2s er_sde euler_cfg_pp euler_a_cfg_pp euler_ge dpm++2m_sde dpm++2m_sde_bt lms".split()
 SCHEDULES = "discrete karras exponential ays gits sgm_uniform simple smoothstep kl_optimal lcm bong_tangent ltx2 logit_normal flux2 flux beta llada_image".split()
@@ -179,7 +180,7 @@ def modify(args, root, model, o, target, size):
     if any(o.get(k) for k in REFS):
         if "--init-img" in args:
             raise ValueError("참조 모드와 첫·끝 프레임 모드를 따로 사용하세요.")
-        if not o.get("checkpoint") and not is_turbo(model):
+        if not o.get("checkpoint") and not supports_ref2va(model):
             raise ValueError("참조 모드용 Ref2VA 모델 파일을 선택하세요.")
         if len(o.get("ref-video-audio", [])) > len(o.get("ref-video", [])):
             raise ValueError("교체할 소리마다 참조 영상이 필요합니다.")
@@ -290,6 +291,15 @@ def media_jobs(
         inputs = ["-i", str(files[0])]
     jobs = []
     filters = []
+    if scale in seedvr2.SCALES and fmt != "wav":
+        source = files[0]
+        if len(files) > 1:
+            source = folder / "seedvr-input.avi"
+            jobs.append(prefix + inputs + ["-map", "0:v:0", "-map", "0:a?", "-c", "copy", str(source)])
+        enlarged = folder / "seedvr-output.mkv"
+        jobs.append(seedvr2.command(root, ff, source, enlarged, scale))
+        inputs = ["-i", str(enlarged)]
+        scale = 1
     if fps != 24 and fmt not in ("wav", "gif"):
         if method == "RIFE":
             rife = file(root / "Image/rife/rife-ncnn-vulkan.exe")

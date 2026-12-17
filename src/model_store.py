@@ -466,26 +466,64 @@ def is_turbo(model):
     return model == EROS or bool(MODELS.get(model, {}).get("turbo"))
 
 
+def supports_ref2va(model):
+    # Old registrations only recorded the few-step flag for 10Eros hybrids.
+    return MODELS.get(model, {}).get("ref2va", is_turbo(model))
+
+
+def h3_info(path, head, header_size):
+    """Recognize joint audio/video checkpoints before considering image formats."""
+    if not isinstance(head, dict):
+        raise ValueError(tr("지원하지 않는 모델 헤더입니다."))
+    meta = head.get("__metadata__") or {}
+    if not isinstance(meta, dict):
+        raise ValueError(tr("지원하지 않는 모델 헤더입니다."))
+    blocks = {k.split(".")[1] for k in head if k.startswith("blocks.") and k.split(".")[1].isdigit()}
+    required = {"audio_patch_proj.weight", "video_patch_proj.weight",
+                "final_layer.video_out.weight", "final_layer.audio_out.weight"}
+    if not required.issubset(head) or len(blocks) < 40:
+        if str(meta.get("modelspec.architecture", "")).lower() == "minimax_h3":
+            raise ValueError(tr("H3 영상 모델에 필요한 가중치가 빠져 있습니다. 전체 체크포인트를 선택하세요."))
+        return None
+    try:
+        ranges = sorted(tuple(t["data_offsets"]) for k, t in head.items() if k != "__metadata__")
+        end = 0
+        for start, stop in ranges:
+            if type(start) != int or type(stop) != int or start != end or stop < start:
+                raise ValueError
+            end = stop
+        if end + 8 + header_size != path.stat().st_size:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        raise ValueError(tr("파일 크기가 헤더와 다릅니다. 다운로드를 확인하세요.")) from None
+    text = (path.name + " " + json.dumps(meta, ensure_ascii=False)).lower()
+    turbo = any(x in text for x in TURBO_WORDS)
+    family = " ".join(str(meta.get(k, "")) for k in
+                      ("modelspec.title", "base_model", "overlay_model")).lower() + " " + path.name.lower()
+    ref = "ref2va" in family or (turbo and "fl2va" not in family)
+    return dict(kind="video", turbo=turbo, ref2va=ref)
+
+
 def h3_file(path):
-    """Whether a file is a MiniMax H3 video model, from its header only.
-    Returns whether it looks like a few-step (turbo) model."""
+    """Return the step preset for a supported H3 checkpoint."""
+    return inspect_h3(path)["turbo"]
+
+
+def inspect_h3(path):
     path = Path(path)
     if path.suffix.lower() != ".safetensors":
         raise ValueError(tr("영상 모델은 .safetensors 파일만 추가할 수 있습니다."))
     with path.open("rb") as f:
-        n = struct.unpack("<Q", f.read(8))[0]
+        n = int.from_bytes(f.read(8), "little")
         if not 0 < n < 200_000_000:
             raise ValueError(tr("MiniMax H3 영상 모델 파일이 아닙니다."))
-        head = json.loads(f.read(n))
-    meta = head.pop("__metadata__", None) or {}
-    blocks = {k.split(".")[1] for k in head if k.startswith("blocks.")}
-    if "audio_patch_proj.weight" not in head or len(blocks) < 40:
+        info = h3_info(path, json.loads(f.read(n)), n)
+    if not info:
         raise ValueError(tr("MiniMax H3 영상 모델 파일이 아닙니다."))
-    text = (path.name + " " + json.dumps(meta, ensure_ascii=False)).lower()
-    return any(x in text for x in TURBO_WORDS)
+    return info
 
 
-def add_video(path, name, turbo, save=True):
+def add_video(path, name, turbo, save=True, *, ref2va=None):
     path = Path(path)
     base = MODELS[EROS if turbo else H3]
     size = path.stat().st_size if path.is_file() else -1
@@ -493,12 +531,17 @@ def add_video(path, name, turbo, save=True):
         base,
         listed=False,
         custom=True,
+        ref2va=ref2va if isinstance(ref2va, bool) else (turbo or "ref2va" in path.name.lower()),
         turbo=turbo,
         about=tr("직접 추가한 H3 영상 모델 · {0}단계", 8 if turbo else 20),
         files=[dict(url="", dest=str(path), size=size, sha256=None)] + base["files"][1:],
     )
     if save:
-        save_videos()
+        try:
+            save_videos()
+        except OSError:
+            del MODELS[name]
+            raise
 
 
 def remove_video(name):
@@ -513,10 +556,12 @@ def custom_videos():
 
 def save_videos():
     kept = [
-        dict(name=x, path=MODELS[x]["files"][0]["dest"], turbo=MODELS[x]["turbo"])
+        dict(name=x, path=MODELS[x]["files"][0]["dest"], turbo=MODELS[x]["turbo"], ref2va=supports_ref2va(x))
         for x in custom_videos()
     ]
-    VIDEO_LIST.write_text(json.dumps(kept, ensure_ascii=False, indent=1), "utf8")
+    tmp = VIDEO_LIST.with_suffix(".tmp")
+    tmp.write_text(json.dumps(kept, ensure_ascii=False, indent=1), "utf8")
+    tmp.replace(VIDEO_LIST)
 
 
 def load_videos():
@@ -530,7 +575,7 @@ def load_videos():
         except (KeyError, TypeError):
             continue
         if name and name not in MODELS:
-            add_video(path, name, turbo, save=False)
+            add_video(path, name, turbo, save=False, ref2va=x.get("ref2va"))
 
 
 load_videos()
@@ -895,10 +940,8 @@ class StoreDialog(QDialog):
 
         self.logos = Logos(self.store.root / "logos")
         self.logos.ready.connect(self.show_logo)
-        shown = [
-            x for x in MODELS
-            if not MODELS[x].get("custom") and (offered(x) or not self.store.missing(x))
-        ]  # fmt: skip
+        # Models no longer offered stay out of the list, even with their files here.
+        shown = [x for x in MODELS if not MODELS[x].get("custom") and offered(x)]
         self.rows = {name: self.row(name, rows) for name in sorted(shown,key=lambda key:key==ENGINE)}
         rows.addStretch()
         foot = label(

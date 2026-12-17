@@ -153,6 +153,27 @@ with (
             assert all(cmd[cmd.index(arg)+1] == cache for arg in ("-ctk", "-ctv"))
 w.server = None
 
+# The memory page sets any model's size, engine and cache; the chat keeps its model.
+w.model.setCurrentIndex(w.model.findData("compact"))
+d = SettingsWindow(w, "memory")
+assert d.memModel.currentData() == "compact" and d.ggufCard.isHidden() and not d.strataCard.isHidden()
+d.memModel.setCurrentIndex(d.memModel.findData(key))
+assert not d.ggufCard.isHidden() and d.strataCard.isHidden() and not d.dirty()
+assert d.context.currentData() == 32768 and d.kv_cache.currentData() == "f16"
+d.context.setCurrentIndex(d.context.findData(16384))
+d.kv_cache.setCurrentIndex(d.kv_cache.findData("q8_0"))
+d.memModel.setCurrentIndex(d.memModel.findData("compact"))
+assert d.context.currentData() == 8192 and d.context.findData(4096) < 0  # Its own sizes.
+d.context.setCurrentIndex(d.context.findData(32768))
+assert d.dirty() and d.apply_changes() and not d.dirty()
+assert w.model.currentData() == "compact" and w.badge.text() == "32K"
+assert context_size(w.catalog, key) == 16384 and context_size(w.catalog, "compact") == 32768
+assert json.loads(w.catalog.path.read_text("utf8"))[0]["kv_cache"] == "q8_0"
+d = SettingsWindow(w, "memory")
+d.memModel.setCurrentIndex(d.memModel.findData(key))
+assert d.context.currentData() == 16384 and d.kv_cache.currentData() == "q8_0" and not d.dirty()
+w.model.setCurrentIndex(w.model.findData(key))
+
 # Text LoRA selection is per model, saved explicitly and reloaded at next boot.
 import struct
 

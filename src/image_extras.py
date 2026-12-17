@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+import pid_image
 from image_tools import UPSCALERS
 from interface import Combo, btn, frame, label
 from lang import tr
@@ -245,7 +246,7 @@ class Extras:
             tr("크게 다시 그리며 세부를 살립니다. 시간과 VRAM을 더 씁니다.")
         )
         self.upscale.setToolTip(
-            tr("완성된 이미지를 Real-ESRGAN으로 키웁니다. 원본도 남습니다.")
+            tr("선택한 확대 모델로 이미지를 키웁니다. 원본도 남습니다.")
         )
         self.sizeRow = self.pair(
             b, (tr("고해상도 보정"), self.hires), (tr("완성 후 확대"), self.upscale)
@@ -484,8 +485,12 @@ class Extras:
 
     # Running
 
-    def upscaler(self, entry):
-        kind = self.upscaleKind or (
+    def upscaler(self, entry, kind=None):
+        if kind is None:
+            kind = self.upscaleKind
+        if kind == "pid":
+            return self.upscalers.parent / "PiD" / pid_image.WEIGHTS
+        kind = kind or (
             "anime" if self.family(entry) in ("sdxl", "anima") else "photo"
         )
         return self.upscalers / UPSCALERS[kind]
@@ -514,6 +519,7 @@ class Extras:
             ("", tr("자동 (만든 모델에 맞춤)")),
             ("photo", tr("사진용")),
             ("anime", tr("그림 · 애니용")),
+            ("pid", pid_image.LABEL),
         ):
             act = QAction(text, kinds, checkable=True)
             act.setChecked(self.upscaleKind == kind)
@@ -534,8 +540,16 @@ class Extras:
         if path:
             self.enlarge_shown(factor, Path(path))
 
-    def need_upscaler(self):
+    def need_upscaler(self, kind=None):
         """Offer the download if an upscaler is missing. True if ready."""
+        if (self.upscaleKind if kind is None else kind) == "pid":
+            try:
+                pid_image.command(self.upscalers.parent / "PiD", ".", ".", 2)
+                return True
+            except RuntimeError as error:
+                self.w.status.setText(str(error))
+                self.upscale.setCurrentIndex(0)
+                return False
         if all((self.upscalers / f).is_file() for f in UPSCALERS.values()):
             return True
         self.upscale.setCurrentIndex(0)
@@ -558,7 +572,7 @@ class Extras:
     def snapshot(self, entry):
         """Read the panel on the interface thread, before the work starts."""
         plain = not self.instructing()
-        job = dict(entry=entry, upscale=self.upscale.currentData(), count=1)
+        job = dict(entry=entry, upscale=self.upscale.currentData(), upscale_kind=self.upscaleKind, count=1)
         if job["upscale"] and not self.upscaler(entry).is_file():
             job["upscale"] = 0
         if not plain:
@@ -687,21 +701,27 @@ class Extras:
         if img.isNull():
             raise RuntimeError(tr("이미지 파일을 열 수 없습니다."))
         width, height = img.width() * factor, img.height() * factor
-        if img.width() * img.height() * 16 > MAX_PIXELS:
+        pid = model.name == pid_image.WEIGHTS
+        if (width * height if pid else img.width() * img.height() * 16) > MAX_PIXELS:
             raise RuntimeError(tr("이미지가 너무 커서 확대할 수 없습니다."))
         out = source.with_name(f"{source.stem}-x{factor}.png")
-        if folder is not None and Path(folder) != source.parent:
-            out = Path(folder) / out.name
+        if pid or (folder is not None and Path(folder) != source.parent):
+            out = Path(folder or source.parent) / out.name
             n = 1
             while out.exists():
                 out = out.with_name(f"{source.stem}-x{factor}-{n}.png")
                 n += 1
         w = self.w
-        w.bus.event.emit("stage", getattr(w, "stepMark", "") + tr("이미지 확대"))
+        if pid:
+            cmd = pid_image.command(model.parent, source, out, factor)
+            w.free_gpu()
+        else:
+            cmd = [str(self.engine), "-M", "upscale", "--upscale-model", str(model),
+                   "-i", str(source), "-o", str(out)]
+        w.bus.event.emit("stage", getattr(w, "stepMark", "") + (pid_image.LABEL if pid else tr("이미지 확대")))
         with open(w.errorLog, "ab") as log:
             w.task = sp.Popen(
-                [str(self.engine), "-M", "upscale", "--upscale-model", str(model)]
-                + ["-i", str(source), "-o", str(out)],
+                cmd,
                 cwd=self.engine.parent,
                 stdout=log,
                 stderr=sp.STDOUT,
@@ -719,6 +739,8 @@ class Extras:
                 tr("이미지를 확대하지 못했습니다. 로그에서 원인을 확인하세요.")
             )
         big = QImage(str(out))
+        if pid and (big.width(), big.height()) != (width, height):
+            raise RuntimeError("NVIDIA PiD 출력 크기가 잘못되었습니다.")
         if big.width() != width:  # The models always enlarge four times.
             big = big.scaled(
                 width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation

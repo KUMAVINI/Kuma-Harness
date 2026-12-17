@@ -65,6 +65,15 @@ No model is included or downloaded automatically. **Get models** in the app down
 
 [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) uses the [leejet GGUF](https://huggingface.co/leejet/MiniMax-H3-GGUF) and [Comfy-Org VAEs](https://huggingface.co/Comfy-Org/MiniMax-H3). [10Eros Max v1.0](https://huggingface.co/TenStrip/10Eros-Max) is a separate H3 derivative. Review the MiniMax H3 Community License Agreement on the model pages before use. Both configurations use the [P-H3-Image connector](https://huggingface.co/PrunaAI/P-H3-Image) with the Qwen3-VL files listed above. The installer does not include these weights.
 
+## Optional upscalers you install yourself
+
+The app only starts these if you have installed them in `Image/SeedVR2` or `Image/PiD`. It does not download or redistribute their code or weights.
+
+| Project | License stated by the publisher |
+|---|---|
+| [ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) with [SeedVR2](https://github.com/ByteDance-Seed/SeedVR) 3B weights | Apache-2.0. Check the model page of the weights you use. |
+| [NVIDIA PiD](https://huggingface.co/nvidia/PiD) | Code: Apache-2.0. The weights come with NVIDIA's own terms; read them on the model page before use. |
+
 ## Trademarks
 
 Blender, Krea, NVIDIA, Python, Qt, Qwen, Stability AI, Strata, Windows and other names belong to their respective owners. They are used only to describe compatibility. kuma-harness is an independent project and is not affiliated with or endorsed by them.

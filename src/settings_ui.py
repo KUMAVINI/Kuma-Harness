@@ -437,50 +437,47 @@ class SettingsWindow(QDialog):
 
     def memory(self, v):
         w = self.w
+        catalog, root = w.catalog, w.catalog.root
         self.key = w.model.currentData()
-        sizes = []
-        if self.key:
-            own = w.catalog.items.get(self.key, {}).get("kind") == "gguf"
-            most = CONTEXTS[-1] if own else full_context(w.catalog, self.key)
-            # Less than 8K leaves the large models no room for tools.
-            sizes = [x for x in CONTEXTS if x <= most and (own or x >= 8192)]
-            sizes = {*sizes, LONG.get(self.key, 0), context_size(w.catalog, self.key)}
-            sizes = sorted(sizes - {0})
-        self.context = self.choice(*((f"{x // 1024}K", x) for x in sizes))
-        if self.key:
-            now = self.context.findData(context_size(w.catalog, self.key))
-            self.context.setCurrentIndex(now)
-            self.context.currentIndexChanged.connect(self.changed)
-        self.context.setEnabled(bool(self.key))
-        name = w.model.currentText() if self.key else tr("모델 선택")
+        # Each model keeps its own size, engine and cache; pick one here instead of in the chat.
+        self.memModel = self.choice()
+        self.modelDraft = {}
+        for i in range(w.model.count()):
+            key = w.model.itemData(i)
+            if not key:
+                continue
+            self.memModel.addItem(w.model.itemText(i), key)
+            own = self.own_model(key)
+            backend, cache = gguf_options(root, catalog.items[key]) if own else (None, None)
+            self.modelDraft[key] = dict(context=context_size(catalog, key), backend=backend, kv_cache=cache)
+        self.memModel.setCurrentIndex(max(0, self.memModel.findData(self.key)))
+        self.memModel.setEnabled(bool(self.modelDraft))
+        self.context = self.choice()
+        self.backend = self.choice()
+        if cuda_available(root):
+            self.backend.addItem("llama.cpp · CUDA", "cuda")
+        if (root / "llama/llama-server.exe").is_file():
+            self.backend.addItem("llama.cpp · Vulkan", "vulkan")
+        self.kv_cache = self.choice(*((title, key) for key, title in CACHE_TYPES.items()))
         self.card(
             v,
+            (tr("대화 모델"), tr("모델마다 따로 저장됩니다. 대화에서 쓰는 모델은 바뀌지 않습니다."), self.memModel),
             (
-                tr("컨텍스트 크기") + " · " + name,
+                tr("컨텍스트 크기"),
                 tr(
                     "모델이 한 번에 읽을 수 있는 양입니다. 크게 하면 메모리를 더 쓰고, 다음 답변 때 모델을 다시 불러옵니다."
                 ),
                 self.context,
             ),
         )
-        self.backend = self.kv_cache = None
-        if self.key and own:
-            root = w.catalog.root
-            backend, cache = gguf_options(root, w.catalog.items[self.key])
-            self.backend = self.choice()
-            if cuda_available(root):
-                self.backend.addItem("llama.cpp · CUDA", "cuda")
-            if (root / "llama/llama-server.exe").is_file():
-                self.backend.addItem("llama.cpp · Vulkan", "vulkan")
-            self.kv_cache = self.choice(*((title, key) for key, title in CACHE_TYPES.items()))
-            for control, value in ((self.backend, backend), (self.kv_cache, cache)):
-                control.setCurrentIndex(control.findData(value))
-                control.currentIndexChanged.connect(self.changed)
-            self.card(v,
-                (tr("실행 엔진"), tr("저장하면 다음 답변부터 이 모델에 적용됩니다."), self.backend),
-                (tr("KV 캐시"), tr("FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. INT4는 절반을 더 줄여 그래픽카드에 모델을 더 올리지만, 긴 글에서 앞 내용을 조금 덜 정확히 기억할 수 있습니다. 오류가 나면 FP16을 선택하세요."), self.kv_cache))
-        elif self.key:
-            self.card(v, (tr("실행 엔진"), tr("이 모델은 Strata 프로필로 실행됩니다. CUDA와 Vulkan 선택은 llama.cpp용 GGUF 모델에서만 가능합니다."), label("Strata · CUDA")))
+        self.ggufCard = self.card(v,
+            (tr("실행 엔진"), tr("저장하면 다음 답변부터 이 모델에 적용됩니다."), self.backend),
+            (tr("KV 캐시"), tr("FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. INT4는 절반을 더 줄여 그래픽카드에 모델을 더 올리지만, 긴 글에서 앞 내용을 조금 덜 정확히 기억할 수 있습니다. 오류가 나면 FP16을 선택하세요."), self.kv_cache)).parentWidget()
+        self.strataCard = self.card(v, (tr("실행 엔진"), tr("이 모델은 Strata 프로필로 실행됩니다. CUDA와 Vulkan 선택은 llama.cpp용 GGUF 모델에서만 가능합니다."), label("Strata · CUDA"))).parentWidget()
+        self.show_model()
+        self.memModel.currentIndexChanged.connect(self.show_model)
+        for control in (self.context, self.backend, self.kv_cache):
+            control.currentIndexChanged.connect(self.change_model)
         self.budget = self.choice(
             (tr("자동 (최대 {0})", short(AUTO)), 0),
             *((tr("{0} 토큰", short(n)), n) for n in BUDGETS),
@@ -530,6 +527,49 @@ class SettingsWindow(QDialog):
         self.overflow.currentIndexChanged.connect(self.changed)
         self.log.toggled.connect(self.changed)
 
+    def own_model(self, key):
+        return self.w.catalog.items.get(key, {}).get("kind") == "gguf"
+
+    def show_model(self):
+        """Fill the size, engine and cache for the model picked on the memory page."""
+        key = self.memModel.currentData()
+        draft = self.modelDraft.get(key)
+        own = bool(key) and self.own_model(key)
+        sizes = []
+        if draft:
+            most = CONTEXTS[-1] if own else full_context(self.w.catalog, key)
+            # Less than 8K leaves the large models no room for tools.
+            sizes = [x for x in CONTEXTS if x <= most and (own or x >= 8192)]
+            sizes = sorted({*sizes, LONG.get(key, 0), draft["context"]} - {0})
+        controls = (self.context, self.backend, self.kv_cache)
+        for control in controls:
+            control.blockSignals(True)
+        self.context.clear()
+        for x in sizes:
+            self.context.addItem(f"{x // 1024}K", x)
+        if draft:
+            self.context.setCurrentIndex(self.context.findData(draft["context"]))
+            if own:
+                self.backend.setCurrentIndex(self.backend.findData(draft["backend"]))
+                self.kv_cache.setCurrentIndex(self.kv_cache.findData(draft["kv_cache"]))
+        for control in controls:
+            control.blockSignals(False)
+        self.context.setEnabled(bool(draft))
+        self.ggufCard.setVisible(own)
+        self.strataCard.setVisible(bool(draft) and not own)
+
+    def change_model(self):
+        key = self.memModel.currentData()
+        if key not in self.modelDraft:
+            return
+        own = self.own_model(key)
+        self.modelDraft[key] = dict(
+            context=self.context.currentData(),
+            backend=self.backend.currentData() if own else None,
+            kv_cache=self.kv_cache.currentData() if own else None,
+        )
+        self.changed()
+
     def load_chat(self, values):
         for box, key in (
             (self.reply, "reply"),
@@ -564,9 +604,8 @@ class SettingsWindow(QDialog):
             antirepeat=self.antirepeat.isChecked(),collapse=self.collapse.isChecked(),
             instructions=self.instructions.toPlainText()[:MAX_INSTRUCTIONS],
             summary=self.summary.toPlainText().strip(),drop=self.dropping,
-            tools=self.chatTools.isChecked(),context=self.context.currentData(),
-            backend=self.backend.currentData() if self.backend is not None else None,
-            kv_cache=self.kv_cache.currentData() if self.kv_cache is not None else None,
+            tools=self.chatTools.isChecked(),
+            models={key: dict(draft) for key, draft in self.modelDraft.items()},
             loras=dict(self.loraDraft), output=self.outputPath)
 
     def dirty(self):
@@ -589,9 +628,13 @@ class SettingsWindow(QDialog):
         if ("drop" in delta or "summary" in delta) and w.answering_here():
             self.note.setText(tr("작업이 끝난 뒤 저장하세요."))
             return False
-        updates = {}
-        if "backend" in delta or "kv_cache" in delta:
-            updates[self.key] = dict(w.catalog.items[self.key], backend=values["backend"], kv_cache=values["kv_cache"])
+        updates, sizes = {}, {}
+        for key, now in values["models"].items():
+            old = self.baseline["models"][key]
+            if now["context"] != old["context"]:
+                sizes[key] = now["context"]
+            if now["backend"] is not None and (now["backend"], now["kv_cache"]) != (old["backend"], old["kv_cache"]):
+                updates[key] = dict(w.catalog.items[key], backend=now["backend"], kv_cache=now["kv_cache"])
         if "loras" in delta:
             for key, (path, scale) in values["loras"].items():
                 if self.baseline["loras"][key] == (path, scale):
@@ -635,8 +678,9 @@ class SettingsWindow(QDialog):
                 except OSError:
                     w.catalog.items.update(previous)
                     raise
-            if "context" in delta:
-                w.catalog.set_context(self.key,values["context"])
+            for key, size in sizes.items():
+                w.catalog.set_context(key, size)
+            if sizes:
                 w.model_info()
             options={k:v for k,v in delta.items() if k in w.memory.options}
             if options:w.memory.save({**w.memory.options,**options})

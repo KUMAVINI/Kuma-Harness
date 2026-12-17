@@ -53,11 +53,13 @@ from edit_sequence import (
 from image_tools import UPSCALERS
 from interface import Combo
 from video_local import ffmpeg
+import seedvr2
 
 MODES = {
     "off": "끄기",
     "quick2": "일반 2×",
     "quick4": "일반 4×",
+    **{key: f"SeedVR2 · {factor}×" for key, factor in seedvr2.SCALES.items()},
     "photo2": "AI 실사 2×",
     "photo4": "AI 실사 4×",
     "anime2": "AI 애니 2×",
@@ -505,7 +507,7 @@ class Editor(QWidget):
             act.setChecked(key == self.upscale)
             act.triggered.connect(lambda checked, k=key: self.set_upscale(k))
         menu.addSeparator()
-        menu.addAction("AI · Real-ESRGAN  /  일반 · Lanczos").setEnabled(False)
+        menu.addAction("SeedVR2 · 3B FP8 CUDA  /  AI 실사·애니 · Real-ESRGAN  /  일반 · Lanczos").setEnabled(False)
 
     def set_upscale(self, key):
         self.upscale = key
@@ -1047,7 +1049,15 @@ class Editor(QWidget):
                 raise ValueError(
                     "출력이 8K를 초과합니다. 기준 해상도나 배율을 낮춰 주세요."
                 )
-            if self.ai_model in UPSCALERS:
+            self.ai_python = sys.executable
+            if self.upscale in seedvr2.SCALES:
+                target = temp / "base.mp4"
+                root = self.page.w.store.root
+                cmd = seedvr2.command(root, self.exe, target, self.partial, self.upscale)
+                seedvr2.prepare(self.page.w)
+                self.ai_python = cmd[0]
+                self.ai_job = (root / "Image/SeedVR2", cmd[1:])
+            elif self.ai_model in UPSCALERS:
                 engine = (self.page.w.store.root / "Image").resolve()
                 model = engine / "upscalers" / UPSCALERS[self.ai_model]
                 if (
@@ -1157,8 +1167,9 @@ class Editor(QWidget):
             self.ai_running = True
             self.process = p
             p.setWorkingDirectory(str(engine))
-            self.note.setText("Real-ESRGAN · 프레임 확대 중")
-            p.start(sys.executable, args)
+            self.note.setText("SeedVR2 · CUDA 영상 확대 중" if self.ai_model == "seedvr2x"
+                              else "Real-ESRGAN · 프레임 확대 중")
+            p.start(self.ai_python, args)
             return
         self.project.show()
         self.exportBtn.setEnabled(True)

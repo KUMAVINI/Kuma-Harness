@@ -9,6 +9,7 @@ import json
 import re
 import secrets
 import shutil
+import struct
 import time
 import uuid
 from pathlib import Path
@@ -33,6 +34,7 @@ from workflow_video import (
 from video import FRAMES, SIZES, frame_image
 from writing import TASKS
 import storyboard
+import seedvr2
 from novel import CHAPTERS, LENGTHS, LANGUAGES as NOVEL_LANGUAGES
 
 NEGATIVE = "low quality, blurry, watermark, text, bad anatomy"
@@ -73,7 +75,8 @@ KINDS = {
     "hires_video": (("text",), "video"),
     "write": (("text", "image"), "text"),
     "novel": (("text", "image"), "text"),
-    "long_video": (("image", "text"), "video"),
+    "scene_text": ((), "text"),
+    "long_video": (("image", "text", "video"), "video"),  # A video joined: the film goes on after it.
     "export": (("video",), None),
 }
 class VideoModels:
@@ -93,6 +96,7 @@ MOMENTS = ("first", "middle", "last", "number")
 # A scene shorter than this has almost nothing to carry into the next.
 SCENE_FRAMES = (56, 73, 90, 124)
 SCENES_MAX = 120  # About 3 to 8 minutes of film.
+PART_MAX = 4000  # Letters in one scene someone writes.
 WRITERS = ("write", "novel")  # Steps the language model does.
 HEATS = (0.4, 0.7, 1.0)  # How freely the language model writes.
 WRITER_PICTURES = 4
@@ -128,10 +132,11 @@ def titles():
         "enlarge": tr("확대"),
         "video": tr("영상"),
         "frame": tr("장면 꺼내기"),
-        "clip": tr("영상 열기"),
+        "clip": tr("영상 추가"),
         "hires_video": tr("2단계 확대"),
         "write": tr("글 쓰기 · LLM"),
         "novel": tr("장편소설 · LLM"),
+        "scene_text": tr("장면별 글쓰기"),
         "long_video": tr("장편 영상"),
         "export": tr("내보내기"),
     }
@@ -152,7 +157,7 @@ def node(kind, x=0, y=0, **values):
             "open": dict(path=""),
             "make": dict(model="", shape="square", hires=0, words=""),
             "edit": dict(model="", change="medium", words=""),
-            "enlarge": dict(factor=2),
+            "enlarge": dict(factor=2, upscale_kind=""),
             "video": dict(
                 model=H3,
                 size="512x288",
@@ -168,6 +173,7 @@ def node(kind, x=0, y=0, **values):
             "write": dict(task="scenes", count=6, words="", llm="", heat=0.7,
                           script_mode="normal", pace="normal", camera="natural", reviews=1),
             "novel": dict(chapters=12, length=LENGTHS[1], words="", llm="", heat=0.7, lang=""),
+            "scene_text": dict(parts=["", "", ""]),
             "long_video": dict(model=H3, size="512x288", frames=90, words="", seed=-1,
                                consistent=True, retries=1, color_match=True, redo=0, steps=0, story_mode="normal"),
             "export": dict(
@@ -274,7 +280,7 @@ def in_order(flow):
 def draws(flow):
     """The nodes that give a new picture or video, in the order they run."""
     return [
-        n for n in in_order(flow) if n["type"] not in ("ask", "text", "open", "clip")
+        n for n in in_order(flow) if n["type"] not in ("ask", "text", "scene_text", "open", "clip")
     ]
 
 
@@ -297,12 +303,13 @@ def clean(flow):
         "hires": HIRES,
         "change": tuple(CHANGES),
         "factor": FACTORS,
+        "upscale_kind": ("", "pid"),
         "size": tuple(f"{a}x{b}" for a, b in SIZES),
         "frames": range(22, 10018, 17),
         "fmt": FORMATS,
         "fps": RATES,
         "method": METHODS,
-        "scale": (1, 2, 3, 4),
+        "scale": (1, 2, 3, 4, *seedvr2.SCALES),
         "quality": range(52),
         "story_mode": storyboard.MODES,
         "script_mode": storyboard.MODES,
@@ -351,6 +358,9 @@ def clean(flow):
                         or (isinstance(v, list) and all(isinstance(p, str) for p in v))
                     )
                 }
+            elif key == "parts":
+                kept = [x[:PART_MAX] for x in value if isinstance(x, str)] if isinstance(value, list) else []
+                new[key] = kept[:SCENES_MAX] or usual
             elif key in ("consistent", "color_match"):
                 new[key] = value if isinstance(value, bool) else usual
             elif key in ("redo", "retries", "steps", "reviews"):
@@ -466,10 +476,39 @@ def incoming(flow, n, prompt, written=None):
     found = [
         prompt if a["type"] == "ask"
         else written.get(a["id"], "") if a["type"] in WRITERS
+        else scene_lines(a) if a["type"] == "scene_text"
         else a["words"]
         for a in inputs(flow, n, "text")
     ]  # fmt: skip
     return [x.strip() for x in found if x.strip()]
+
+
+def fits(prior, size):
+    """A film can only be joined after a video of its own size, with sound."""
+    from video import index_video
+
+    try:
+        found, _, sound = index_video(prior)
+    except (OSError, ValueError, struct.error):
+        raise ValueError(tr("이어 만들 영상을 읽지 못했습니다. 하네스에서 만든 AVI를 고르세요."))
+    if tuple(found) != tuple(size):
+        raise ValueError(tr("이어 만들 영상은 {0}×{1}입니다. '장편 영상'의 해상도를 같게 맞춰 주세요.", *found))
+    if not sound:
+        raise ValueError(tr("이어 만들 영상에 소리가 없습니다. 소리가 있는 영상을 고르세요."))
+
+
+def after(prior, made, check=lambda: None):
+    """The video joined to a film, then the film: one AVI beside the film."""
+    from video import join_videos
+
+    dest = made.with_name(f"{made.stem}-continued.avi")
+    join_videos([prior, made], dest, check)
+    return dest
+
+
+def scene_lines(n):
+    """The scenes someone wrote, one per line: a long video makes one scene of each line."""
+    return "\n".join(" ".join(x.split()) for x in n["parts"] if x.strip())
 
 
 def words_for(flow, n, prompt, written=None):
@@ -540,7 +579,18 @@ def problem(w, flow, prompt="", source=True):
                 return "영상 모델을 선택하세요.", at
             if w.store.missing(n["model"]):
                 return tr("영상 모델이 없습니다. 모델 관리의 영상에서 받으세요."), at
-            before = inputs(flow, n, "image")
+            before, films_in = inputs(flow, n, "image"), inputs(flow, n, "video")
+            if films_in and before:
+                return tr("시작 이미지와 이어 만들 영상 중 하나만 이어 주세요."), at
+            if films_in and films_in[0]["type"] == "clip":
+                if not films_in[0]["path"]:
+                    return tr("먼저 AVI 파일을 선택하세요."), films_in[0]["id"]
+                try:
+                    from video_local import file
+
+                    fits(file(films_in[0]["path"]), tuple(map(int, n["size"].split("x"))))
+                except ValueError as exc:
+                    return str(exc), at
             if before and before[0]["type"] == "open" and not before[0]["path"] and not source:
                 return tr("시작할 이미지가 없습니다. 이미지 스튜디오에서 먼저 선택하세요."), before[0]["id"]
             if not incoming(flow, n, prompt, written):
@@ -575,6 +625,12 @@ def problem(w, flow, prompt="", source=True):
                         "시작할 이미지가 없습니다. 이미지 스튜디오에서 먼저 선택하세요."
                     ), before[0]["id"]
         if n["type"] == "enlarge":
+            if n.get("upscale_kind") == "pid":
+                import pid_image
+                try:
+                    pid_image.command(w.store.root / "Image/PiD", ".", ".", n["factor"])
+                except RuntimeError as error:
+                    return str(error), at
             continue
         entry = entries.get(n["model"])
         if n["type"] in ("video", "hires_video"):
@@ -582,13 +638,13 @@ def problem(w, flow, prompt="", source=True):
                 return "영상 모델을 선택하세요.", at
             missing = w.store.missing(n["model"])
             if n["type"] == "video" and inputs(flow, n, "video"):
-                from model_store import is_turbo
+                from model_store import supports_ref2va
 
                 if before:
                     return tr("참조 영상과 첫 이미지는 함께 쓸 수 없습니다. 하나만 이으세요."), at
                 if len(inputs(flow, n, "video")) > 3:
                     return tr("참조 영상은 3개까지 이을 수 있습니다."), at
-                if not is_turbo(n["model"]) and not n["options"].get("checkpoint"):
+                if not supports_ref2va(n["model"]) and not n["options"].get("checkpoint"):
                     return tr("참조 영상은 10Eros 같은 8단계 모델이나 Ref2VA 모델 파일이 있어야 합니다."), at
             if n["type"] == "video":
                 try:
@@ -630,7 +686,7 @@ def problem(w, flow, prompt="", source=True):
 
 
 def needs_upscaler(flow):
-    return any(n["type"] == "enlarge" for n in flow["nodes"])
+    return any(n["type"] == "enlarge" and n.get("upscale_kind") != "pid" for n in flow["nodes"])
 
 
 def films(flow):
@@ -818,8 +874,12 @@ def steps(w, flow, prompt, source, raw, translate, tell):
             from long_video import default_steps, film
 
             before = inputs(flow, n, "image")
-            first = None
-            if before:
+            first, prior = None, None
+            if inputs(flow, n, "video"):  # Go on from the last frame of this video.
+                prior = Path(pictures[inputs(flow, n, "video")[0]["id"]][0])
+                fits(prior, tuple(map(int, n["size"].split("x"))))
+                first = frame_image(prior, "last")
+            elif before:
                 path, data, _ = pictures[before[0]["id"]]
                 first = QImage.fromData(data) if path is None else QImage(str(path))
                 if first.isNull():
@@ -882,6 +942,8 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 lambda at, count: tell("running", n, text=tr("장면 {0}/{1}", at + 1, count)),
                 keep, **options,
             )  # fmt: skip
+            if prior is not None:
+                made = after(prior, made, w.check)
             pictures[n["id"]] = made, None, None
             tell("done", n, made, str(keep) if n.get("consistent") or mode != "normal" else "")
             continue
@@ -940,7 +1002,7 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 path = out
             w.errorLog = access.path.with_name("image.log")
             w.free_gpu(pictures=True)
-            made = w.extras.enlarge_file(path, n["factor"], w.extras.upscaler(drawn))
+            made = w.extras.enlarge_file(path, n["factor"], w.extras.upscaler(drawn, n.get("upscale_kind", "")))
             pictures[n["id"]] = made, None, drawn
             tell("done", n, made)
             continue

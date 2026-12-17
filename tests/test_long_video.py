@@ -185,6 +185,47 @@ assert any("3/3" in x for x in told)
 saved = next((root / "out").glob("*.txt"))
 assert saved.read_text("utf8").startswith("1. The fox wakes.")
 
+# Scenes written by hand: one field a scene, in order, the empty ones left out.
+hand = node("scene_text", parts=["The fox wakes.\nIt yawns.", "  ", "The fox runs."])
+assert workflows.scene_lines(hand) == "The fox wakes. It yawns.\nThe fox runs."
+assert clean(dict(name="h", nodes=[hand], links=[]))["nodes"][0]["parts"] == hand["parts"]
+odd = clean(dict(name="h", nodes=[dict(hand, parts=[1, "x" * 5000] + ["a"] * 200)], links=[]))["nodes"][0]["parts"]
+assert odd[0] == "x" * workflows.PART_MAX and len(odd) == workflows.SCENES_MAX
+assert clean(dict(name="h", nodes=[dict(hand, parts="no")], links=[]))["nodes"][0]["parts"] == ["", "", ""]
+assert node("scene_text") not in workflows.draws(dict(nodes=[node("scene_text")], links=[]))
+
+# Going on from a video: the film starts at its last frame and is joined after it.
+clip = node("clip", path=str(movie(root / "before.avi", 4, 40)))
+going = dict(film, size="64x32", consistent=False, words="")
+cont = dict(id="cont", name="c", nodes=[hand, clip, going],
+            links=[link(hand, going, "text"), link(clip, going, "video")])  # fmt: skip
+assert clean(cont)["links"] == cont["links"]
+assert problem(w, cont, "") is None
+seen_first = []
+
+
+def continued(w, model, scenes, size, frames, seed, first, tell, keep):
+    seen_first.append((scenes, first.pixelColor(3, 3).red()))
+    return movie(root / "after.avi", 3, 150)
+
+
+with patch.object(long_video, "film", continued):
+    made = workflows.run(w, cont, "", translate=False)
+assert seen_first[0][0] == ["The fox wakes. It yawns.", "The fox runs."]
+assert abs(seen_first[0][1] - 43) <= 4  # The last frame of the video before.
+size, pictures, sound = index_video(made[0])
+assert made[0].name == "after-continued.avi" and len(pictures) == 7 and sound
+assert frame_image(made[0], 4).pixelColor(3, 3).red() < 60 and frame_image(made[0], 5).pixelColor(3, 3).red() > 140
+# What cannot be joined is named before anything runs.
+wrong_size = dict(cont, nodes=[hand, clip, dict(going, size="512x288")])
+assert "64×32" in problem(w, wrong_size, "")[0]
+quiet = dict(clip, path=str(movie(root / "quiet.avi", 2, 40, sound=False)))
+assert "소리" in problem(w, dict(cont, nodes=[hand, quiet, going]), "")[0]
+assert problem(w, dict(cont, nodes=[hand, dict(clip, path=""), going]))[1] == clip["id"]
+start = node("open", path=str(root / "f.png"))
+both = dict(cont, nodes=[hand, clip, start, going], links=cont["links"] + [link(start, going, "image")])
+assert problem(w, both, "") == ("시작 이미지와 이어 만들 영상 중 하나만 이어 주세요.", going["id"])
+
 # A short script must never silently reduce a requested 28-clip film to 23.
 short_flow = dict(flow, id="short", nodes=[ask, dict(writer, count=28), flow["nodes"][-1]])
 def fox_lines(count):
@@ -299,6 +340,36 @@ def repeat_reply(messages, *args, **kwargs):
 with patch.object(w, "complete", repeat_reply, create=True):
     fixed = storyboard.request(w, storyboard.DRAFT, {"previous": [previous]}, [9], "test")
     assert fixed[0]["action"] == "The fox enters."
+
+# Common slips around a correct answer still read; a reply that cannot be read is kept.
+two = [dict(id=1, action="The fox sits.", end="Seated."), dict(id=2, action="The fox naps.", end="Asleep.")]
+plain = json.dumps(two)
+for reply in (
+    "Here are the clips:\n```json\n" + plain + "\n```\nDone.",
+    "<think>[draft]</think>" + plain,
+    plain.replace("}]", "},]").replace('"Seated."}', '"Seated.",}'),
+    json.dumps({"clips": [dict(two[1], id="2"), dict(two[0], id="clip 1"), dict(id=3, action="x", end="y")]}),
+    "Note [1] first. " + plain,
+    json.dumps([{k: v for k, v in r.items() if k != "id"} for r in two]),
+):
+    assert storyboard.decode(reply, [1, 2], "end") == two, reply
+for reply in ("[]", plain[:-30], json.dumps(two[:1]), json.dumps([dict(two[0], action=""), two[1]]),
+              json.dumps([two[0], {"action": "No id.", "end": "?"}])):
+    try:
+        storyboard.decode(reply, [1, 2], "end")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(reply)
+kept = Path(tempfile.mkdtemp()) / "failed-draft-0.txt"
+with patch.object(w, "complete", lambda *a, **k: "not json", create=True):
+    try:
+        storyboard.request(w, storyboard.DRAFT, {}, [1, 2], "test", failed=kept)
+    except ValueError as error:
+        assert "1~2" in str(error)
+    else:
+        raise AssertionError("unreadable reply accepted")
+assert kept.read_text("utf8") == "not json"
 
 checks, observed, released = [], [], []
 w.free_gpu = lambda: released.append(True)

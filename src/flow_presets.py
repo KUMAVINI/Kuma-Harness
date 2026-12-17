@@ -1,6 +1,7 @@
 """Workflow templates and per-step video settings."""
 
 import uuid
+import seedvr2
 from pathlib import Path
 from PySide6.QtWidgets import QFileDialog, QSpinBox
 from interface import btn, Switch
@@ -28,9 +29,10 @@ PRESETS = {
         "아래에 장면을 적고 실행하세요. 원본 AVI와 MP4가 모두 남습니다.",
     ),
     "animate": ("사진 → 영상 → MP4", "첫 사진을 선택하고 아래에 움직임을 적으세요."),
+    "seedvr2": ("SeedVR2 · 영상 2배 확대", "Kuma AVI를 선택하세요. SeedVR2 3B FP8로 확대하고 MP4로 저장합니다."),
     "smooth": (
         "기존 영상 → 60 FPS",
-        "영상 열기에서 Kuma AVI를 선택하세요. AI 재생성 없이 변환합니다.",
+        "영상 추가 상자에서 Kuma AVI를 선택하세요. AI 재생성 없이 변환합니다.",
     ),
     "pair": (
         "두 장면 이어 만들기",
@@ -83,13 +85,15 @@ def template(d, key):
         wire(src, n)
         return n
 
-    if key in ("smooth", "still", "audio", "merge"):
+    if key in ("smooth", "still", "audio", "merge", "seedvr2"):
         src = add("clip", 0, path=str(page.result or ""))
         if key == "still":
             dest = add("frame", 1, at="middle")
             wire(src, dest)
         else:
             dest = output(src, 1)
+            if key == "seedvr2":
+                dest["scale"] = "seedvr2x2"
             if key == "merge":
                 wire(add("clip", 0, 145), dest)
         select = dest if src["path"] and key != "merge" else src
@@ -273,7 +277,8 @@ def media_fields(d, n):
             )
         d.field(
             tr("해상도 키우기"),
-            d.select(n, "scale", [(tr("그대로"), 1)] + [(tr("{0}배", x), x) for x in (2, 3, 4)]),
+            d.select(n, "scale", [(tr("그대로"), 1)] + [(tr("{0}배", x), x) for x in (2, 3, 4)]
+                     + [(f"SeedVR2 · {f}×", key) for key, f in seedvr2.SCALES.items()]),
         )
     if n["fmt"] in ("mp4", "webm"):
         edit_number(d, n, "quality", tr("CRF · 낮을수록 고화질"), 0, 51)

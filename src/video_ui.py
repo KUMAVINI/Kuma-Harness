@@ -816,8 +816,8 @@ class VideoPage(QWidget):
 
     def add_model(self):
         """Use a MiniMax H3 finetune or merge as its own video model."""
-        from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
-        from model_store import MODELS, add_video, h3_file
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from model_store import inspect_h3
 
         path, _ = QFileDialog.getOpenFileName(
             self, tr("영상 모델 추가"), "", tr("영상 모델 (*.safetensors)")
@@ -825,27 +825,37 @@ class VideoPage(QWidget):
         if not path:
             return
         try:
-            turbo = h3_file(path)
+            self.register_h3(path, inspect_h3(path), self)
         except (OSError, ValueError, struct.error) as e:
             QMessageBox.warning(self, tr("영상 모델 추가"), str(e) or tr("MiniMax H3 영상 모델 파일이 아닙니다."))
-            return
-        if any(Path(info["files"][0]["dest"]) == Path(path) or (self.w.store.root / info["files"][0]["dest"]) == Path(path)
-               for info in MODELS.values() if info.get("kind") == "video"):  # fmt: skip
-            QMessageBox.information(self, tr("영상 모델 추가"), tr("이미 등록한 파일입니다."))
-            return
-        name, ok = QInputDialog.getText(self, tr("영상 모델 추가"), tr("표시 이름"), text=Path(path).stem[:60])
+
+    def register_h3(self, path, info, parent):
+        """One registration path for the model manager and Video Studio."""
+        from PySide6.QtWidgets import QInputDialog, QMessageBox
+        from model_store import MODELS, add_video
+
+        path = Path(path).resolve(strict=True)
+        for existing, item in MODELS.items():
+            if item.get("kind") == "video" and (self.w.store.root / item["files"][0]["dest"]).resolve() == path:
+                QMessageBox.information(parent, tr("영상 모델 추가"), tr("이미 등록한 파일입니다."))
+                return False
+        family = "MiniMax H3 · Ref2VA" if info["ref2va"] else "MiniMax H3"
+        name, ok = QInputDialog.getText(parent, tr("영상 모델 추가") + " · " + family,
+                                       tr("표시 이름"), text=path.stem[:60])
         name = name.strip()
         if not ok or not name:
-            return
-        if name in MODELS:
-            QMessageBox.information(self, tr("영상 모델 추가"), tr("같은 이름의 모델이 있습니다. 다른 이름을 쓰세요."))
-            return
-        add_video(path, name, turbo)
+            return False
+        if name in MODELS or self.w.model.findText(name) >= 0 or self.w.artModel.findText(name) >= 0:
+            QMessageBox.information(parent, tr("영상 모델 추가"), tr("같은 이름의 모델이 있습니다. 다른 이름을 쓰세요."))
+            return False
+        add_video(path, name, info["turbo"], ref2va=info["ref2va"])
         self.model.addItem(name)
-        self.model.setCurrentText(name)
+        if self.process is None:
+            self.model.setCurrentText(name)
         self.info.setText(
-            tr("{0}을(를) 추가했습니다 · {1}단계 · H3 인코더와 VAE를 함께 씁니다.", name, 8 if turbo else 20)
+            tr("{0}을(를) 추가했습니다 · {1}단계 · H3 인코더와 VAE를 함께 씁니다.", name, 8 if info["turbo"] else 20)
         )
+        return True
 
     def swap_size(self):
         size = self.requested_size()

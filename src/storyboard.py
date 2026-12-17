@@ -34,24 +34,58 @@ def writer(w, key):
         w.writerKey, w.writerHeat = previous
 
 
-def decode(reply, ids, field):
-    text = re.sub(r"(?is)<think>.*?</think>", "", reply).strip()
-    start = text.find("[")
-    if start < 0:
+FENCE = re.compile(r"```[a-zA-Z]*")
+TRAILING = re.compile(r",\s*([\]}])")
+NUMBER = re.compile(r"\d+")
+
+
+def arrays(text):
+    """Each JSON array of objects in a reply, so notes or a stray bracket around it do not hide it."""
+    decoder = json.JSONDecoder()
+    for found in re.finditer(r"\[", text):
+        rest = text[found.start():]
+        for chunk in (rest, TRAILING.sub(r"\1", rest)):  # Models often leave a comma before ] or }.
+            try:
+                value, _ = decoder.raw_decode(chunk)
+            except ValueError:
+                continue
+            if isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
+                yield value
+            break
+
+
+def pick(rows, ids, field):
+    """The requested clips by id, in order; rows without ids count only when they match one to one."""
+    by_id = {}
+    for row in rows:
+        num = NUMBER.search(str(row.get("id", "")))
+        if num:
+            by_id.setdefault(int(num.group()), row)
+    if all(num in by_id for num in ids):
+        rows = [by_id[num] for num in ids]
+    elif by_id or len(rows) != len(ids):
         raise ValueError
-    rows, _ = json.JSONDecoder().raw_decode(text[start:])
-    if len(rows) != len(ids):
-        raise ValueError
+    picked = []
     for row, num in zip(rows, ids):
-        if not isinstance(row, dict) or str(row.get("id")) != str(num):
-            raise ValueError
-        row["id"] = num
+        clean = {"id": num}
         for k in (field, "action"):
             value = row.get(k)
             if not isinstance(value, str) or not value.strip() or len(value) > 1200:
                 raise ValueError
-            row[k] = " ".join(value.split())
-    return [{k: row[k] for k in ("id", "action", field)} for row in rows]
+            clean[k] = " ".join(value.split())
+        picked.append({k: clean[k] for k in ("id", "action", field)})
+    return picked
+
+
+def decode(reply, ids, field):
+    text = re.sub(r"(?is)<think>.*?</think>", "", reply)
+    text = FENCE.sub("", text).strip()
+    for rows in arrays(text):
+        try:
+            return pick(rows, ids, field)
+        except ValueError:
+            continue
+    raise ValueError
 
 
 def repeated_actions(previous, rows):
@@ -72,8 +106,9 @@ def repeated_actions(previous, rows):
     return flagged
 
 
-def request(w, system, payload, ids, stage, images=()):
-    candidate = None
+def request(w, system, payload, ids, stage, images=(), failed=None):
+    """'failed' keeps the last unreadable reply on this PC, to see what went wrong."""
+    candidate = reply = None
     for attempt in range(2):
         w.check()
         instructions = system
@@ -110,6 +145,11 @@ def request(w, system, payload, ids, stage, images=()):
         payload = dict(payload, candidate_clips=rows, flagged_ids=repeated)
     if candidate:
         return candidate  # Optional refinement failed, but all requested clips are present.
+    if failed is not None and reply is not None:
+        try:
+            save_text(failed, reply)
+        except OSError:
+            pass
     raise ValueError(
         tr(
             "장면 {0}~{1} 응답 형식을 읽지 못했습니다. 다시 실행하거나 일반 모드를 선택하세요.",
@@ -160,6 +200,7 @@ def review(
                     + " "
                     + tr("장면 맥락 검수 · {0}~{1}/{2}", ids[0], ids[-1], len(lines))
                 ).strip(),
+                failed=folder / f"failed-review-{at}.txt",
             )
             temp = path.with_suffix(".tmp")
             temp.write_text(json.dumps(rows, ensure_ascii=False, indent=2), "utf8")
@@ -300,6 +341,7 @@ def write_scenes(w, key, folder, n, idea, instruction, seconds, images):
             payload,
             ids,
             tr("장면 작성 · {0}~{1}/{2}", ids[0], ids[-1], total),
+            failed=folder / f"failed-draft-{at}.txt",
         )
         save_text(path, json.dumps(rows, ensure_ascii=False, indent=2))
         result.extend(rows)

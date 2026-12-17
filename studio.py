@@ -789,6 +789,7 @@ class Studio(Jobs, QMainWindow):
             self.files_access.project = self.folder
         for widget in (self.files, self.hint, self.search, self.closeProject):
             widget.show()
+        self.sideFiller.hide()  # The file list takes the room now.
         self.refresh_recent()
         self.terminalButton.setEnabled(True)
         self.project.setToolTip(str(self.folder) + "  ·  Ctrl+O")
@@ -855,6 +856,7 @@ class Studio(Jobs, QMainWindow):
             self.files_access.project = None
         for widget in (self.files, self.hint, self.search, self.closeProject):
             widget.hide()
+        self.sideFiller.show()
         self.terminalButton.setEnabled(False)
         self.project.setText(tr("  프로젝트 열기"))
         self.project.setToolTip(tr("프로젝트 열기 · Ctrl+O"))
@@ -3029,7 +3031,7 @@ class Studio(Jobs, QMainWindow):
                     out = self.extras.enlarge_file(
                         picture,
                         self.extraJob["upscale"],
-                        self.extras.upscaler(self.imageEntry),
+                        self.extras.upscaler(self.imageEntry, self.extraJob.get("upscale_kind")),
                     )
                 emit("image", str(out))
                 return

@@ -142,6 +142,13 @@ with tempfile.TemporaryDirectory() as tmp:
             show.assert_not_called()
         assert "자동으로 받을 수 없습니다" in d.info.text() and d.process is None
     assert EROS not in w.store.dialog.rows and H3 in w.store.dialog.rows
+    # Not listed even with its files here; they still work for making videos.
+    from model_store import StoreDialog
+
+    with patch.object(w.store, "missing", return_value=[]):
+        here = StoreDialog(w.store)
+        assert EROS not in here.rows and H3 in here.rows
+        here.deleteLater()
     with patch.object(w.store, "missing", return_value=[]):
         d.refresh()
         d.start.click()

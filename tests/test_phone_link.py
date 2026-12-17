@@ -546,7 +546,8 @@ with patch.object(studio, "models", lambda: ""):
 
     # The model of each box, picked from the phone and saved as the PC would.
     writer = wf.node("novel")
-    story["nodes"].append(writer)
+    hand = wf.node("scene_text", parts=["여우가 깬다.", ""])
+    story["nodes"] += [writer, hand]
     fake_models = {"WAI": {}, "Turbo": {"turbo": True}}
     saved = []
 
@@ -605,6 +606,16 @@ with patch.object(studio, "models", lambda: ""):
             assert setting("length", writer["id"], bad)["status"] == 409, bad
         assert box("flow-story", writer["id"])["chapters"] == 37 and len(saved) == 4
         assert request(port, "POST", "/api/flow/length", {"id": "flow-story", "node": writer["id"], "value": 800})["status"] == 401
+        # Scenes written by hand, read and changed from the phone.
+        assert box("flow-story", hand["id"])["parts"] == ["여우가 깬다.", ""] and box("flow-story", writer["id"])["parts"] is None
+        assert box("flow-story", hand["id"])["pick"] is None
+        assert setting("parts", hand["id"], ["여우가 깬다.", "여우가 달린다."])["status"] == 200
+        assert box("flow-story", hand["id"])["parts"] == ["여우가 깬다.", "여우가 달린다."] and len(saved) == 5
+        for bad in ([], "x", [1], ["a"] * 121, ["x" * 4001], None):
+            assert setting("parts", hand["id"], bad)["status"] == 409, bad
+        assert setting("parts", writer["id"], ["a"])["status"] == 409  # Not a scene box.
+        assert request(port, "POST", "/api/flow/parts", {"id": "flow-story", "node": hand["id"], "value": ["a"]})["status"] == 401
+        assert len(saved) == 5
     w.workflows.items = kept_flows
 
     # What is refused, with the reason.

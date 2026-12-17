@@ -56,6 +56,25 @@ with tempfile.TemporaryDirectory() as temp:
     assert sum(b.isVisible() for b in w.quick) == 4
     assert w.recentScroll.verticalScrollBar().maximum() > 0
 
+    # Without a project the rows stay together at the top, with the room below them.
+    w.resize(1280, 1500)  # A tall window has the most room to spread them.
+    QTest.qWait(100)
+
+    def top(widget):
+        return widget.mapTo(area.widget(), widget.rect().topLeft()).y()
+
+    def low(widget):
+        return top(widget) + widget.height()
+
+    title = next(x for x in w.recentBox.findChildren(studio.QLabel) if x.text() == "대화 목록")
+    project_title = next(x for x in area.widget().findChildren(studio.QLabel) if x.text() == "프로젝트")
+    assert title.height() < title.sizeHint().height() + 10, title.height()  # Not stretched, its text in the middle.
+    assert top(w.recentScroll) - top(title) < 50, (top(title), top(w.recentScroll))
+    assert top(project_title) - low(w.recentScroll) < 40, (low(w.recentScroll), top(project_title))
+    assert top(w.sideFiller) - low(w.project) < 20 and w.sideFiller.height() > 100
+    w.resize(1280, 860)
+    QTest.qWait(100)
+
     # The sidebar bin removes that conversation, and the next one takes its place.
     second = w.quick[1].target
     w.quick[1].parentWidget().findChild(studio.QPushButton, "bin").click()

@@ -167,6 +167,7 @@ Open **Advanced** in the Image Studio settings. Everything is automatic or off u
 - **Find tags** in the generation settings searches JSON tag collections. Pick a file, category or section on the left and search by name or prompt. Click an entry to add its prompt to the description (tags already there are not added twice), and again to take it out. Entries with a prompt 2 offer it on right-click. What you put in gathers under **Picked tags** on the right; take one out with ×, or all with **Clear all**. Files added with **Tag file → Import JSON tag file** or by dropping are copied as they are into `Image/tags`. Make your own with **Tag file → New tag file**, then put in categories, sections, names, prompts and example pictures one by one with **Add tag**. **Save and add another** keeps the category for the next one. Right-click a tag to edit or delete it; the rest of the file is left as it was. The JSON you make can be shared as it is. The format is JSON with `sections` holding `name`, `category` and `rows`; in each row `tag` is the name, `desc` the prompt, `desc2` prompt 2 and `img` the example picture.
 - **Highres fix** redraws at a larger size. **Upscale result** enlarges the finished image with Real-ESRGAN (85 MB, downloaded when first needed).
 - The **Upscale** button under the image makes the shown image 2× or 4× larger. **Upscale an image from the PC** works on any other image too, and saves the result in the output folder. The upscale model is chosen automatically, or set it to photos or drawings · anime yourself. The original is kept. Images larger than about 2.5 megapixels (around 1600 × 1600) cannot be upscaled.
+- With an NVIDIA GPU you can also pick **NVIDIA PiD 1.5 · CUDA** as the upscale model. The app does not download it: it works only after you install the [PiD](https://huggingface.co/nvidia/PiD) code and weights in `Image/PiD` yourself. The workflow **Enlarge** box offers it too.
 - **Paint area to change** appears when you edit an image with a regular SDXL model such as WAI. Only the painted part is drawn again.
 
 Editing by instruction with Krea 2 does not use these options, except **Upscale result**.
@@ -201,6 +202,12 @@ A **Video** box makes a video from words or an image. **Take a frame** picks the
 A **Long video** box treats each line of the text joined to it as one scene, makes the scenes in turn and joins them into one video. Each scene starts from the last 22 frames of the one before, picture and sound, so the seams don't show. A **Write · LLM** box uses the model chosen for chat to split a story into scenes, polish a prompt, or follow your own instruction, and frees the GPU before the next step. Pick the template **Story → long video → MP4** and type a one-line story. On an RTX 5070, three 2.3-second scenes at 320 × 192 with 10Eros (5.2 s in total) took about 5 minutes.
 
 The template **Story → 1-minute video → MP4** splits a story into 14 scenes for a video of about one minute. Change the number of scenes or the scene length in the long video box and it shows the finished length right away.
+
+In the **Scenes by hand** box you write what happens in each scene yourself. **Add scene** adds a field and × removes one; joined to a long video box, each field becomes one scene. The phone page can edit it too.
+
+**Continue a video you already made:** press **Choose a video to continue** in the long video box, or join an **Add video** box and choose a Kuma AVI. New scenes start from its last frame and are saved after the original as `…-continued.avi`. The size must match the original, and it must have sound.
+
+Image and video boxes show a small preview of the chosen file or the last result.
 
 ![Novel workflow](docs/images/workflow-en.png)
 
@@ -250,7 +257,7 @@ Use **Turn into video** in Image studio to set the current image as the first fr
 
 Open **Video studio** and select MiniMax H3. Download missing files from the model list.
 
-10Eros Max v1.0 is not offered for download in the app. It appears in the list only if you already have its files.
+10Eros Max v1.0 is not offered for download in the app and is not shown in the model list. If you already have its files, you can pick it in Video studio.
 
 Describe the scene and motion. Optionally open an image or use a studio image as the first frame; **Use studio image** lists the images made recently as pictures to choose from. Check the center crop in the preview. Start with 512 × 288 and 0.92 s. To go on from a finished video, pick a frame with the slider and press **New video from this frame**. Choose whether to generate audio. **Create video** unloads the chat model started by the app. Use **Open video** to play the result or **Video folder** to find previous clips in `Outputs/Videos` (24 FPS AVI). Try 320 × 192 if memory is tight.
 
@@ -261,6 +268,8 @@ Describe the scene and motion. Optionally open an image or use a studio image as
 **GIF converter:** **GIF converter** at the top of Video studio turns a video into a GIF, or a GIF into a video. For a GIF, choose the frame rate (8 to 24), the width and how much of the start to use; sound is dropped. For a video, choose how many times the GIF repeats and it is saved as MP4. Results go to `Outputs/Videos/GIF` and the original is not changed. The **Export** box in workflows can make a GIF too. `ffmpeg.exe` must be in the install folder's `Image` folder or on PATH.
 
 ![GIF converter](docs/images/gif-en.png)
+
+**SeedVR2 video upscaling:** the upscale menu of the video editor, MP4 export and the workflow template **SeedVR2 · Upscale video 2×** make a video 2× or 4× larger with SeedVR2 3B. It needs an NVIDIA GPU and is not downloaded by the app: it works only after you install the [ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) engine, its Python environment, the 3B FP8 model and the VAE in `Image/SeedVR2` yourself. On a 12 GB GPU, try 2× on a short part first. Other models are unloaded first to free GPU memory.
 
 ## 3. File access and connected programs
 

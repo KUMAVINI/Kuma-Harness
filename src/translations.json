@@ -2315,9 +2315,9 @@
   "en": "Redraws at a larger size to add detail. Uses more time and VRAM.",
   "zh": "放大重绘以增加细节，会占用更多时间和显存。"
  },
- "완성된 이미지를 Real-ESRGAN으로 키웁니다. 원본도 남습니다.": {
-  "en": "Enlarges the finished image with Real-ESRGAN. The original is kept.",
-  "zh": "用 Real-ESRGAN 放大完成的图像，并保留原图。"
+ "선택한 확대 모델로 이미지를 키웁니다. 원본도 남습니다.": {
+  "en": "Enlarges the image with the selected upscaler. The original is kept.",
+  "zh": "使用选定的模型放大图像，并保留原图。"
  },
  "고해상도 보정": {
   "en": "Highres fix",
@@ -6386,5 +6386,377 @@
  "대화 목록": {
   "en": "Chats",
   "zh": "对话列表"
+ },
+ "모델마다 따로 저장됩니다. 대화에서 쓰는 모델은 바뀌지 않습니다.": {
+  "en": "Saved for each model. The model used in the chat does not change.",
+  "zh": "每个模型单独保存。对话中使用的模型不会改变。"
+ },
+ "H3 영상 모델에 필요한 가중치가 빠져 있습니다. 전체 체크포인트를 선택하세요.": {
+  "en": "Some H3 video weights are missing. Select a complete checkpoint.",
+  "zh": "缺少部分 H3 视频权重。请选择完整的检查点。"
+ },
+ "MiniMax H3 영상 또는 SDXL, Krea 2, Anima 이미지 모델을 선택하세요. LoRA, VAE 단독 파일은 지원하지 않습니다.": {
+  "en": "Select a MiniMax H3 video model or an SDXL, Krea 2 or Anima image model. Standalone LoRA and VAE files are not supported here.",
+  "zh": "请选择 MiniMax H3 视频模型或 SDXL、Krea 2、Anima 图像模型。此处不支持单独的 LoRA 或 VAE 文件。"
+ },
+ "'장편 영상' 상자에 이으면 그 상자의 장면 길이로 다시 계산합니다.": {
+  "en": "Join it to a 'Long video' box to recount with that box's scene length.",
+  "zh": "连接到“长视频”框后，会按该框的场景长度重新计算。"
+ },
+ "장면 {0}": {
+  "en": "Scene {0}",
+  "zh": "场景 {0}"
+ },
+ "장면별 글쓰기": {
+  "en": "Scenes by hand",
+  "zh": "逐场景手写"
+ },
+ "장면 {0}개": {
+  "en": "{0} scenes",
+  "zh": "{0} 个场景"
+ },
+ "장면마다 칸 하나에 적습니다. '장편 영상' 상자에 이으면 칸 하나가 장면 하나가 됩니다.": {
+  "en": "Write each scene in its own field. Joined to a 'Long video' box, each field becomes one scene.",
+  "zh": "每个场景写在一个栏里。连接到“长视频”框后，每一栏就是一个场景。"
+ },
+ "장면 {0}에서 일어나는 일": {
+  "en": "What happens in scene {0}",
+  "zh": "场景 {0} 中发生的事"
+ },
+ "장면 {0} 지우기": {
+  "en": "Remove scene {0}",
+  "zh": "删除场景 {0}"
+ },
+ "장면 추가": {
+  "en": "Add scene",
+  "zh": "添加场景"
+ },
+ "이어 만들 영상을 읽지 못했습니다. 하네스에서 만든 AVI를 고르세요.": {
+  "en": "Could not read the video to continue. Choose an AVI made in this app.",
+  "zh": "无法读取要续接的视频。请选择本程序生成的 AVI。"
+ },
+ "이어 만들 영상은 {0}×{1}입니다. '장편 영상'의 해상도를 같게 맞춰 주세요.": {
+  "en": "The video to continue is {0}×{1}. Set the 'Long video' resolution to match.",
+  "zh": "要续接的视频为 {0}×{1}。请将“长视频”的分辨率设为相同。"
+ },
+ "이어 만들 영상에 소리가 없습니다. 소리가 있는 영상을 고르세요.": {
+  "en": "The video to continue has no sound. Choose one with sound.",
+  "zh": "要续接的视频没有声音。请选择有声音的视频。"
+ },
+ "시작 이미지와 이어 만들 영상 중 하나만 이어 주세요.": {
+  "en": "Join either a starting image or a video to continue, not both.",
+  "zh": "请只连接起始图像或要续接的视频中的一个。"
+ },
+ "먼저 AVI 파일을 선택하세요.": {
+  "en": "Choose an AVI file first.",
+  "zh": "请先选择 AVI 文件。"
+ },
+ "이은 영상의 마지막 장면에서 이어 만들고, 끝나면 그 영상 뒤에 붙입니다. 해상도를 이은 영상과 같게 맞추세요.": {
+  "en": "Continues from the last frame of the joined video and adds the result after it. Use the same resolution as that video.",
+  "zh": "从所连接视频的最后一帧接着生成，完成后接在该视频后面。请使用与该视频相同的分辨率。"
+ },
+ "비운 장면은 저장할 때 빠집니다.": {
+  "en": "Empty scenes are left out when you save.",
+  "zh": "保存时会去掉空的场景。"
+ },
+ "장면별 글쓰기 상자가 아닙니다.": {
+  "en": "This is not a 'Scenes by hand' box.",
+  "zh": "这不是“逐场景手写”框。"
+ },
+ "장면 글을 읽지 못했습니다. 다시 저장하세요.": {
+  "en": "Could not read the scenes. Save again.",
+  "zh": "无法读取场景内容。请重新保存。"
+ },
+ "장면은 1~{0}개까지 적을 수 있습니다.": {
+  "en": "You can write 1 to {0} scenes.",
+  "zh": "可以写 1~{0} 个场景。"
+ },
+ "한 장면은 {0}자까지 적을 수 있습니다.": {
+  "en": "A scene can have up to {0} characters.",
+  "zh": "每个场景最多 {0} 个字。"
+ },
+ "기존 영상을 고르면 그 영상의 뒷부분을 이어 만듭니다.": {
+  "en": "Choose an existing video to make what comes after it.",
+  "zh": "选择已有视频，即可续写它之后的内容。"
+ },
+ "이어 만들 영상 고르기": {
+  "en": "Choose a video to continue",
+  "zh": "选择要续接的视频"
+ },
+ "이어 만들 영상 바꾸기": {
+  "en": "Change the video to continue",
+  "zh": "更换要续接的视频"
+ },
+ "이어 만들 영상 선택": {
+  "en": "Video to continue",
+  "zh": "选择要续接的视频"
+ },
+ "시작 이미지 연결은 뺐습니다. 이은 영상의 마지막 장면에서 시작합니다.": {
+  "en": "The start picture was unlinked. The film starts from the last frame of the video.",
+  "zh": "已断开起始图像。将从所连接视频的最后一帧开始。"
+ },
+ "영상 추가": {
+  "en": "Add video",
+  "zh": "添加视频"
+ },
+ "영상 추가 상자에서 Kuma AVI를 선택하세요. AI 재생성 없이 변환합니다.": {
+  "en": "Choose a Kuma AVI in the 'Add video' box. It is converted without being redrawn by AI.",
+  "zh": "请在“添加视频”框中选择 Kuma AVI。不经 AI 重绘直接转换。"
+ },
+ "SeedVR2 · 영상 2배 확대": {
+  "en": "SeedVR2 · Upscale video 2×",
+  "zh": "SeedVR2 · 视频放大 2 倍"
+ },
+ "Kuma AVI를 선택하세요. SeedVR2 3B FP8로 확대하고 MP4로 저장합니다.": {
+  "en": "Choose a Kuma AVI. SeedVR2 3B FP8 upscales it and saves an MP4.",
+  "zh": "选择 Kuma AVI。使用 SeedVR2 3B FP8 放大并保存为 MP4。"
+ },
+ "SeedVR2 · CUDA 영상 확대 중": {
+  "en": "SeedVR2 · Upscaling video on CUDA",
+  "zh": "SeedVR2 · 正在使用 CUDA 放大视频"
+ },
+ "현재 생성이 끝난 뒤 SeedVR2를 실행하세요.": {
+  "en": "Wait for generation to finish before starting SeedVR2.",
+  "zh": "请在生成结束后运行 SeedVR2。"
+ },
+ "자동 · {0}스텝": {
+  "en": "Auto · {0} steps",
+  "zh": "自动 · {0} 步"
+ },
+ "1~200스텝을 입력하세요. 0은 모델 기본값입니다. 모든 장면과 재시도에 적용됩니다.": {
+  "en": "Enter 1 to 200 steps. 0 uses the model default. Applies to every scene and retry.",
+  "zh": "请输入 1~200 步。0 表示使用模型默认值。适用于所有场景和重试。"
+ },
+ "대화 전체 삭제 · 답변과 대기를 취소하고 휴지통으로 이동": {
+  "en": "Delete the whole chat · cancels the answer and the queue and moves it to the Recycle Bin",
+  "zh": "删除整个对话 · 取消回答和排队并移到回收站"
+ },
+ "다시 만들 장면은 1~{0} 사이로 선택하세요.": {
+  "en": "Choose a scene from 1 to {0} to make again.",
+  "zh": "请选择 1~{0} 之间要重新生成的场景。"
+ },
+ "같은 입력과 설정으로 먼저 전체 영상을 만드세요.": {
+  "en": "First make the whole video with the same inputs and settings.",
+  "zh": "请先用相同的输入和设置生成完整视频。"
+ },
+ "장면 {0} · 화면 변화가 커서 다시 생성 중 ({1}/{2})": {
+  "en": "Scene {0} · the picture changed a lot, making it again ({1}/{2})",
+  "zh": "场景 {0} · 画面变化较大，正在重新生成（{1}/{2}）"
+ },
+ "장면 {0}~{1} 응답 형식을 읽지 못했습니다. 다시 실행하거나 일반 모드를 선택하세요.": {
+  "en": "Could not read the reply for scenes {0} to {1}. Run again or choose the normal mode.",
+  "zh": "无法读取场景 {0}~{1} 的回复格式。请重新运行或选择普通模式。"
+ },
+ "전체 줄거리와 인물·공간 설정 작성": {
+  "en": "Writing the whole plot, characters and places",
+  "zh": "正在撰写完整情节以及人物和场所设定"
+ },
+ "장면 작성 · {0}~{1}/{2}": {
+  "en": "Writing scenes · {0} to {1} of {2}",
+  "zh": "撰写场景 · {0}~{1}/{2}"
+ },
+ "전체 줄거리가 비어 있습니다. 다시 실행하세요.": {
+  "en": "The plot is empty. Run again.",
+  "zh": "完整情节为空。请重新运行。"
+ },
+ "검수 {0}/{1}회": {
+  "en": "Review {0} of {1}",
+  "zh": "检查 {0}/{1} 次"
+ },
+ "직전 화면 분석 · {0}번 장면 보정": {
+  "en": "Reading the previous frame · adjusting scene {0}",
+  "zh": "分析上一画面 · 修正第 {0} 个场景"
+ },
+ "장면 맥락 검수 · {0}~{1}/{2}": {
+  "en": "Checking scene continuity · {0} to {1} of {2}",
+  "zh": "检查场景连贯性 · {0}~{1}/{2}"
+ },
+ "태그 새로고침 · 옵시디언 및 로컬 DB": {
+  "en": "Refresh tags · Obsidian and local DB",
+  "zh": "刷新标签 · Obsidian 和本地数据库"
+ },
+ "원문과 이미지 보기": {
+  "en": "Show source text and images",
+  "zh": "查看原文和图片"
+ },
+ "원본 폴더 열기": {
+  "en": "Open source folder",
+  "zh": "打开原始文件夹"
+ },
+ "프롬프트 복사": {
+  "en": "Copy prompt",
+  "zh": "复制提示词"
+ },
+ "최근 결과 · 실제 생성 프롬프트": {
+  "en": "Last result · prompts actually used",
+  "zh": "最近结果 · 实际生成提示词"
+ },
+ "최근 결과 · 연결부 비교": {
+  "en": "Last result · joins compared",
+  "zh": "最近结果 · 衔接处对比"
+ },
+ "{0}번 장면": {
+  "en": "Scene {0}",
+  "zh": "第 {0} 个场景"
+ },
+ "이 장면부터 다시 만들도록 설정": {
+  "en": "Set to make again from this scene",
+  "zh": "设为从此场景重新生成"
+ },
+ "확인 권장": {
+  "en": "Worth checking",
+  "zh": "建议检查"
+ },
+ "변화 작음": {
+  "en": "Small change",
+  "zh": "变化较小"
+ },
+ "· 재시도 {0}회": {
+  "en": "· {0} retries",
+  "zh": "· 重试 {0} 次"
+ },
+ "{0}번 장면 · {1}": {
+  "en": "Scene {0} · {1}",
+  "zh": "第 {0} 个场景 · {1}"
+ },
+ "장면 파일을 읽을 수 없습니다.": {
+  "en": "Cannot read the scene file.",
+  "zh": "无法读取场景文件。"
+ },
+ "대본 연속성": {
+  "en": "Script continuity",
+  "zh": "剧本连贯性"
+ },
+ "전개 속도": {
+  "en": "Pace",
+  "zh": "节奏"
+ },
+ "카메라 움직임": {
+  "en": "Camera movement",
+  "zh": "镜头运动"
+ },
+ "대본 검수 횟수": {
+  "en": "Script reviews",
+  "zh": "剧本检查次数"
+ },
+ "먼저 줄거리와 인물·공간을 정하고 직전 장면의 동작과 소품을 이어 씁니다. 검수 횟수가 늘면 작성 시간이 길어집니다.": {
+  "en": "First sets the plot, characters and places, then carries on the actions and props of the scene before. More reviews take longer to write.",
+  "zh": "先确定情节、人物和场所，再延续上一场景的动作和道具。检查次数越多，撰写时间越长。"
+ },
+ "생성 스텝 수": {
+  "en": "Steps",
+  "zh": "生成步数"
+ },
+ "스토리 연속성": {
+  "en": "Story continuity",
+  "zh": "故事连贯性"
+ },
+ "그림체·인물 유지": {
+  "en": "Keep the style and characters",
+  "zh": "保持画风和人物"
+ },
+ "일반 · 한 번에 작성": {
+  "en": "Normal · all at once",
+  "zh": "普通 · 一次写完"
+ },
+ "강화 · 최대 8장면씩": {
+  "en": "Stronger · up to 8 scenes at a time",
+  "zh": "加强 · 每次最多 8 个场景"
+ },
+ "정밀 · 최대 4장면씩": {
+  "en": "Precise · up to 4 scenes at a time",
+  "zh": "精细 · 每次最多 4 个场景"
+ },
+ "작성한 장면을 추가 검수 없이 그대로 사용합니다.": {
+  "en": "Uses the written scenes as they are, without another review.",
+  "zh": "直接使用写好的场景，不再额外检查。"
+ },
+ "글쓰기 단계에서 외형을 한 번 분석해 모든 장면에 적용합니다. 기준 이미지는 글쓰기와 장편 영상 양쪽에 연결하세요.": {
+  "en": "Reads the looks once while writing and applies them to every scene. Join the reference image to both the writing and the long video boxes.",
+  "zh": "在撰写阶段分析一次外观并应用到所有场景。请把参考图片同时连接到撰写和长视频方框。"
+ },
+ "연결부 변화가 클 때": {
+  "en": "When a join changes a lot",
+  "zh": "衔接处变化较大时"
+ },
+ "연결부 색감 보정": {
+  "en": "Match colors at joins",
+  "zh": "校正衔接处色调"
+ },
+ "재생성 시작점": {
+  "en": "Make again from",
+  "zh": "重新生成起点"
+ },
+ "같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 선택한 장면과 그 뒤를 다시 만들며 재시도 시 생성 시간이 늘어납니다.": {
+  "en": "Keeps the in-between files for the same inputs and settings on disk. Makes the chosen scene and those after it again; retries make it take longer.",
+  "zh": "在磁盘上保留相同输入和设置的中间文件。重新生成所选场景及其后的场景，重试会增加生成时间。"
+ },
+ "느리게": {
+  "en": "Slow",
+  "zh": "慢"
+ },
+ "빠르게": {
+  "en": "Fast",
+  "zh": "快"
+ },
+ "자연스럽게": {
+  "en": "Natural",
+  "zh": "自然"
+ },
+ "검수 안 함": {
+  "en": "No review",
+  "zh": "不检查"
+ },
+ "장면 길이가 같으면 글쓰기에서 만든 대본과 상태를 그대로 사용합니다. 검수 횟수는 글쓰기에서 정하세요.": {
+  "en": "If the scene length is the same, the script and state from writing are used as they are. Set the number of reviews in the writing box.",
+  "zh": "场景长度相同时，直接使用撰写阶段生成的剧本和状态。检查次数请在撰写方框中设置。"
+ },
+ "동작을 여러 장면에 나눠 대본을 검수하고 위치·소품·카메라 상태를 다음 장면으로 넘깁니다.": {
+  "en": "Splits actions over several scenes, reviews the script and passes position, props and camera on to the next scene.",
+  "zh": "把动作分到多个场景，检查剧本，并把位置、道具和镜头状态传给下一个场景。"
+ },
+ "이전 결과 사용 · 중단 시 이어서": {
+  "en": "Use earlier results · resume if stopped",
+  "zh": "使用之前的结果 · 中断后继续"
+ },
+ "연속성 강화": {
+  "en": "Stronger continuity",
+  "zh": "加强连贯性"
+ },
+ "정밀 연속성 · Vision": {
+  "en": "Precise continuity · Vision",
+  "zh": "精细连贯性 · Vision"
+ },
+ "{0}번 장면부터 다시 생성": {
+  "en": "Make again from scene {0}",
+  "zh": "从第 {0} 个场景重新生成"
+ },
+ "{0}회": {
+  "en": "{0} times",
+  "zh": "{0} 次"
+ },
+ "검사만": {
+  "en": "Check only",
+  "zh": "仅检查"
+ },
+ "최대 1회 재시도": {
+  "en": "Retry up to once",
+  "zh": "最多重试 1 次"
+ },
+ "최대 2회 재시도": {
+  "en": "Retry up to twice",
+  "zh": "最多重试 2 次"
+ },
+ "생성할 장면 설명이 없습니다.": {
+  "en": "There are no scene descriptions to make.",
+  "zh": "没有要生成的场景描述。"
+ },
+ "맥락 검수에 사용할 글쓰기 모델을 선택하세요.": {
+  "en": "Choose the writing model to use for the continuity check.",
+  "zh": "请选择用于连贯性检查的撰写模型。"
+ },
+ "요청한 {0}장면 중 {1}장면만 작성되어 영상 생성을 중단했습니다. 대본 연속성 강화 모드를 사용해 보세요.": {
+  "en": "Only {1} of the {0} scenes asked for were written, so the video was stopped. Try the stronger script continuity mode.",
+  "zh": "请求的 {0} 个场景中只写出了 {1} 个，已停止生成视频。请尝试加强剧本连贯性模式。"
  }
 }

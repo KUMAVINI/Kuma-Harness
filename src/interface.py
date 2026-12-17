@@ -721,7 +721,10 @@ def build(w, models, out):
     w.files.setMinimumHeight(120)
     for x in (w.files, w.hint, w.search):
         x.hide()
-    cp.addStretch(0)
+    # Takes the room below while no project is open, so the rows stay together at the top.
+    w.sideFiller = QWidget()
+    w.sideFiller.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+    cp.addWidget(w.sideFiller, 1)
     cp.setAlignment(Qt.AlignTop)
     cp.setSizeConstraint(QLayout.SetMinimumSize)
     scrollCode = QScrollArea()

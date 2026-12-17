@@ -1,6 +1,7 @@
 """Local video controls. Resource paths and prompts stay in the current session."""
 
 from datetime import datetime
+import seedvr2
 from pathlib import Path
 from PySide6.QtCore import QProcess, Qt
 from PySide6.QtWidgets import (
@@ -440,8 +441,13 @@ def export(page, clips, opts):
     folder = page.folder / "Exports" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     frames = sum(len(index_video(p)[1]) for p in clips)
     cmds, dest = media_jobs(page.w.store.root, clips, folder, frames=frames, **opts)
-    runner = Runner(page, cmds, folder, "로컬 내보내기")
-    runner.exec()
+    if any(seedvr2.is_job(cmd) for cmd in cmds):
+        seedvr2.prepare(page.w)
+    try:
+        runner = Runner(page, cmds, folder, "로컬 내보내기")
+        runner.exec()
+    finally:
+        seedvr2.clean_intermediates(folder)
     if runner.success and any(
         p.stat().st_size for p in folder.glob(dest.name.replace("%06d", "*"))
     ):
@@ -469,7 +475,9 @@ class Export(Panel):
             ["FFmpeg 움직임 보간 · CPU", "프레임 복제", "RIFE · 로컬 모델 필요"]
         ):
             method.setItemText(i, t)
-        self.add("scale", "해상도 키우기 (배)", [1, 2, 3, 4])
+        scale = self.add("scale", "해상도 키우기 (배)", [1, 2, 3, 4])
+        for key, factor in seedvr2.SCALES.items():
+            scale.addItem(f"SeedVR2 · {factor}× (CUDA)", key)
         self.add("quality", "MP4 / WebM CRF · 낮을수록 고품질", (0, 51), 18)
         self.add(
             "audio",

@@ -2,6 +2,7 @@
 
 import re
 import json
+import struct
 import copy
 import uuid
 from pathlib import Path
@@ -69,12 +70,15 @@ from workflows import (
     node,
     png,
     problem,
+    scene_lines,
     titles,
 )
 
 WIDTH, TOP, PICTURE = 190, 32, 104
 GAP = 60  # Between boxes placed by the app.
 COLORS = {"text": "#8cc6ff", "image": "#ffb473", "video": "#c7a6ff"}
+PREVIEWED = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".avi")  # Files a box can show.
+PREVIEWS_KEPT = 400
 EDGE = {"running": "#ffb473", "done": "#72d9b5", "wrong": "#ff8585"}
 
 
@@ -99,6 +103,8 @@ def film_length(flow, n):
             count += a["count"]
         elif a["type"] == "text":
             count += len(scenes_in([a["words"]]))
+        elif a["type"] == "scene_text":
+            count += len(scenes_in([scene_lines(a)]))
         elif a["type"] in ("ask", "novel", "write"):
             return None, 0  # Known only when it runs.
     return count, total_frames(n["frames"], count) / FPS
@@ -167,6 +173,35 @@ class AskBox(PromptBox):
         if self.source.text() != self.text():
             self.setPlainText(self.source.text())
 
+SMALL = {}  # (file, time, size): picture. A long AVI is slow to read each time the chart is drawn.
+
+
+def small_picture(file):
+    """The picture a box shows for a file: the middle of a video. None if it cannot be read."""
+    try:
+        stat = Path(file).stat()
+    except OSError:
+        return None
+    key = (str(file), stat.st_mtime_ns, stat.st_size)
+    if key not in SMALL:
+        if str(file).lower().endswith(".avi"):
+            try:
+                image = frame_image(Path(file), "middle").scaled(
+                    WIDTH - 24, PICTURE, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                )
+            except (OSError, ValueError, struct.error):
+                image = QImage()
+        else:
+            reader = QImageReader(str(file))
+            reader.setScaledSize(reader.size().scaled(WIDTH - 24, PICTURE, Qt.KeepAspectRatio))
+            image = reader.read()
+        picture = QPixmap.fromImage(image)
+        if len(SMALL) > 200:
+            SMALL.clear()
+        SMALL[key] = None if picture.isNull() else picture
+    return SMALL[key]
+
+
 class Box(QGraphicsItem):
     """One step on the chart."""
 
@@ -204,7 +239,7 @@ class Box(QGraphicsItem):
         if n["type"] == "open":
             return [Path(n["path"]).name if n["path"] else tr("스튜디오 이미지")]
         if n["type"] == "enlarge":
-            return [tr("{0}배", n["factor"])]
+            return [("NVIDIA PiD · " if n.get("upscale_kind") == "pid" else "") + tr("{0}배", n["factor"])]
         if n["type"] == "write":
             task = self.canvas.window_.tasks()[n["task"]]
             if n["task"] == "scenes":
@@ -215,6 +250,9 @@ class Box(QGraphicsItem):
             shown = self.written.splitlines()[:3] if self.written else []
             about = tr("{0}장 · 장마다 약 {1}단어", n["chapters"], n["length"])
             return [about] + (shown or ([short(n["words"])] if n["words"].strip() else []))
+        if n["type"] == "scene_text":
+            filled = [short(x) for x in n["parts"] if x.strip()]
+            return [tr("장면 {0}개", len(filled))] + filled[:3] if filled else [tr("비어 있음")]
         if n["type"] == "long_video":
             from long_video import new_frames
 
@@ -316,21 +354,30 @@ class Box(QGraphicsItem):
             if file.endswith(".txt"):
                 self.update()
                 return
-            if file.endswith(".avi"):
-                try:
-                    image = frame_image(Path(file), "middle").scaled(
-                        WIDTH - 24, PICTURE, Qt.KeepAspectRatio, Qt.SmoothTransformation
-                    )
-                except (OSError, ValueError):
-                    image = QImage()
-            else:
-                reader = QImageReader(file)
-                size = reader.size().scaled(WIDTH - 24, PICTURE, Qt.KeepAspectRatio)
-                reader.setScaledSize(size)
-                image = reader.read()
-            picture = QPixmap.fromImage(image)
-            self.picture = None if picture.isNull() else picture
+            self.picture = small_picture(file)
         self.update()
+
+    def show_saved(self):
+        """Before a run: the picture or video a box opens, or its last result still on disk."""
+        n = self.n
+        if n["type"] == "open" and not n["path"]:  # The studio's picture, as the run will use it.
+            image = self.canvas.window_.source_image()
+            if image is not None and not image.isNull():
+                small = image.scaled(WIDTH - 24, PICTURE, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                self.prepareGeometryChange()
+                self.picture = QPixmap.fromImage(small)
+                self.update()
+            else:
+                path = (self.canvas.window_.w.lastimg or self.canvas.window_.w.preview) or ""
+                if path and Path(path).is_file():
+                    self.show_result(self.state, str(path))
+            return
+        if n["type"] in ("open", "clip"):
+            path = n["path"]
+        else:
+            path = self.canvas.window_.previews().get(n["id"], "")
+        if path and Path(path).suffix.lower() in PREVIEWED and Path(path).is_file():
+            self.show_result(self.state, path)
 
     def itemChange(self, change, value):
         if change == QGraphicsItem.ItemPositionHasChanged:
@@ -419,8 +466,11 @@ class Canvas(QGraphicsView):
         for n in flow["nodes"]:
             box = self.boxes[n["id"]] = Box(self, n)
             scene.addItem(box)
-            if n["id"] in old:
+            if n["id"] in old and old[n["id"]][1] and n["type"] not in ("open", "clip"):
                 box.show_result(*old[n["id"]])
+            else:  # An opened file may have just changed: show the one it opens now.
+                box.state = old.get(n["id"], ("",))[0]
+                box.show_saved()
         for x in flow["links"]:
             line = Line(x)
             self.lines.append(line)
@@ -576,6 +626,33 @@ class Canvas(QGraphicsView):
 class WorkflowPage(QWidget):
     """A page of the main window, like the image and video studios."""
 
+    def showEvent(self, event):
+        # The studio's picture may have changed while another page was shown.
+        super().showEvent(event)
+        if not self.running:
+            for b in getattr(getattr(self, "canvas", None), "boxes", {}).values():
+                if b.n["type"] in ("open", "clip"):
+                    b.show_saved()
+        self.fit_adders()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit_adders()
+
+    def fit_adders(self):
+        """Show the quick add buttons that fit, in order. The rest stay under '단계 추가'."""
+        row = getattr(self, "adderRow", None)
+        if row is None:
+            return
+        gap = row.spacing()
+        others = [row.itemAt(i).widget() for i in range(row.count())]
+        others = [x for x in others if x is not None and x not in self.rowAdders]
+        room = self.width() - sum(max(x.minimumWidth(), x.minimumSizeHint().width()) + gap for x in others)
+        for b in self.rowAdders:
+            need = b.sizeHint().width() + gap
+            b.setVisible(room >= need)
+            room = room - need if room >= need else -1  # Keep the order: none after a gap.
+
     def __init__(self, w):
         super().__init__()
         self.w = w
@@ -650,11 +727,13 @@ class WorkflowPage(QWidget):
             b.setAccessibleName(b.toolTip())
             self.adders[kind] = b
             self.menu.addAction(name, lambda checked=False, k=kind: self.add(k))
-            if kind in ("open", "video", "frame", "export"):
+            if kind in ("open", "clip", "video", "frame", "export"):
+                b.setMinimumWidth(1)  # Hidden by fit_adders instead of widening the window.
                 row.addWidget(b)
             else:
                 b.setParent(self)
                 b.hide()
+        self.rowAdders = [self.adders[k] for k in ("open", "clip", "video", "frame", "export") if k in self.adders]
         row.addWidget(self.more)
         self.undoButton = btn("", self.undo, "undo", "soft")
         self.undoButton.setToolTip(tr("되돌리기 · Ctrl+Z"))
@@ -662,6 +741,7 @@ class WorkflowPage(QWidget):
         row.addWidget(self.undoButton)
         row.addWidget(btn(tr("전체 보기"), lambda: self.canvas.fit(0.1), kind="soft"))
         v.addLayout(row)
+        self.adderRow = row
 
         middle = QHBoxLayout()
         middle.setSpacing(10)
@@ -913,6 +993,89 @@ class WorkflowPage(QWidget):
 
         edit.textChanged.connect(changed)
         return edit
+
+    def pick_prior(self, n, path=None):
+        """Choose a video for a long video to go on from: an 'Open video' box joined to it."""
+        from video import index_video
+
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, tr("이어 만들 영상 선택"), str(self.w.videos.folder), "Kuma AVI (*.avi)"
+            )
+        if not path:
+            return
+        try:
+            (width, height), _, _ = index_video(Path(path))
+        except (OSError, ValueError, struct.error):
+            self.refresh(tr("이어 만들 영상을 읽지 못했습니다. 하네스에서 만든 AVI를 고르세요."))
+            return
+        self.mark()
+        joined = inputs(self.flow, n, "video")
+        if joined and joined[0]["type"] == "clip":
+            clip = joined[0]
+        else:
+            clip = self.make_node("clip", round(n["x"] - WIDTH - GAP), round(n["y"]))
+            self.flow["nodes"].append(clip)
+            join(self.flow, clip["id"], n["id"], "video")
+        clip["path"] = path
+        # The video's last frame starts the film now, in place of a start picture.
+        dropped = [x for x in self.flow["links"] if x["to"] == n["id"] and x["port"] == "image"]
+        self.flow["links"] = [x for x in self.flow["links"] if x not in dropped]
+        if typed_size(f"{width}x{height}", VIDEO_SIDES):
+            n["size"] = f"{width}x{height}"
+        self.redraw(n["id"])
+        if dropped:
+            self.refresh(tr("시작 이미지 연결은 뺐습니다. 이은 영상의 마지막 장면에서 시작합니다."))
+
+    def scene_parts(self, n):
+        """A field for each scene, written by hand, with buttons to add and take out."""
+        self.hint(tr("장면마다 칸 하나에 적습니다. '장편 영상' 상자에 이으면 칸 하나가 장면 하나가 됩니다."))
+
+        def edited(edit, at):
+            if not marked:
+                marked.append(1)
+                self.mark()
+            n["parts"][at] = edit.toPlainText()
+            self.schedule_text_save()
+            self.canvas.boxes[n["id"]].changed()
+            self.refresh()
+
+        def rebuilt(change):
+            self.mark()
+            change()
+            self.schedule_text_save()
+            self.canvas.boxes[n["id"]].changed()
+            self.refresh()
+            QTimer.singleShot(0, self, self.show_fields)
+
+        marked = []
+        for at, text in enumerate(n["parts"]):
+            edit = QPlainTextEdit(text)
+            edit.setAccessibleName(tr("장면 {0}", at + 1))
+            edit.setPlaceholderText(tr("장면 {0}에서 일어나는 일", at + 1))
+            edit.setFixedHeight(78)
+            edit.setTabChangesFocus(True)
+            edit.setStyleSheet(
+                "QPlainTextEdit{background:#1b1d25;border:1px solid #3a3e4b;"
+                "border-radius:9px;padding:6px}"
+                "QPlainTextEdit:focus{border-color:#e0a774}"
+            )
+            edit.textChanged.connect(lambda e=edit, i=at: edited(e, i))
+            row = QWidget()  # One widget, so clearing the panel takes the whole row.
+            head = QHBoxLayout(row)
+            head.setContentsMargins(0, 0, 0, 0)
+            head.addWidget(label(tr("장면 {0}", at + 1), "muted"), 1)
+            if len(n["parts"]) > 1:
+                drop = btn("×", lambda _=False, i=at: rebuilt(lambda: n["parts"].pop(i)), kind="tiny")
+                drop.setToolTip(tr("장면 {0} 지우기", at + 1))
+                drop.setAccessibleName(drop.toolTip())
+                head.addWidget(drop)
+            self.fields.addWidget(row)
+            self.fields.addWidget(edit)
+        if len(n["parts"]) < SCENES_MAX:
+            self.fields.addWidget(
+                btn(tr("장면 추가"), lambda: rebuilt(lambda: n["parts"].append("")), "plus", "soft")
+            )
 
     def writer_settings(self, n):
         """Model, how freely it writes, the language, and the pictures it sees."""
@@ -1226,6 +1389,10 @@ class WorkflowPage(QWidget):
                     btn(tr("스튜디오 이미지 사용"), lambda: self.set_file(n, ""))
                 )
         elif kind == "enlarge":
+            import pid_image
+            self.field(tr("확대 모델"), self.select(n, "upscale_kind", [
+                ("Real-ESRGAN", ""), (pid_image.LABEL, "pid")
+            ]))
             self.field(
                 tr("크기"),
                 self.select(n, "factor", [(tr("{0}배", x), x) for x in FACTORS]),
@@ -1251,8 +1418,11 @@ class WorkflowPage(QWidget):
                 if target:
                     self.film_length(n, target)
                 else:
-                    counts = [(tr("{0}개", x), x) for x in range(2, SCENES_MAX + 1)]
-                    self.field(tr("장면 수"), self.select(n, "count", counts))
+                    # Not joined to a film yet: count in seconds with the usual scene length.
+                    from workflows import node as new_node
+
+                    self.film_length(n, new_node("long_video"))
+                    self.hint(tr("'장편 영상' 상자에 이으면 그 상자의 장면 길이로 다시 계산합니다."))
                 self.field(tr("대본 연속성"), self.select(n, "script_mode", [
                     (tr("일반 · 한 번에 작성"), "normal"),
                     (tr("강화 · 최대 8장면씩"), "enhanced"),
@@ -1309,9 +1479,20 @@ class WorkflowPage(QWidget):
                 shown.setReadOnly(True)
                 shown.setFixedHeight(150)
                 self.field(tr("쓴 글"), shown)
+        elif kind == "scene_text":
+            self.scene_parts(n)
         elif kind == "long_video":
             from long_video import new_frames
 
+            joined = inputs(self.flow, n, "video")
+            if joined:
+                self.hint(tr("이은 영상의 마지막 장면에서 이어 만들고, 끝나면 그 영상 뒤에 붙입니다. 해상도를 이은 영상과 같게 맞추세요."))
+            else:
+                self.hint(tr("기존 영상을 고르면 그 영상의 뒷부분을 이어 만듭니다."))
+            self.fields.addWidget(btn(
+                tr("이어 만들 영상 바꾸기") if joined else tr("이어 만들 영상 고르기"),
+                lambda: self.pick_prior(n), "folder", "soft",
+            ))  # fmt: skip
             self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
             self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
             lengths = [
@@ -1522,6 +1703,30 @@ class WorkflowPage(QWidget):
         self.schedule_text_save()
         self.refresh(self.note.text() if self.running else "")
 
+    def previews(self):
+        """The last result of each box, so the chart shows it again after a restart."""
+        if getattr(self, "shown", None) is None:
+            try:
+                data = json.loads(self.store.path.with_name("workflow-previews.json").read_text("utf8"))
+            except (OSError, ValueError):
+                data = {}
+            ok = isinstance(data, dict)
+            self.shown = {k: v for k, v in data.items() if isinstance(v, str)} if ok else {}
+        return self.shown
+
+    def keep_preview(self, node_id, path):
+        kept = self.previews()
+        kept.pop(node_id, None)
+        kept[node_id] = str(path)
+        for old in list(kept)[:-PREVIEWS_KEPT]:
+            del kept[old]
+        target = self.store.path.with_name("workflow-previews.json")
+        try:
+            target.with_suffix(".tmp").write_text(json.dumps(kept, ensure_ascii=False), "utf8")
+            target.with_suffix(".tmp").replace(target)
+        except OSError:
+            pass  # Only the picture on the box is lost.
+
     def schedule_text_save(self):
         if self.kept is not None:
             self.textTimer.start()
@@ -1538,8 +1743,9 @@ class WorkflowPage(QWidget):
         current = by_id(self.flow)
         for item in saved["nodes"]:
             node_now = current.get(item["id"])
-            if "words" in item and node_now and item["type"] == node_now["type"]:
-                item["words"] = node_now["words"]
+            for key in ("words", "parts"):
+                if key in item and node_now and item["type"] == node_now["type"]:
+                    item[key] = copy.deepcopy(node_now[key])
         if saved == self.kept:
             return True
         items = list(self.store.items)
@@ -1755,7 +1961,7 @@ class WorkflowPage(QWidget):
         if w.videos.process is not None:
             self.refresh(tr("영상 생성이 끝난 뒤 다시 시도하세요."))
             return
-        if needs_upscaler(self.flow) and not w.extras.need_upscaler():
+        if needs_upscaler(self.flow) and not w.extras.need_upscaler(""):
             return
         if self.dirty() and not self.save():
             return
@@ -1764,6 +1970,8 @@ class WorkflowPage(QWidget):
             b.show_result("")
             b.picture = None
             b.file = ""
+            if b.n["type"] in ("open", "clip"):
+                b.show_saved()
             b.changed()
         self.view_output.hide()
         queued = w.busy or bool(w.waiting)
@@ -1801,6 +2009,8 @@ class WorkflowPage(QWidget):
         else:
             if data["node"] in boxes:
                 boxes[data["node"]].show_result(state, data["path"], data["text"])
+                if state == "done" and Path(data["path"] or "").suffix.lower() in PREVIEWED:
+                    self.keep_preview(data["node"], data["path"])
                 if state == "done" and data["node"] in self.chosen():
                     self.show_fields()
             running = state == "running" and data["text"]

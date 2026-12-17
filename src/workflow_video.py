@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
+import seedvr2
 from video import index_video, valid_video, engine_size, clip_name
 from video_local import file, ffmpeg, media_jobs, REFS
 
@@ -14,6 +15,8 @@ METHODS = ("motion", "repeat", "RIFE")
 
 def validate_export(root, n):
     ffmpeg(root)
+    if n["fmt"] != "wav" and n.get("scale", 1) in seedvr2.SCALES:
+        seedvr2.installation(root)
     if n["fmt"] in ("mp4", "webm", "avi") and n["sound"] and not n["mute"]:
         file(n["sound"])
     if n["fmt"] != "wav" and n["method"] == "RIFE" and n["fps"] != 24:
@@ -82,9 +85,17 @@ def convert(w, n, paths):
         count,
     )
     w.errorLog = folder / "export.log"
-    for cmd in jobs:
-        w.bus.event.emit("stage", w.stepMark + "영상 내보내기 · " + n["fmt"].upper())
-        execute(w, cmd, folder)
+    try:
+        for cmd in jobs:
+            if seedvr2.is_job(cmd):
+                w.free_gpu()
+                stage = "SeedVR2 · CUDA 영상 확대 중"
+            else:
+                stage = "영상 내보내기 · " + n["fmt"].upper()
+            w.bus.event.emit("stage", w.stepMark + stage)
+            execute(w, cmd, folder)
+    finally:
+        seedvr2.clean_intermediates(folder)
     if "%06d" in dest.name:
         if next(folder.glob("frame_*." + n["fmt"]), None):
             return folder

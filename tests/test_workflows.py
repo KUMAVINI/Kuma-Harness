@@ -10,6 +10,7 @@ os.environ["KUMA_STRATA_ROOT"] = temp.name
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import copy
+import json
 import time
 from pathlib import Path
 from unittest.mock import patch
@@ -128,6 +129,20 @@ with (
     of = lambda kind: next(n for n in d.flow["nodes"] if n["type"] == kind)
     assert kinds() == ["ask", "make", "enlarge"] and len(d.flow["links"]) == 2
     assert d.pick.count() == 0 and not d.remove.isEnabled()
+
+    # The quick add buttons never widen the page: those that do not fit stay in the menu.
+    quick = d.rowAdders
+    assert d.minimumSizeHint().width() < 700
+    d.resize(1600, d.height())
+    d.fit_adders()
+    assert all(not b.isHidden() for b in quick)
+    d.resize(700, d.height())
+    d.fit_adders()
+    shown = [not b.isHidden() for b in quick]
+    assert not all(shown) and shown == sorted(shown, reverse=True), shown
+    assert len(d.menu.actions()) == len(d.adders)
+    d.resize(1600, d.height())
+    d.fit_adders()
     assert not w.workflows.path.exists()
     d.run()
     assert d.note.text() == "무엇을 그릴지 적으세요." and not runs
@@ -238,6 +253,18 @@ with (
     states = [b.state for b in c.boxes.values() if b.n["type"] != "ask"]
     assert states == ["done"] * 4 and c.boxes[make["id"]].picture
     assert w.stepMark == "" and w.lastimg.is_file()
+    # Each box shows its last result again after a restart, while the file is there.
+    kept = json.loads((home / "workflow-previews.json").read_text("utf8"))
+    assert Path(kept[make["id"]]) == first and kept[make["id"]] in d.previews().values()
+    again = workflow_ui.Box(c, make)
+    again.show_saved()
+    assert again.picture and again.state == "" and Path(again.file) == first
+    opened = workflow_ui.Box(c, node("open", path=str(first)))
+    opened.show_saved()
+    assert opened.picture  # An opened picture shows before anything runs.
+    gone = workflow_ui.Box(c, node("open", path=str(first.with_name("none.png"))))
+    gone.show_saved()
+    assert gone.picture is None
 
     # It is there after a restart; broken entries are set aside, not erased.
     assert Workflows(home).items == w.workflows.items
@@ -443,6 +470,65 @@ with (
 
     d.panel.findChildren(QSpinBox)[-1].setValue(9)
     assert by_id(d.flow)[still["id"]]["number"] == 9 and d.dirty()
+    assert d.save()
+    # Scenes written by hand: a field each, added and taken out, saved as typed.
+    from PySide6.QtWidgets import QPlainTextEdit, QPushButton
+
+    d.add("scene_text")
+    hand = d.flow["nodes"][-1]
+    c.scene().clearSelection()
+    c.boxes[hand["id"]].setSelected(True)
+    d.show_fields()
+
+    def fields():
+        return [x for x in d.panel.findChildren(QPlainTextEdit)
+                if x.accessibleName().startswith("장면 ") and x.isVisibleTo(d.panel)]  # fmt: skip
+
+    assert [x.accessibleName() for x in fields()] == ["장면 1", "장면 2", "장면 3"]
+    fields()[0].setPlainText("여우가 깬다.")
+    fields()[2].setPlainText("여우가 달린다.")
+    next(b for b in d.panel.findChildren(QPushButton) if b.text() == "장면 추가").click()
+    QApplication.processEvents()
+    assert len(fields()) == 4 and hand["parts"] == ["여우가 깬다.", "", "여우가 달린다.", ""]
+    next(b for b in d.panel.findChildren(QPushButton) if b.accessibleName() == "장면 2 지우기").click()
+    QApplication.processEvents()
+    assert hand["parts"] == ["여우가 깬다.", "여우가 달린다.", ""] and len(fields()) == 3
+    assert c.boxes[hand["id"]].lines() == ["장면 2개", "여우가 깬다.", "여우가 달린다."]
+    film = node("long_video")
+    d.flow["nodes"].append(film)
+    d.flow["links"].append(link(hand, film, "text"))
+    assert workflow_ui.film_length(d.flow, film)[0] == 2
+    assert d.save()
+    assert by_id(w.workflows.items[d.pick.currentIndex()])[hand["id"]]["parts"] == hand["parts"]
+    # A video to go on from, chosen in the long video's own settings.
+    d.redraw()
+    film = by_id(d.flow)[film["id"]]  # Saving keeps a copy.
+    c.scene().clearSelection()
+    c.boxes[film["id"]].setSelected(True)
+    d.show_fields()
+    QApplication.processEvents()
+    from PySide6.QtWidgets import QLabel
+
+    left = [x.text() for x in d.panel.findChildren(QLabel) if x.isVisibleTo(d.panel) and x.text() in ("장면 1", "장면 2")]
+    assert not left, left  # Nothing of the scene box is left on the panel.
+    assert any(b.text() == "이어 만들 영상 고르기" for b in d.panel.findChildren(QPushButton))
+    picture = node("open", path=str(first))
+    d.flow["nodes"].append(picture)
+    d.flow["links"].append(link(picture, film, "image"))
+    before, other = home / "before.avi", home / "other.avi"
+    movie(before, (320, 192), 3, True)
+    movie(other, (320, 192), 2, True)
+    d.pick_prior(film, str(before))
+    clips_in = inputs(d.flow, film, "video")
+    assert [x["type"] for x in clips_in] == ["clip"] and clips_in[0]["path"] == str(before)
+    assert not inputs(d.flow, film, "image") and film["size"] == "320x192"
+    assert c.boxes[clips_in[0]["id"]].picture  # It shows the video it opens.
+    d.pick_prior(film, str(other))
+    assert len(inputs(d.flow, film, "video")) == 1 and inputs(d.flow, film, "video")[0]["path"].endswith("other.avi")
+    assert c.boxes[clips_in[0]["id"]].picture  # The new file shows at once.
+    assert any(b.text() == "이어 만들 영상 바꾸기" for b in d.panel.findChildren(QPushButton) if b.isVisibleTo(d.panel))
+    d.pick_prior(film, str(home / "missing.avi"))
+    assert "읽지 못했습니다" in d.note.text()
     assert d.save()
     with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
         d.delete()

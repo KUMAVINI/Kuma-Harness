@@ -22,7 +22,7 @@ from interface import Combo
 from video_panels import button, note, Runner, Panel
 from video_local import local, aligned
 from video import engine_size
-from model_store import MODELS, EROS, is_turbo
+from model_store import MODELS, EROS, is_turbo, supports_ref2va
 
 EXCLUDE = {
     "rpc-servers",
@@ -160,7 +160,7 @@ def render_h3(root, model, name, text, o, size, frames, seed, prompt, first):
         fields["last_frame_path"] = Path(o["end"]).as_posix()
     if first:
         fields["first_frame_path"] = "first.png"
-    if "reference" in name and not o.get("checkpoint") and not is_turbo(model):
+    if "reference" in name and not o.get("checkpoint") and not supports_ref2va(model):
         fields.pop("model_path")
     import json
 

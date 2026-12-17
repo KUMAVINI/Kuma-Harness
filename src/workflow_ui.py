@@ -1,5 +1,7 @@
 """The workflow page: boxes for the steps, joined by dragging lines."""
 
+import re
+import json
 import copy
 import uuid
 from pathlib import Path
@@ -49,6 +51,10 @@ from workflows import (
     KINDS,
     NODES,
     SCENE_FRAMES,
+    SCENES_MAX,
+    IMAGE_SIDES,
+    VIDEO_SIDES,
+    typed_size,
     VIDEO_MODELS,
     WRITERS,
     asks,
@@ -70,7 +76,11 @@ WIDTH, TOP, PICTURE = 190, 32, 104
 GAP = 60  # Between boxes placed by the app.
 COLORS = {"text": "#8cc6ff", "image": "#ffb473", "video": "#c7a6ff"}
 EDGE = {"running": "#ffb473", "done": "#72d9b5", "wrong": "#ff8585"}
-NOVEL_CHAPTERS = (3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100)
+
+
+def orientation(a, b):
+    kind = tr("가로") if a > b else tr("세로") if b > a else tr("정사각")
+    return f"{kind}  ·  {a} × {b}"
 
 
 def clock(seconds):
@@ -133,6 +143,30 @@ class PromptBox(QPlainTextEdit):
         super().keyPressEvent(e)
 
 
+
+class AskBox(PromptBox):
+    """The side panel copy of the bottom box, so what to draw can be typed
+    where the box is set up. Both always hold the same words."""
+
+    def __init__(self, source):
+        super().__init__()
+        self.source = source
+        self.setPlainText(source.text())
+        self.setFixedHeight(120)
+        self.textChanged.connect(self.push)
+        source.textChanged.connect(self.pull)  # Dropped when this box goes.
+
+    def fit(self):
+        pass  # Keeps its fixed height.
+
+    def push(self):
+        if self.source.text() != self.text():
+            self.source.setText(self.text())
+
+    def pull(self):
+        if self.source.text() != self.text():
+            self.setPlainText(self.source.text())
+
 class Box(QGraphicsItem):
     """One step on the chart."""
 
@@ -194,7 +228,7 @@ class Box(QGraphicsItem):
             return [self.canvas.window_.moments()[n["at"]]]
         found = [n["model"] or tr("모델 선택")]
         if n["type"] == "make":
-            found.append(self.canvas.window_.shapes()[n["shape"]])
+            found.append(self.canvas.window_.shapes().get(n["shape"]) or n["shape"].replace("x", " × "))
         if n["type"] in ("video", "hires_video"):
             found.append(n["size"] + "  ·  " + length_name(n["frames"]))
         return found + ([short(n["words"])] if n["words"].strip() else [])
@@ -269,6 +303,8 @@ class Box(QGraphicsItem):
     def show_result(self, state, file="", text=""):
         self.prepareGeometryChange()
         self.state = state
+        if self.n["type"] == "long_video":
+            self.checkpoint = text if state == "done" else ""
         if state == "done" and self.n["type"] in WRITERS:
             self.written = text
         if file:
@@ -644,6 +680,11 @@ class WorkflowPage(QWidget):
         self.prompt = PromptBox()
         self.prompt.setAccessibleName(tr("그릴 것"))
         self.prompt.returnPressed.connect(self.run)
+        self.textTimer = QTimer(self)
+        self.textTimer.setSingleShot(True)
+        self.textTimer.setInterval(600)
+        self.textTimer.timeout.connect(self.flush_text)
+        self.prompt.textChanged.connect(self.prompt_changed)
         v.addWidget(self.prompt)
         row = QHBoxLayout()
         self.note = label("")
@@ -694,6 +735,14 @@ class WorkflowPage(QWidget):
             "free": tr("직접 시키기"),
         }
 
+
+    def video_models(self, n):
+        """10Eros is not offered for download; list it only when it is there
+        or this box already uses it."""
+        from model_store import EROS
+
+        keep = lambda x: x != EROS or n.get("model") == EROS or not self.w.store.missing(EROS)
+        return [(x, x) for x in VIDEO_MODELS if keep(x)]
     def editors(self):
         return [n for n, e in self.w.image_access.entries().items() if can_change(e)]
 
@@ -707,7 +756,10 @@ class WorkflowPage(QWidget):
         if self.past:
             name = self.flow["name"]
             self.flow = self.past.pop() | {"name": name}
+            # The prompt has its own editor undo history, independent of the chart.
+            self.sync_prompt()
             self.redraw()
+            self.schedule_text_save()
 
     def redraw(self, select=None):
         chosen = [select] if select else self.chosen()
@@ -732,6 +784,10 @@ class WorkflowPage(QWidget):
 
     def make_node(self, kind, x=0, y=0):
         n = node(kind, x, y)
+        if kind == "write":
+            n["script_mode"] = "enhanced"
+        if kind == "long_video":
+            n["story_mode"] = "enhanced"
         if kind in ("video", "hires_video", "long_video"):
             n["model"] = self.w.videos.model.currentText()
         elif "model" in n:
@@ -784,8 +840,9 @@ class WorkflowPage(QWidget):
                 self.refresh(tr("이 두 상자는 이렇게 연결할 수 없습니다."))
             return
         menu = QMenu(self)
+        opened = by_id(self.flow)[source]["type"] == "open"
         for kind, name in titles().items():
-            if gives in KINDS[kind][0]:
+            if gives in KINDS[kind][0] and (opened or gives != "image" or kind not in WRITERS):
                 menu.addAction(name, lambda k=kind: self.add(k, at, source))
         menu.exec(where)
 
@@ -819,9 +876,15 @@ class WorkflowPage(QWidget):
         def changed(i):
             self.mark()
             n[key] = box.itemData(i)
+            if key in ("script_mode", "pace", "camera", "reviews"):
+                for target in self.flow["nodes"]:
+                    if target["type"] == "long_video" and n in inputs(self.flow, target, "text"):
+                        target["redo"] = 0
+            if key == "story_mode":
+                n["redo"] = 0  # A different mode has independent scene checkpoints.
             self.canvas.boxes[n["id"]].changed()
             self.refresh()
-            if key in ("model", "at", "fmt", "fps", "size", "frames", "task"):
+            if key in ("model", "at", "fmt", "fps", "size", "frames", "task", "consistent", "story_mode", "script_mode"):
                 QTimer.singleShot(0, self, self.show_fields)
 
         box.activated.connect(changed)
@@ -844,11 +907,130 @@ class WorkflowPage(QWidget):
                 marked.append(1)
                 self.mark()
             n["words"] = edit.toPlainText()
+            self.schedule_text_save()
             self.canvas.boxes[n["id"]].changed()
             self.refresh()
 
         edit.textChanged.connect(changed)
         return edit
+
+    def writer_settings(self, n):
+        """Model, how freely it writes, the language, and the pictures it sees."""
+        self.writer_model(n)
+        heats = [(tr("정확하게"), 0.4), (tr("보통"), 0.7), (tr("자유롭게"), 1.0)]
+        self.field(tr("창의성"), self.select(n, "heat", heats))
+        if n["type"] == "novel":
+            langs = [(tr("아이디어와 같은 언어"), ""), ("한국어", "Korean"), ("English", "English"), ("中文", "Chinese"), ("日本語", "Japanese")]
+            self.field(tr("글 언어"), self.select(n, "lang", langs))
+        seen = len(inputs(self.flow, n, "image"))
+        self.hint(
+            tr("이미지 {0}장을 보고 씁니다.", seen) if seen
+            else tr("'이미지 열기' 상자를 이으면 그림을 보고 씁니다. 최대 4장, Gemma 4 또는 Qwen4 Vision이 필요합니다.")
+        )
+
+    def writer_model(self, n):
+        """Which language model writes this step. Empty: the chat model."""
+        chat = self.w.model
+        choices = [(tr("대화에서 고른 모델"), "")] + [
+            (chat.itemText(i), chat.itemData(i)) for i in range(chat.count()) if chat.itemData(i)
+        ]
+        if n.get("llm") and chat.findData(n["llm"]) < 0:
+            choices.append((tr("없는 모델"), n["llm"]))
+        self.field(tr("글 쓸 모델"), self.select(n, "llm", choices))
+
+    def film_length(self, n, target):
+        """Type the length of the film; the number of scenes follows from it."""
+        from long_video import FPS, total_frames
+
+        seconds = lambda count: total_frames(target["frames"], count) / FPS
+        box = QSpinBox()
+        box.setRange(int(seconds(2)) + 1, int(seconds(SCENES_MAX)))
+        box.setSingleStep(10)
+        box.setSuffix(tr("초"))
+        box.setValue(round(seconds(n["count"])))
+        note = label("")
+        note.setWordWrap(True)
+        marked = []
+
+        def changed(goal):
+            count = next((c for c in range(2, SCENES_MAX + 1) if seconds(c) >= goal - 0.5), SCENES_MAX)
+            note.setText(tr("장면 {0}개 · 완성 길이 약 {1}", count, clock(seconds(count))))
+            if count != n["count"]:
+                if not marked:
+                    marked.append(1)
+                    self.mark()
+                n["count"] = count
+                self.canvas.boxes[n["id"]].changed()
+                self.refresh()
+
+        box.valueChanged.connect(changed)
+        self.field(tr("영상 길이"), box)
+        self.fields.addWidget(note)
+        changed(box.value())
+
+    def size_field(self, n, key, presets, sides, named=None):
+        """Pick a size or type one, such as 1280 × 720; ⇄ turns it on its side."""
+        step, low, high = sides
+        named = named or {}
+        box = self.combo()
+        box.setEditable(True)
+        box.setInsertPolicy(QComboBox.NoInsert)
+        box.setCompleter(None)
+        for text, value in presets:
+            box.addItem(text, value)
+        at = box.findData(n[key])
+        if at >= 0:
+            box.setCurrentIndex(at)
+        else:
+            box.setEditText(n[key].replace("x", " × "))
+        note = label("")
+        note.setWordWrap(True)
+
+        def dims():
+            value = box.itemData(box.findText(box.currentText()))
+            if value in named:
+                return named[value]
+            m = re.fullmatch(r"\s*(\d{1,4})\s*[xX×*]\s*(\d{1,4})\s*", value or box.currentText())
+            return (int(m[1]), int(m[2])) if m else None
+
+        def apply():
+            value = box.itemData(box.findText(box.currentText()))
+            if value is None:
+                size = dims()
+                if not size or typed_size(f"{size[0]}x{size[1]}", sides) is None:
+                    note.setText(tr("{0}~{1} 사이, {2}의 배수로 적으세요. 예: 1280 × 720", low, high, step))
+                    return
+                value = f"{size[0]}x{size[1]}"
+            note.setText("")
+            if value != n[key]:
+                self.mark()
+                n[key] = value
+                self.canvas.boxes[n["id"]].changed()
+                self.refresh()
+
+        def turn():
+            size = dims()
+            if size:
+                box.setEditText(f"{size[1]} × {size[0]}")
+                at = box.findData(f"{size[1]}x{size[0]}")
+                if at < 0:
+                    at = next((box.findData(k) for k, v in named.items() if tuple(v) == (size[1], size[0])), -1)
+                if at >= 0:
+                    box.setCurrentIndex(at)
+                apply()
+
+        box.activated.connect(lambda _: apply())
+        box.lineEdit().editingFinished.connect(apply)
+        swap = btn("⇄", turn, kind="soft")
+        swap.setFixedWidth(42)
+        swap.setToolTip(tr("가로와 세로를 바꿉니다."))
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(box, 1)
+        line.addWidget(swap)
+        self.field(tr("크기 · 직접 적어도 됩니다"), row)
+        self.fields.addWidget(note)
 
     def number(self, n):
         box = QSpinBox()
@@ -864,6 +1046,26 @@ class WorkflowPage(QWidget):
             n["number"] = value
             self.canvas.boxes[n["id"]].changed()
             self.refresh()
+
+        box.valueChanged.connect(changed)
+        return box
+
+    def chapter_count(self, n):
+        """Any number of chapters, one included."""
+        from novel import CHAPTERS
+
+        box = QSpinBox()
+        box.setRange(CHAPTERS[0], CHAPTERS[-1])
+        box.setSuffix(tr("장"))
+        box.setValue(n["chapters"])
+        marked = []
+
+        def changed(value):
+            if not marked:
+                marked.append(1)
+                self.mark()
+            n["chapters"] = value
+            self.canvas.boxes[n["id"]].changed()
 
         box.valueChanged.connect(changed)
         return box
@@ -890,6 +1092,82 @@ class WorkflowPage(QWidget):
         ):
             return w.videos.source
         return w.base
+
+    def scene_prompts(self, folder):
+        """Show exactly what was sent to the video engine, including Vision edits."""
+        paths = sorted(
+            (p for p in folder.glob("*/prompt.txt") if p.parent.name.isdecimal()),
+            key=lambda p: int(p.parent.name),
+        )
+        if not paths:
+            return
+        choices = self.combo()
+        for path in paths:
+            choices.addItem(tr("{0}번 장면", int(path.parent.name) + 1), str(path))
+        self.field(tr("최근 결과 · 실제 생성 프롬프트"), choices)
+        text = QPlainTextEdit()
+        text.setReadOnly(True)
+        text.setFixedHeight(133)
+        self.fields.addWidget(text)
+
+        def display():
+            try:
+                text.setPlainText(Path(choices.currentData()).read_text("utf8"))
+            except (OSError, ValueError):
+                text.setPlainText(tr("장면 파일을 읽을 수 없습니다."))
+
+        choices.currentIndexChanged.connect(display)
+        display()
+
+    def continuity_review(self, folder, selector):
+        """Show actual seam pairs, with the selected scene ready to regenerate."""
+        choices = self.combo()
+        for score_path in sorted(folder.glob("[0-9]*/quality.json"), key=lambda p: p.parent.name.zfill(8)):
+            try:
+                number = int(score_path.parent.name) + 1
+                info = json.loads(score_path.read_text("utf8"))
+                attempts = info["attempts"]
+                score = attempts[info["selected"]]["score"]
+                state = tr("확인 권장") if score > 1 else tr("변화 작음")
+                if len(attempts) > 1:
+                    state += tr(" · 재시도 {0}회", len(attempts) - 1)
+                choices.addItem(tr("{0}번 장면 · {1}", number, state), number)
+            except (ValueError, OSError, KeyError, IndexError, TypeError):
+                continue
+        if not choices.count():
+            return
+        self.field(tr("최근 결과 · 연결부 비교"), choices)
+        pair = QWidget()
+        row = QHBoxLayout(pair)
+        row.setContentsMargins(0, 0, 0, 0)
+        labels = [label(""), label("")]
+        for view in labels:
+            view.setAlignment(Qt.AlignCenter)
+            row.addWidget(view)
+        self.fields.addWidget(pair)
+
+        def show_pair():
+            number = choices.currentData()
+            for view, index, at in zip(labels, (number-2, number-1), ("last", "first")):
+                part = folder / str(index)
+                clip = part / "cropped.avi"
+                if not clip.exists():
+                    clip = part / "scene.avi"
+                try:
+                    image = frame_image(clip, at).scaled(100, 112, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                    view.setPixmap(QPixmap.fromImage(image))
+                except (ValueError, OSError):
+                    view.clear()
+
+        def choose():
+            at = selector.findData(choices.currentData())
+            if at >= 0:
+                selector.setCurrentIndex(at)
+                selector.activated.emit(at)
+
+        choices.currentIndexChanged.connect(show_pair)
+        show_pair()
+        self.fields.addWidget(btn(tr("이 장면부터 다시 만들도록 설정"), choose, kind="soft"))
 
     def show_fields(self):
         while self.fields.count():
@@ -922,7 +1200,11 @@ class WorkflowPage(QWidget):
         if kind in ("clip", "export"):
             media_fields(self, n)
         elif kind == "ask":
-            self.hint(tr("실행할 때 아래 칸에 적은 말이 들어갑니다."))
+            box = AskBox(self.prompt)
+            box.setPlaceholderText(self.prompt.placeholderText())
+            box.returnPressed.connect(self.run)
+            self.field(tr("그릴 것"), box)
+            self.hint(tr("아래 입력칸과 연결됩니다. 저장한 워크플로에서는 글이 자동 저장됩니다. Enter로 실행합니다."))
         elif kind == "text":
             self.field(tr("매번 넣을 말"), self.words(n, tr("예: 수채화, 부드러운 빛")))
         elif kind == "open":
@@ -960,19 +1242,30 @@ class WorkflowPage(QWidget):
             tasks = [(text, k) for k, text in self.tasks().items()]
             self.field(tr("할 일"), self.select(n, "task", tasks))
             if n["task"] == "scenes":
-                from long_video import FPS, total_frames
 
                 target = next(
                     (t for t in self.flow["nodes"] if t["type"] == "long_video"
                      and n in inputs(self.flow, t, "text")),
                     None,
                 )  # fmt: skip
-                counts = [
-                    (tr("{0}개 · 약 {1}", x, clock(total_frames(target["frames"], x) / FPS))
-                     if target else tr("{0}개", x), x)
-                    for x in range(2, 61)
-                ]  # fmt: skip
-                self.field(tr("장면 수"), self.select(n, "count", counts))
+                if target:
+                    self.film_length(n, target)
+                else:
+                    counts = [(tr("{0}개", x), x) for x in range(2, SCENES_MAX + 1)]
+                    self.field(tr("장면 수"), self.select(n, "count", counts))
+                self.field(tr("대본 연속성"), self.select(n, "script_mode", [
+                    (tr("일반 · 한 번에 작성"), "normal"),
+                    (tr("강화 · 최대 8장면씩"), "enhanced"),
+                    (tr("정밀 · 최대 4장면씩"), "precise"),
+                ]))
+                if n["script_mode"] != "normal":
+                    self.field(tr("전개 속도"), self.select(n, "pace", [
+                        (tr("느리게"), "slow"), (tr("보통"), "normal"), (tr("빠르게"), "fast")]))
+                    self.field(tr("카메라 움직임"), self.select(n, "camera", [
+                        (tr("고정"), "fixed"), (tr("자연스럽게"), "natural"), (tr("자유롭게"), "free")]))
+                    self.field(tr("대본 검수 횟수"), self.select(n, "reviews", [
+                        (tr("검수 안 함"), 0), *[(tr("{0}회", i), i) for i in range(1, 4)]]))
+                    self.hint(tr("먼저 줄거리와 인물·공간을 정하고 직전 장면의 동작과 소품을 이어 씁니다. 검수 횟수가 늘면 작성 시간이 길어집니다."))
                 self.field(
                     tr("더 바라는 점 (선택)"),
                     self.words(n, tr("예: 따뜻한 동화 느낌, 대사는 한국어로")),
@@ -990,7 +1283,8 @@ class WorkflowPage(QWidget):
                         else tr("예: 밤 장면, 영화 같은 조명"),
                     ),
                 )
-            self.hint(tr("대화에서 고른 모델이 씁니다. 다 쓰면 GPU를 비우고 다음 단계로 갑니다."))
+            self.writer_settings(n)
+            self.hint(tr("다 쓰면 GPU를 비우고 다음 단계로 갑니다."))
             box = self.canvas.boxes.get(n["id"])
             if box and box.written:
                 shown = QPlainTextEdit(box.written)
@@ -998,12 +1292,10 @@ class WorkflowPage(QWidget):
                 shown.setFixedHeight(150)
                 self.field(tr("쓴 글"), shown)
         elif kind == "novel":
-            chapters = sorted(set(NOVEL_CHAPTERS) | {n["chapters"]})
-            self.field(
-                tr("장 수"), self.select(n, "chapters", [(str(x), x) for x in chapters])
-            )
+            self.field(tr("장 수"), self.chapter_count(n))
             lengths = [(tr("짧게 · 약 {0}단어", 800), 800), (tr("보통 · 약 {0}단어", 1500), 1500), (tr("길게 · 약 {0}단어", 2500), 2500)]
             self.field(tr("한 장 길이"), self.select(n, "length", lengths))
+            self.writer_settings(n)
             self.field(
                 tr("더 바라는 점 (선택)"),
                 self.words(n, tr("예: 1인칭 시점, 따뜻한 성장 이야기, 대사 많이")),
@@ -1020,23 +1312,55 @@ class WorkflowPage(QWidget):
         elif kind == "long_video":
             from long_video import new_frames
 
-            self.field(tr("영상 모델"), self.select(n, "model", [(x, x) for x in VIDEO_MODELS]))
-            sizes = [(f"{a} × {b}", f"{a}x{b}") for a, b in SIZES]
-            self.field(tr("크기"), self.select(n, "size", sizes))
+            self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
+            self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
             lengths = [
                 (tr("{0} · 장면마다 {1}초 추가", length_name(x), f"{new_frames(x, False) / 24:.1f}"), x)
                 for x in SCENE_FRAMES
             ]
             self.field(tr("한 장면 길이"), self.select(n, "frames", lengths))
+            from flow_presets import edit_number
+
+            edit_number(self, n, "steps", tr("생성 스텝 수"), 0, 200)
             count, seconds = film_length(self.flow, n)
             if count:
                 self.hint(tr("장면 {0}개 · 완성 길이 약 {1}", count, clock(seconds)))
+            toggles = [(tr("켜기"), True), (tr("끄기"), False)]
+            self.field(tr("스토리 연속성"), self.select(n, "story_mode", [
+                (tr("일반"), "normal"), (tr("연속성 강화"), "enhanced"),
+                (tr("정밀 연속성 · Vision"), "precise")]))
+            if n["story_mode"] == "normal":
+                self.hint(tr("작성한 장면을 추가 검수 없이 그대로 사용합니다."))
+            else:
+                sources = inputs(self.flow, n, "text")
+                if (len(sources) == 1 and sources[0].get("task") == "scenes"
+                        and sources[0].get("script_mode", "normal") != "normal"):
+                    self.hint(tr("장면 길이가 같으면 글쓰기에서 만든 대본과 상태를 그대로 사용합니다. 검수 횟수는 글쓰기에서 정하세요."))
+                else:
+                    self.hint(tr("동작을 여러 장면에 나눠 대본을 검수하고 위치·소품·카메라 상태를 다음 장면으로 넘깁니다."))
+                if n["story_mode"] == "precise":
+                    self.hint(tr("매 장면의 마지막 화면을 보고 다음 동작을 보정합니다. Gemma 4 또는 Qwen4 Vision이 필요하며 모델 교체로 시간이 늘어납니다."))
+            checkpoint = getattr(self.canvas.boxes[n["id"]], "checkpoint", "")
+            self.field(tr("그림체·인물 유지"), self.select(n, "consistent", toggles))
+            if n["consistent"]:
+                self.hint(tr("글쓰기 단계에서 외형을 한 번 분석해 모든 장면에 적용합니다. 기준 이미지는 글쓰기와 장편 영상 양쪽에 연결하세요."))
+                self.field(tr("연결부 변화가 클 때"), self.select(n, "retries", [
+                    (tr("검사만"), 0), (tr("최대 1회 재시도"), 1), (tr("최대 2회 재시도"), 2)]))
+                self.field(tr("연결부 색감 보정"), self.select(n, "color_match", toggles))
+                choices = [(tr("이전 결과 사용 · 중단 시 이어서"), 0)]
+                limit = max(n["redo"], min(count or SCENES_MAX, SCENES_MAX))
+                choices.extend((tr("{0}번 장면부터 다시 생성", i), i) for i in range(1, limit + 1))
+                selector = self.select(n, "redo", choices)
+                self.field(tr("재생성 시작점"), selector)
+                if checkpoint:
+                    self.continuity_review(Path(checkpoint), selector)
+                self.hint(tr("같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 선택한 장면과 그 뒤를 다시 만들며 재시도 시 생성 시간이 늘어납니다."))
+            if checkpoint:
+                self.scene_prompts(Path(checkpoint))
             self.field(
                 tr("모든 장면에 넣을 말 (선택)"),
                 self.words(n, tr("예: 수채화 애니메이션, 부드러운 피아노 음악")),
             )
-            from flow_presets import edit_number
-
             edit_number(self, n, "seed", tr("시드"), -1, 2147483647)
             self.hint(tr("멈추거나 실패해도 다시 실행하면 다 만든 장면은 건너뛰고 이어서 만듭니다."))
             self.hint(
@@ -1045,10 +1369,8 @@ class WorkflowPage(QWidget):
                 )
             )
         elif kind in ("video", "hires_video"):
-            names = [(x, x) for x in VIDEO_MODELS]
-            self.field(tr("영상 모델"), self.select(n, "model", names))
-            sizes = [(f"{a} × {b}", f"{a}x{b}") for a, b in SIZES]
-            self.field(tr("크기"), self.select(n, "size", sizes))
+            self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
+            self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
             lengths = [(length_name(x), x) for x in sorted(set(FRAMES) | {n["frames"]})]
             self.field(tr("길이"), self.select(n, "frames", lengths))
             sound = Switch(tr("소리 생성"))
@@ -1079,17 +1401,11 @@ class WorkflowPage(QWidget):
             krea = bool(entries.get(n["model"], {}).get("krea"))
             if kind == "make":
                 sizes = TURBO if entries.get(n["model"], {}).get("turbo") else SHAPES
-                self.field(
-                    tr("모양"),
-                    self.select(
-                        n,
-                        "shape",
-                        [
-                            (f"{self.shapes()[k]}  ·  {a} × {b}", k)
-                            for k, (a, b) in sizes.items()
-                        ],
-                    ),
-                )
+                self.size_field(
+                    n, "shape",
+                    [(f"{self.shapes()[k]}  ·  {a} × {b}", k) for k, (a, b) in sizes.items()],
+                    IMAGE_SIDES, sizes,
+                )  # fmt: skip
                 self.field(
                     tr("고해상도 보정"),
                     self.select(
@@ -1131,6 +1447,12 @@ class WorkflowPage(QWidget):
                             "이 모델은 완성된 모습 전체를 봅니다. '그릴 것'도 이어 주세요."
                         )
                     )
+                if krea:
+                    self.hint(
+                        tr("이미지를 최대 5장까지 이을 수 있습니다. 처음 이은 이미지를 고치고, 나머지는 참고합니다. 예: 이 옷을 입혀 줘, 이 물건을 들게 해 줘")
+                    )
+                elif len(inputs(self.flow, n, "image")) > 1:
+                    self.hint(tr("이미지 여러 장을 참조하려면 Krea 2 계열 모델을 고르세요."))
         self.fields.addStretch()
         self.fields.addWidget(btn(tr("상자 지우기"), self.take_out, "trash", "danger"))
         for b in self.panel.findChildren(QPushButton):
@@ -1163,6 +1485,8 @@ class WorkflowPage(QWidget):
             if asks(flow) and key not in ("picture", "novel")
             else ""
         )
+        # The template's initial video prompt is not an edit by the user.
+        self.untouched = copy.deepcopy(self.flow)
         self.refresh(tip)
         if asks(flow):
             self.prompt.setFocus()
@@ -1184,6 +1508,58 @@ class WorkflowPage(QWidget):
             links=[link(ask, make, "text"), link(make, big, "image")],
         )
 
+    def sync_prompt(self):
+        text = self.prompt.text()
+        if text:
+            self.flow["prompt"] = text
+        else:
+            self.flow.pop("prompt", None)
+
+    def prompt_changed(self):
+        if self.flow is None:
+            return
+        self.sync_prompt()
+        self.schedule_text_save()
+        self.refresh(self.note.text() if self.running else "")
+
+    def schedule_text_save(self):
+        if self.kept is not None:
+            self.textTimer.start()
+
+    def flush_text(self):
+        """Persist only writing on saved nodes, never a pending graph or name edit."""
+        self.textTimer.stop()
+        if self.kept is None or not self.dirty():
+            return True
+        saved = copy.deepcopy(self.kept)
+        saved.pop("prompt", None)
+        if self.flow.get("prompt"):
+            saved["prompt"] = self.flow["prompt"]
+        current = by_id(self.flow)
+        for item in saved["nodes"]:
+            node_now = current.get(item["id"])
+            if "words" in item and node_now and item["type"] == node_now["type"]:
+                item["words"] = node_now["words"]
+        if saved == self.kept:
+            return True
+        items = list(self.store.items)
+        # A deleted or externally edited project must not be recreated by a timer.
+        if self.kept not in items:
+            return False
+        items[items.index(self.kept)] = saved
+        try:
+            self.store.save(items)
+        except OSError as error:
+            self.refresh(str(error))
+            return False
+        self.kept = saved
+        # Keep any validation error or progress message that arrived during debounce.
+        self.saveButton.setEnabled(self.dirty())
+        self.go.setText(tr("저장하고 실행") if self.dirty() else tr("실행"))
+        if not self.running and not self.note.text():
+            self.note.setText(tr("입력 내용 자동 저장됨"))
+        return True
+
     def dirty(self):
         return self.flow != self.kept
 
@@ -1196,6 +1572,9 @@ class WorkflowPage(QWidget):
 
     def load(self, flow, saved):
         self.view_output.hide()
+        self.textTimer.stop()
+        self.flow = None
+        self.prompt.setText(flow.get("prompt", ""))
         self.flow = copy.deepcopy(flow)
         self.kept = copy.deepcopy(flow) if saved else None
         self.untouched = None if saved else copy.deepcopy(flow)
@@ -1252,6 +1631,8 @@ class WorkflowPage(QWidget):
 
     def leave(self):
         """Ask about unsaved changes. False if the user wants to stay."""
+        if self.textTimer.isActive():
+            self.flush_text()
         if not self.flow or not self.dirty() or self.flow == self.untouched:
             return True
         answer = QMessageBox.question(
@@ -1303,7 +1684,9 @@ class WorkflowPage(QWidget):
         except OSError as e:
             self.refresh(str(e))
             return False
+        self.textTimer.stop()
         self.kept = copy.deepcopy(self.flow)
+        self.untouched = None
         self.name.setText(name)
         self.list_saved()
         self.refresh(tr("저장했습니다."))

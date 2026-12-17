@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory() as temp:
     w.resize(1280, 860)
     QTest.qWait(100)
     assert all(b.text() == text for b, text in w.headerButtons)
-    assert sum(b.isVisible() for b in w.quick) == 3
+    assert sum(b.isVisible() for b in w.quick) == 4
+    assert w.recentScroll.verticalScrollBar().maximum() > 0
 
     # The sidebar bin removes that conversation, and the next one takes its place.
     second = w.quick[1].target

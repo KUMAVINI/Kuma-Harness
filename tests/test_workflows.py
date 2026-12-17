@@ -241,6 +241,26 @@ with (
 
     # It is there after a restart; broken entries are set aside, not erased.
     assert Workflows(home).items == w.workflows.items
+    assert Workflows(home).items[0]["prompt"] == "여우"
+    # Side and bottom prompts share one project-local value. Text autosave
+    # must not commit a pending chart change, or resurrect cleared text.
+    side = workflow_ui.AskBox(d.prompt)
+    side.setPlainText("첫 장면\n  둘째 장면 ")
+    assert d.dirty() and d.saveButton.isEnabled()
+    d.rename("unsaved title")
+    edit_box = d.words(of("edit"), "")
+    edit_box.setPlainText("첫 줄\n둘째 줄")
+    QTest.qWait(850)
+    stored = Workflows(home).items[0]
+    assert stored["name"] == "밤 여우" and d.dirty()
+    assert stored["prompt"] == "첫 장면\n  둘째 장면 "
+    assert by_id(stored)[of("edit")["id"]]["words"] == "첫 줄\n둘째 줄"
+    d.rename("밤 여우")
+    edit_box.setPlainText("배경을 밤으로")
+    d.prompt.setText("")
+    assert d.flush_text() and "prompt" not in Workflows(home).items[0]
+    d.prompt.setText("여우")
+    assert d.flush_text() and not d.dirty()
     saved = w.workflows.path.read_text("utf8")
     w.workflows.path.write_text(saved.rstrip()[:-1] + ', {"name": 5}]', "utf8")
     again = Workflows(home)
@@ -275,8 +295,18 @@ with (
     far.setPos(back)
     c.fit()
 
+    # Switching before the debounce fires must flush to the old project only.
+    d.prompt.setText("바로 전환")
+    assert d.textTimer.isActive()
+    d.create_flow()
+    assert Workflows(home).items[0]["prompt"] == "바로 전환"
+    assert not d.textTimer.isActive() and d.prompt.text() == ""
+    d.choose(0)
+    assert d.prompt.text() == "바로 전환"
+    d.prompt.setText("여우")
     # Names stay unique. A chart can start from a picture.
     d.create_flow()
+    assert d.prompt.text() == ""
     d.rename("밤 여우")
     assert not d.save() and "같은 이름" in d.note.text()
     d.rename("시작")
@@ -307,7 +337,7 @@ with (
     # A failed step keeps what was made before it, and the chart shows where.
     d.pick.setCurrentIndex(0)
     d.choose(0)
-    assert d.flow["name"] == "밤 여우"
+    assert d.flow["name"] == "밤 여우" and d.prompt.text() == "여우"
     runs.clear()
     fail[:] = [2]
     before = len(list(studio.OUT.glob("*.png")))

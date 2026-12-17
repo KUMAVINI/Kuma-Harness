@@ -2,6 +2,8 @@
 
 import errno
 import hashlib
+import json
+import struct
 import http.client
 import shutil
 import threading
@@ -453,6 +455,87 @@ def offered(name):
     return MODELS[name].get("listed", True)
 
 
+# Video models the user adds: MiniMax H3 finetunes and merges in one
+# .safetensors file. They share the encoders and VAEs of H3.
+VIDEO_LIST = Path(__file__).resolve().parent.parent / "video-models.json"
+TURBO_WORDS = ("turbo", "8step", "8-step", "lightning", "distill", "fast_h3", "fasth3")
+
+
+def is_turbo(model):
+    """Few-step models: 8 steps instead of 20."""
+    return model == EROS or bool(MODELS.get(model, {}).get("turbo"))
+
+
+def h3_file(path):
+    """Whether a file is a MiniMax H3 video model, from its header only.
+    Returns whether it looks like a few-step (turbo) model."""
+    path = Path(path)
+    if path.suffix.lower() != ".safetensors":
+        raise ValueError(tr("영상 모델은 .safetensors 파일만 추가할 수 있습니다."))
+    with path.open("rb") as f:
+        n = struct.unpack("<Q", f.read(8))[0]
+        if not 0 < n < 200_000_000:
+            raise ValueError(tr("MiniMax H3 영상 모델 파일이 아닙니다."))
+        head = json.loads(f.read(n))
+    meta = head.pop("__metadata__", None) or {}
+    blocks = {k.split(".")[1] for k in head if k.startswith("blocks.")}
+    if "audio_patch_proj.weight" not in head or len(blocks) < 40:
+        raise ValueError(tr("MiniMax H3 영상 모델 파일이 아닙니다."))
+    text = (path.name + " " + json.dumps(meta, ensure_ascii=False)).lower()
+    return any(x in text for x in TURBO_WORDS)
+
+
+def add_video(path, name, turbo, save=True):
+    path = Path(path)
+    base = MODELS[EROS if turbo else H3]
+    size = path.stat().st_size if path.is_file() else -1
+    MODELS[name] = dict(
+        base,
+        listed=False,
+        custom=True,
+        turbo=turbo,
+        about=tr("직접 추가한 H3 영상 모델 · {0}단계", 8 if turbo else 20),
+        files=[dict(url="", dest=str(path), size=size, sha256=None)] + base["files"][1:],
+    )
+    if save:
+        save_videos()
+
+
+def remove_video(name):
+    if MODELS.get(name, {}).get("custom"):
+        del MODELS[name]
+        save_videos()
+
+
+def custom_videos():
+    return [x for x, info in MODELS.items() if info.get("custom")]
+
+
+def save_videos():
+    kept = [
+        dict(name=x, path=MODELS[x]["files"][0]["dest"], turbo=MODELS[x]["turbo"])
+        for x in custom_videos()
+    ]
+    VIDEO_LIST.write_text(json.dumps(kept, ensure_ascii=False, indent=1), "utf8")
+
+
+def load_videos():
+    try:
+        kept = json.loads(VIDEO_LIST.read_text("utf8"))
+    except (OSError, ValueError):
+        return
+    for x in kept if isinstance(kept, list) else []:
+        try:
+            name, path, turbo = str(x["name"]), str(x["path"]), bool(x["turbo"])
+        except (KeyError, TypeError):
+            continue
+        if name and name not in MODELS:
+            add_video(path, name, turbo, save=False)
+
+
+load_videos()
+
+
 class Stopped(Exception):
     pass
 
@@ -812,7 +895,10 @@ class StoreDialog(QDialog):
 
         self.logos = Logos(self.store.root / "logos")
         self.logos.ready.connect(self.show_logo)
-        shown = [x for x in MODELS if offered(x) or not self.store.missing(x)]
+        shown = [
+            x for x in MODELS
+            if not MODELS[x].get("custom") and (offered(x) or not self.store.missing(x))
+        ]  # fmt: skip
         self.rows = {name: self.row(name, rows) for name in sorted(shown,key=lambda key:key==ENGINE)}
         rows.addStretch()
         foot = label(

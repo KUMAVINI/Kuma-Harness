@@ -2,6 +2,7 @@
 
 import app_path
 import os
+import json
 import struct
 import subprocess
 import tempfile
@@ -90,7 +91,9 @@ for name, extra in (("a", {}), ("b", dict(first_frame=root / "f.png")), ("c", di
     assert args[args.index("--dgl-input") + 1] == "prompt=a fox"
     assert "frames = 90" in text and "steps = 8" in text and "seed = 5" in text
     assert ("tensor::load(previous_path)" in text) == (name == "c")
-    assert ("keyframe_indices" in text) == (name == "b")
+    # The first picture is held as frame one while the rest is made.
+    assert ("media = [picture[:, :, 0]]" in text and "denoise_mask = mask" in text) == (name == "b")
+    assert "keyframe_indices" not in text
     assert ("media = [seen]" in text) == (name == "c")  # A later scene looks at the last frame.
     assert "connectors_path" in text and 'params_backend = "cpu"' not in text
 engine = Path(r"F:\Strata\Image\sd-cli.exe")
@@ -131,7 +134,7 @@ kept = clean(flow)
 assert [n["type"] for n in kept["nodes"]] == ["ask", "write", "long_video", "export"]
 assert kept["nodes"][1]["count"] == 3 and kept["nodes"][2]["frames"] == 124
 assert len(kept["links"]) == 3
-broken = clean(dict(flow, nodes=[dict(writer, task="poem", count=99)], links=[]))
+broken = clean(dict(flow, nodes=[dict(writer, task="poem", count=workflows.SCENES_MAX + 1)], links=[]))
 assert broken["nodes"][0]["task"] == "scenes" and broken["nodes"][0]["count"] == 6
 assert workflows.scene_seconds(flow, writer) == 4  # (124 - 22) / 24
 
@@ -156,7 +159,7 @@ assert problem(w, lone, "")[1] == film["id"]  # No scenes joined to it.
 
 # Running: the model writes first, then the scenes are made in that order.
 calls, news = [], []
-w.write_text = lambda *a: calls.append(a) or "1. The fox wakes.\n2. The fox runs."
+w.write_text = lambda *a: calls.append(a) or "1. The fox wakes.\n2. The fox runs.\n3. The fox rests."
 w.check = lambda: None
 w.cancel = threading.Event()
 w.stepMark = ""
@@ -166,20 +169,280 @@ w.bus = SimpleNamespace(event=SimpleNamespace(emit=lambda kind, s: news.append((
 def fake_film(w, model, scenes, size, frames, seed, first, tell, keep):
     assert keep.parent == workflows.runs_folder(w.image_access, flow)  # Kept for a new run.
     calls.append((model, scenes, size, frames, first))
-    tell(1, len(scenes))
+    tell(len(scenes) - 1, len(scenes))
     return root / "long.avi"
 
 
 with patch.object(long_video, "film", fake_film):
-    flow = dict(flow, id="f", nodes=[ask, writer, dict(film, words="watercolor")], links=flow["links"][:2])
+    flow = dict(flow, id="f", nodes=[ask, writer, dict(film, words="watercolor", consistent=False)], links=flow["links"][:2])
     made = workflows.run(w, flow, "a fox's day", translate=False)
 assert calls[0] == ("scenes", "a fox's day", 3, 4, "")
-assert calls[1] == (EROS, ["The fox wakes. watercolor", "The fox runs. watercolor"], (512, 288), 124, None)
+assert calls[1] == (EROS, ["The fox wakes. watercolor", "The fox runs. watercolor", "The fox rests. watercolor"], (512, 288), 124, None)
 assert made == [root / "long.avi"]
 told = [x for kind, x in news if kind == "flow"]
 assert any('"text": "1. The fox wakes.' in x for x in told)  # The editor shows what was written.
-assert any("2/2" in x for x in told)
+assert any("3/3" in x for x in told)
 saved = next((root / "out").glob("*.txt"))
 assert saved.read_text("utf8").startswith("1. The fox wakes.")
 
-print("long video OK")
+# A short script must never silently reduce a requested 28-clip film to 23.
+short_flow = dict(flow, id="short", nodes=[ask, dict(writer, count=28), flow["nodes"][-1]])
+def fox_lines(count):
+    return "\n".join(f"The fox takes step {i}." for i in range(count))
+
+with patch.object(long_video, "film", return_value=root / "complete.avi") as renderer:
+    with patch.object(w, "write_text", side_effect=[fox_lines(23), fox_lines(28)]) as write:
+        workflows.run(w, short_flow, "fox", translate=False)
+        assert write.call_count == 2 and len(renderer.call_args.args[2]) == 28
+    renderer.reset_mock()
+    with patch.object(w, "write_text", return_value=fox_lines(23)):
+        try:
+            workflows.run(w, short_flow, "another fox", translate=False)
+        except ValueError as exc:
+            assert "28" in str(exc) and "23" in str(exc)
+        else:
+            raise AssertionError("short draft reached rendering")
+        renderer.assert_not_called()
+
+# A locked workflow uses one appearance description, compares retries and
+# keeps the matching latent as well as the selected video.
+
+locked = dict(film, consistent=True, retries=1, redo=0, color_match=True, steps=13,
+              size="64x32", frames=56, seed=7, words="Ink illustration.")
+graph = dict(flow, id="locked", nodes=[ask, writer, locked])
+assert clean(graph)["nodes"][-1]["consistent"]
+assert clean(graph)["nodes"][-1]["retries"] == 1
+assert clean(graph)["nodes"][-1]["steps"] == 13
+assert clean(dict(graph, nodes=[dict(locked, steps=201)]))["nodes"][0]["steps"] == 0
+assert long_video.default_steps(H3) == 20 and long_video.default_steps(EROS) == 8
+w.videos = SimpleNamespace(folder=root / "render")
+w.free_gpu = lambda: None
+written_tasks, generated = [], []
+
+
+def describe(task, *args):
+    written_tasks.append(task)
+    if task == "free":
+        return "Small fox with two white ears."
+    return "The fox opens its eyes.\nThe fox turns around.\nThe fox sits down."
+
+
+def render(worker, command, folder):
+    script = Path(command[command.index("--script") + 1])
+    trial = script.parent
+    retry = trial.name.startswith("retry-")
+    index = int(trial.parent.name if retry else trial.name)
+    generated.append((index, retry))
+    assert f"    steps = {locked['steps']}\n" in script.read_text("utf8")
+    assert "Small fox with two white ears." in command[command.index("--dgl-input") + 1]
+    if index:
+        assert "anchor_path" in script.read_text("utf8")
+        assert 'make_rng("cuda", seed = 7)' in script.read_text("utf8")
+    # A severe cut on scene 2 gets better on retry. Scene 3 gets worse.
+    shade = [(10, 10), (180, 75), (160, 200)][index][int(retry)]
+    movie(trial / "scene.avi", 34 if index else 56, shade)
+    (trial / "scene.npy").write_bytes(bytes([shade]))
+
+
+w.write_text = describe
+with patch("workflow_video.execute", render):
+    first_result = workflows.run(w, graph, "fox", translate=False)[0]
+    assert written_tasks == ["free", "scenes"]
+    assert generated == [(0, False), (1, False), (1, True), (2, False), (2, True)], generated
+    checkpoint = next((root / "out" / "workflow-continuity").rglob("film.txt")).parent
+    for index, expected in [(1, 75), (2, 160)]:
+        part = checkpoint / str(index)
+        assert (part / "scene.npy").read_bytes() == bytes([expected])
+        assert abs(frame_image(part / "scene.avi", "first").pixelColor(0, 0).red() - expected) < 3
+        assert json.loads((part / "quality.json").read_text("utf8"))["selected"] == (index == 1)
+    assert len(index_video(first_result)[1]) == 124 and index_video(first_result)[2]
+    assert abs(frame_image(first_result, 57).pixelColor(0, 0).red() - 65) < 3
+    generated.clear()
+    assert workflows.run(w, graph, "fox", translate=False)[0] == first_result
+    assert not generated
+    locked["redo"] = 3
+    second_result = workflows.run(w, graph, "fox", translate=False)[0]
+    assert generated == [(2, False), (2, True)]
+    assert first_result != second_result and first_result.is_file()
+    assert written_tasks == ["free", "scenes"]
+    # Every scene made but stopped before joining: a redo still makes the scenes again.
+    generated.clear()
+    (checkpoint / "film.txt").unlink()
+    assert workflows.run(w, graph, "fox", translate=False)[0] != second_result
+    assert generated == [(2, False), (2, True)], generated
+    if engine.is_file():
+        checked = subprocess.run(
+            [str(engine), "-M", "dgl", "--script", str(checkpoint / "2/scene.dgl"),
+             "--dgl-input", "prompt=x", "--check"],
+            capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        assert checked.returncode == 0, checked.stdout[-500:]
+    generated.clear()
+    locked.update(steps=17, redo=0)
+    assert workflows.run(w, graph, "fox", translate=False)[0] != second_result
+    assert generated[0] == (0, False)
+print("continuity OK")
+
+
+# The same three-clip review can be used with and without live frame correction.
+import storyboard
+
+# Catch accidental replay across the boundary between two batches.
+previous = {"id": 8, "action": "The fox opens the door.", "end": "Door open."}
+def repeat_reply(messages, *args, **kwargs):
+    body = json.loads(messages[1]["content"])
+    if "flagged_ids" in body:
+        assert body["flagged_ids"] == [9]
+        return json.dumps([dict(id=9, action="The fox enters.", end="Inside.")])
+    return json.dumps([dict(previous, id=9)])
+
+with patch.object(w, "complete", repeat_reply, create=True):
+    fixed = storyboard.request(w, storyboard.DRAFT, {"previous": [previous]}, [9], "test")
+    assert fixed[0]["action"] == "The fox enters."
+
+checks, observed, released = [], [], []
+w.free_gpu = lambda: released.append(True)
+w.model.currentData = lambda: "chat"
+w.catalog = SimpleNamespace(base={"local":"chat"}, items={})
+
+
+def complete(messages, tokens, stage, images=()):
+    payload = json.loads(messages[-1]["content"])
+    assert w.writerKey == "chat" and w.writerHeat == 0.3
+    if images:
+        assert len(images) == 1
+        shade = QImage.fromData(images[0]).pixelColor(0, 0).red()
+        observed.append(shade)
+        if payload["id"] == 3:
+            assert "adjusted motion 2" in payload["previous_prompt"]
+        return json.dumps([dict(id=payload["id"], start=f"observed {shade}", action=f"adjusted motion {payload['id']}")])
+    checks.append(payload)
+    if len(checks) == 1:
+        return "[]"  # Retry a malformed or truncated answer before starting the GPU.
+    return json.dumps([dict(id=c["id"], action=f"step {c['id']}", end=f"position {c['id']}") for c in payload["clips"]])
+
+
+w.complete = complete
+locked.update(story_mode="enhanced")
+assert clean(graph)["nodes"][-1]["story_mode"] == "enhanced"
+assert clean(dict(graph,nodes=[dict(locked, story_mode="unknown")]))["nodes"][0]["story_mode"] == "normal"
+with patch("workflow_video.execute", render):
+    enhanced = workflows.run(w, graph, "fox", translate=False)[0]
+    assert len(checks)==2 and not observed
+    assert [x["seconds"] for x in checks[-1]["clips"]] == [2.333, 1.417, 1.417]
+    review_root = root / "out/workflow-continuity"
+    path=next(p.parent for p in review_root.rglob("film.txt") if p.read_text("utf8")==str(enhanced))
+    assert "position 1 Continue: step 2" in (path/"1/prompt.txt").read_text("utf8")
+    locked.update(story_mode="precise")
+    assert problem(w,graph,"fox") is None
+    w.catalog.base.clear()
+    assert "Vision" in problem(w,graph,"fox")[0]
+    w.catalog.base["local"]="chat"
+    released.clear()
+    precise=workflows.run(w,graph,"fox",translate=False)[0]
+    assert precise!=enhanced and len(checks)==2 and len(released)==3
+    assert len(observed)==2 and abs(observed[0]-65)<3 and abs(observed[1]-108)<3, observed
+    assert w.writerKey is None and w.writerHeat is None
+    assert workflows.run(w,graph,"fox",translate=False)[0]==precise and len(observed)==2
+    locked["redo"]=3
+    workflows.run(w,graph,"fox",translate=False)
+    assert len(observed)==3 and len(checks)==2
+
+checks.clear()
+lines=[f"clip {i}" for i in range(28)]
+reviewed=storyboard.review(w,"chat",root/"plan",lines,[3]+[2.125]*27,"fox")
+assert len(reviewed)==28 and checks[-1]["previous"][-1]["end"]=="position 24"
+assert storyboard.planned(reviewed)[8]=="Starting position: position 8 Continue: step 9"
+assert len(checks)==5
+print("story modes OK")
+
+
+# The writing step owns the outline, batches and reviews. A direct film
+# connection must consume the exact state without requesting another review.
+events = []
+film_prompts = []
+
+
+def script_reply(messages, tokens, stage, images=()):
+    system = messages[0]["content"]
+    body = json.loads(messages[1]["content"])
+    if system == storyboard.OUTLINE:
+        events.append("outline")
+        assert body["clips"] == 28
+        assert body["following_seconds"] == 2.125
+        assert "Locked camera" in body["direction"]
+        assert "Slow progression" in body["direction"]
+        return "A fox carries a book across a room and leaves it on a desk."
+    if images:
+        events.append("vision")
+        assert "Locked camera" in body["direction"]
+        return json.dumps([dict(id=body["id"],start="carrying a book", action="walking")])
+    draft = system == storyboard.DRAFT
+    clips = body["clips"]
+    first_id = clips[0]["id"]
+    assert w.writerHeat == (writer["heat"] if draft else 0.3)
+    if first_id > 1:
+        assert body["previous"][-1]["end"] == f"holding book {first_id-1}"
+    if not draft:
+        assert "planned_end" in clips[0]
+    events.append(("draft" if draft else "review", len(clips)))
+    return json.dumps([dict(id=x["id"],action=f"move {x['id']}",end=f"holding book {x['id']}") for x in clips])
+
+
+def capture(w, model, scenes, size, frames, seed, first, tell, keep, **kwargs):
+    film_prompts.append(scenes)
+    if kwargs.get("adjust"):
+        png = root / "last-test.png"
+        png.write_bytes(b"mock frame")
+        assert "carrying a book" in kwargs["adjust"](1,png,scenes[0])
+    return root / "fake.avi"
+
+
+writer.update(count=28, script_mode="enhanced", pace="slow", camera="fixed", reviews=1)
+locked.update(story_mode="enhanced",frames=73,redo=0)
+w.complete=script_reply
+with patch("long_video.film",capture):
+    workflows.run(w,graph,"fox",translate=False)
+    assert events==["outline"]+[("draft",8)]*3+[("draft",4)]+[("review",8)]*3+[("review",4)],events
+    assert len(film_prompts[-1])==28 and "holding book 8 Continue: move 9" in film_prompts[-1][8]
+    events.clear()
+    workflows.run(w,graph,"fox",translate=False)
+    assert not events
+    writer["reviews"]=3
+    workflows.run(w,graph,"fox",translate=False)
+    assert len(events)==8 and all(event[0]=="review" for event in events)
+    writer.update(script_mode="precise",reviews=0)
+    locked["story_mode"]="precise"
+    events.clear()
+    workflows.run(w,graph,"fox",translate=False)
+    assert events==["outline"]+[("draft",4)]*7+["vision"],events
+    stored=clean(graph)["nodes"][1]
+    assert (stored["script_mode"],stored["pace"],stored["camera"],stored["reviews"])==("precise","slow","fixed",0)
+    bad=clean(dict(graph,nodes=[dict(writer,reviews=5,pace="wrong",camera=[])],links=[]))["nodes"][0]
+    assert bad["reviews"]==1 and bad["pace"]=="normal" and bad["camera"]=="natural"
+print("script continuity OK")
+
+
+# Interrupt the second draft batch and resume without rewriting the opening.
+events.clear()
+def interrupted(messages, *args, **kwargs):
+    if messages[0]["content"] == storyboard.DRAFT:
+        if json.loads(messages[1]["content"])["clips"][0]["id"] == 5:
+            raise InterruptedError
+    return script_reply(messages, *args, **kwargs)
+
+
+w.complete = interrupted
+with patch("long_video.film",capture):
+    try:
+        workflows.run(w,graph,"another fox",translate=False)
+    except InterruptedError:
+        pass
+    else:
+        raise AssertionError("expected an interrupted draft")
+    assert events == ["outline", ("draft",4)]
+    w.complete = script_reply
+    workflows.run(w,graph,"another fox",translate=False)
+    assert events == ["outline"] + [("draft",4)]*7 + ["vision"], events
+print("writer resume OK")
+

@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from lang import tr
-from model_store import EROS, MODELS
+from model_store import EROS, MODELS, is_turbo
 
 FPS = 24  # What the H3 models are made for.
 # H3 decodes 5 + 17n frames, so arbitrary durations round up.
@@ -85,7 +85,7 @@ def arguments(
         "--video-frames",
         str(frames),
         "--steps",
-        "8" if model == EROS else "20",
+        "8" if is_turbo(model) else "20",
         "--rng",
         "cpu",
         "-s",
@@ -211,7 +211,7 @@ def engine_size(size):
     return tuple((v + 31) // 32 * 32 for v in size)
 
 
-def crop_video(source, dest, size):
+def crop_video(source, dest, size, transform=None):
     """Stream sd-cli's MJPEG AVI, keeping PCM chunks and rebuilding the AVI index.
 
     Yield once per frame so the GUI can cancel between frames.
@@ -235,6 +235,7 @@ def crop_video(source, dest, size):
         out.write(header[: movi + 4])
         src.seek(movi + 4)
         index = bytearray()
+        frame_index = 0
         while True:
             kind, n = struct.unpack("<4sI", src.read(8))
             if kind == b"idx1":
@@ -248,6 +249,9 @@ def crop_video(source, dest, size):
                 if (image.width(), image.height()) != (width, height):
                     raise ValueError
                 cropped = image.copy((width - w) // 2, (height - h) // 2, w, h)
+                if transform:
+                    cropped = transform(cropped, frame_index)
+                frame_index += 1
                 buf = QBuffer()
                 if not buf.open(QIODevice.WriteOnly) or not cropped.save(
                     buf, "JPEG", 98

@@ -138,6 +138,11 @@ def edit_number(d, n, key, title, low, high):
     box.setValue(n[key])
     if key == "seed":
         box.setSpecialValueText(tr("무작위"))
+    elif key == "steps":
+        from long_video import default_steps
+
+        box.setSpecialValueText(tr("자동 · {0}스텝", default_steps(n["model"])))
+        box.setToolTip(tr("1~200스텝을 입력하세요. 0은 모델 기본값입니다. 모든 장면과 재시도에 적용됩니다."))
 
     def update():
         value = aligned(box.value()) if key == "frames" else box.value()

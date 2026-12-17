@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from interface import Combo, Switch
 from video_local import SAMPLERS, SCHEDULES, aligned, save_profile, media_jobs, ffmpeg
 from video import index_video
-from model_store import EROS
+from model_store import EROS, is_turbo
 
 
 def button(title, fn):
@@ -166,11 +166,11 @@ class Advanced(Panel):
             "생성",
             "0은 엔진 기본값입니다. CFG 1에서는 네거티브 프롬프트의 효과가 없을 수 있습니다. 지원 여부는 체크포인트마다 다릅니다.",
         )
-        if self.model == EROS:
+        if is_turbo(self.model):
             self.form.addRow(
                 button("10Eros 실험 설정 적용 · LCM / Simple / 8", self.turbo)
             )
-        self.add("steps", "생성 단계", (1, 200), 8 if self.model == EROS else 20)
+        self.add("steps", "생성 단계", (1, 200), 8 if is_turbo(self.model) else 20)
         self.add("sampling-method", "샘플러", [""] + SAMPLERS)
         self.add("scheduler", "스케줄러", [""] + SCHEDULES)
         self.add("cfg-scale", "CFG 강도", (0.0, 50.0, 0.1), 1)

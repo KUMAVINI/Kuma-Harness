@@ -3,9 +3,11 @@
 import json
 import os
 import re
+import hashlib
 import shutil
+import subprocess
 from pathlib import Path
-from model_store import EROS, MODELS
+from model_store import EROS, MODELS, is_turbo
 from video import fill_frame, engine_size
 from vision import read_image
 
@@ -177,15 +179,63 @@ def modify(args, root, model, o, target, size):
     if any(o.get(k) for k in REFS):
         if "--init-img" in args:
             raise ValueError("참조 모드와 첫·끝 프레임 모드를 따로 사용하세요.")
-        if not o.get("checkpoint") and model != EROS:
+        if not o.get("checkpoint") and not is_turbo(model):
             raise ValueError("참조 모드용 Ref2VA 모델 파일을 선택하세요.")
         if len(o.get("ref-video-audio", [])) > len(o.get("ref-video", [])):
             raise ValueError("교체할 소리마다 참조 영상이 필요합니다.")
         add("llm_vision", root / MODELS[model]["files"][5]["dest"])
         for k in REFS:
             for p in o.get(k, []):
-                add(k, file(p))
+                folder = k == "ref-video" and Path(local(p)).is_dir()  # Frames at 24 fps.
+                add(k, Path(p).resolve() if folder else file(p))
     return args
+
+
+REF_SECONDS = 10  # The start of a reference video is enough to follow.
+REF_SIDE = 768
+
+
+def ref_video(root, src, cache):
+    """A reference video as the engine reads it: a folder of frames at 24 fps,
+    and its sound as WAV when it has any. Made once per file and kept."""
+    src = Path(file(src))
+    stat = src.stat()
+    key = hashlib.sha1(f"{src}|{stat.st_size}|{stat.st_mtime_ns}".encode()).hexdigest()[:16]
+    folder = Path(cache) / key
+    frames, sound = folder / "frames", folder / "sound.wav"
+    if not (folder / "done").is_file():
+        shutil.rmtree(folder, ignore_errors=True)
+        frames.mkdir(parents=True)
+        ff = str(ffmpeg(root))
+        quiet = dict(capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        scale = (
+            f"fps=24,scale='if(gt(iw,ih),min({REF_SIDE},iw),-2)':'if(gt(iw,ih),-2,min({REF_SIDE},ih))'"
+            ",scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        )
+        done = subprocess.run(
+            [ff, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(src),
+             "-t", str(REF_SECONDS), "-vf", scale, "-an", str(frames / "%05d.png")],
+            **quiet,
+        )  # fmt: skip
+        if done.returncode or not any(frames.iterdir()):
+            shutil.rmtree(folder, ignore_errors=True)
+            raise ValueError(f"참조 영상을 읽을 수 없습니다 · {src.name}")
+        subprocess.run(
+            [ff, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(src),
+             "-t", str(REF_SECONDS), "-map", "0:a:0", "-ac", "2", "-ar", "32000", str(sound)],
+            **quiet,
+        )  # fmt: skip  # No sound is fine.
+        (folder / "done").write_text("", "utf8")
+    return frames, (sound if sound.is_file() and sound.stat().st_size > 1000 else None)
+
+
+def ref_options(root, videos, cache):
+    """ref-video, and ref-video-audio when every video has sound (they pair by order)."""
+    made = [ref_video(root, p, cache) for p in videos]
+    found = {"ref-video": [str(f) for f, _ in made]}
+    if made and all(s for _, s in made):
+        found["ref-video-audio"] = [str(s) for _, s in made]
+    return found
 
 
 def ffmpeg(root):

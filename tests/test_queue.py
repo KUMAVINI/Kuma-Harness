@@ -96,6 +96,7 @@ with tempfile.TemporaryDirectory() as temp:
 
     # Messages sent during a reply wait, with the model chosen for each.
     send("one")
+    assert w.quick[0].isVisible() and w.quick[0].isChecked() and w.quick[0].toolTip() == "one"
     until(lambda: "re:one" in w.reply)
     assert not w.input.toPlainText() and w.input.isEnabled()
     send("two")
@@ -137,19 +138,11 @@ with tempfile.TemporaryDirectory() as temp:
     w.reset()
     assert w.busy and not w.history and not w.text.isVisible()
     assert w.quick[0].isVisible() and w.quick[0].text().startswith("●")
-    with patch.object(QMessageBox, "warning") as warning:
-        w.delete_recent(w.quick[0])
-    assert "끝난 뒤" in w.status.text() and not warning.called
-    dialog = HistoryDialog(w)
-    dialog.items.setCurrentRow(0)
-    dialog.trash_item()
-    assert w.book.rows()[0]["trash"] is False and "끝난 뒤" in dialog.tip.text()
-    dialog.close()
-
     # A new chat can ask too, be left, and be found again before its turn.
     send("second chat")
     second = w.talk
-    w.quick[0].click()
+    assert w.quick[0].target is second and w.quick[0].isChecked()
+    next(b for b in w.quick if getattr(b.target, "key", None) == first).click()
     assert w.book.current == first and w.text.live.toPlainText().startswith("re:long")
     assert w.input.toPlainText() == "draft"
     assert any(b.target is second for b in w.quick if b.isVisible())
@@ -196,6 +189,70 @@ with tempfile.TemporaryDirectory() as temp:
     assert w.decision == "no" and w.asking is None
     gate.release()
     until(lambda: not w.busy)
+
+    # A first turn has a live row even before there is a file. Deleting it
+    # cancels its follow-ups but the waiting request in another chat still runs.
+    w.reset()
+    with patch.object(studio.threading.Thread, "start"):
+        send("discard this")
+        live = w.talk
+        w.receive("token", "partial")
+        send("discard follow-up")
+        w.reset()
+        send("other chat")
+        other = w.talk
+        w.switch_chat(live)
+        assert w.quick[0].target is live and w.quick[0].isChecked()
+        w.quick[0].parentWidget().findChild(QPushButton, "bin").click()
+        assert w.cancel.is_set() and not w.history and w.book.current is None
+        assert not w.input.toPlainText() and not w.text.isVisible()
+        assert [j["talk"] for j in w.waiting] == [other]
+        assert w.book.tags[live.key]["trash"]
+        assert [m["content"] for m in w.book.read(live.key)] == [
+            "discard this", "partial", "discard follow-up"
+        ]
+        assert live not in w.engaged() and w.quick[0].target is other
+        w.book.remove([live.key])
+        w.receive("token", "late")
+        w.receive("error", "stopped")
+        assert w.running["talk"] is other and not w.held
+        assert not (root / "chats" / (live.key + ".json")).exists()
+        w.switch_chat(other)
+        w.receive("token", "other reply")
+        w.receive("done", "")
+        assert [m["content"] for m in w.history] == ["other chat", "other reply"]
+        # Removing a queued chat leaves the running reply alone.
+        send("continue here")
+        w.reset()
+        send("only queued")
+        queued = w.talk
+        w.delete_recent(w.quick[0])
+        assert queued.discarded and not w.waiting and not w.cancel.is_set()
+        assert w.running["talk"] is other
+        # The history dialog follows the same rule for a saved live chat.
+        dialog = HistoryDialog(w)
+        dialog.search.setText("other chat")
+        dialog.refresh()
+        assert dialog.row()["id"] == other.key
+        dialog.trash_item()
+        dialog.close()
+        assert w.book.tags[other.key]["trash"] and w.cancel.is_set()
+        w.receive("done", "")
+        assert not w.busy and not w.history and not w.waiting
+        w.switch_chat(first)
+
+    # Delete a streaming chat from the actual sidebar while the socket is open.
+    w.reset()
+    send("streaming delete")
+    until(lambda: "re:streaming delete" in w.reply)
+    deleted = w.talk
+    w.quick[0].parentWidget().findChild(QPushButton, "bin").click()
+    until(lambda: not w.busy)
+    assert not w.history and w.book.current is None and not w.waiting
+    assert w.book.tags[deleted.key]["trash"] and not w.input.toPlainText()
+    assert not json.loads((root / "session.json").read_text("utf8"))
+    assert all(b.target != deleted.key for b in w.quick)
+    w.switch_chat(first)
 
     # An edit waits for its review, so it is not queued.
     project = root / "demo"

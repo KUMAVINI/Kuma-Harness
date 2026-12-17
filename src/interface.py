@@ -71,6 +71,29 @@ def label(text, kind="muted"):
     return w
 
 
+def add_recent_row(w):
+    b = btn("", lambda: w.switch_chat(b.target), kind="recent")
+    b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+    b.setCheckable(True)
+    b.clicked.connect(lambda: b.setChecked(b.target is w.talk or b.target == w.book.current))
+    b.target = None
+    b.setContextMenuPolicy(Qt.CustomContextMenu)
+    b.customContextMenuRequested.connect(lambda pos: w.recent_menu(b, pos))
+    line, layout = frame("", 0, 2, True)
+    layout.addWidget(b, 1)
+    # A reply may finish and reorder the rows between mouse down and release.
+    def capture():
+        remove.chat = (b.target, b.toolTip())
+
+    remove = btn("", lambda: w.delete_chat(*remove.chat), "trash", "bin", "#9aa2b3")
+    remove.pressed.connect(capture)
+    remove.setToolTip(tr("대화 전체 삭제 · 답변과 대기를 취소하고 휴지통으로 이동"))
+    remove.setAccessibleName(tr("대화 삭제"))
+    layout.addWidget(remove)
+    w.quick.append(b)
+    w.recentRows.addWidget(line)
+
+
 def btn(text, callback, glyph="", kind="flat", color="#a9b0c0"):
     w = QPushButton(text)
     w.setObjectName(kind)
@@ -650,21 +673,17 @@ def build(w, models, out):
     chats.addWidget(w.sessions, 1)
     cp.addLayout(chats)
     w.recentBox, recent = frame("", 0, 1)
-    recent.addWidget(label(tr("고정 · 최근 대화"), "section"))
+    recent.addWidget(label(tr("대화 목록"), "section"))
     w.quick = []
-    for i in range(3):
-        b = btn("", lambda i=i: w.switch_chat(w.quick[i].target), kind="recent")
-        b.target = None
-        b.setContextMenuPolicy(Qt.CustomContextMenu)
-        b.customContextMenuRequested.connect(lambda pos, b=b: w.recent_menu(b, pos))
-        w.quick.append(b)
-        line, r = frame("", 0, 2, True)
-        r.addWidget(b, 1)
-        bin_button = btn("", lambda b=b: w.delete_recent(b), "trash", "bin", "#9aa2b3")
-        bin_button.setToolTip(tr("삭제 · 휴지통에서 복원할 수 있습니다"))
-        bin_button.setAccessibleName(tr("대화 삭제"))
-        r.addWidget(bin_button)
-        recent.addWidget(line)
+    w.recentScroll = QScrollArea()
+    w.recentScroll.setWidgetResizable(True)
+    w.recentScroll.setFrameShape(QFrame.NoFrame)
+    w.recentScroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    contents, w.recentRows = frame("", 0, 1)
+    w.recentRows.setAlignment(Qt.AlignTop)
+    w.recentRows.setSizeConstraint(QLayout.SetMinimumSize)
+    w.recentScroll.setWidget(contents)
+    recent.addWidget(w.recentScroll)
     cp.addWidget(w.recentBox)
     cp.addSpacing(9)
     cp.addWidget(label(tr("프로젝트"), "section"))
@@ -1205,6 +1224,7 @@ QMainWindow,QDialog,QMessageBox,#window {background:#17191f}
 #chosen {color:#ffc28b;background:#392d26}
 #running {color:#72d9b5;background:#1f3630}
 QPushButton {border:none;border-radius:8px;padding:8px 10px;color:#c9ced9}
+QPushButton#recent:checked {background:#343945;color:#ffffff}
 QPushButton#recent {text-align:left;padding:6px 7px;font-size:13px;color:#ccd1df}
 #conversations::item {border-radius:8px}
 #conversations::item:selected {background:#47362b}

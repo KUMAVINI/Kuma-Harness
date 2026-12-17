@@ -192,9 +192,48 @@ def anima_args(entry, prompt, size, seed, file, negative=""):
     return args + ["-s", str(seed), "-o", str(file)]
 
 
+def qwen_args(entry, prompt, size, seed, file, negative=""):
+    """Qwen-Image 2.1. The 8B text encoder stays in RAM until it is needed."""
+    from library import QWEN_IMAGE
+
+    folder = ROOT / "Image/qwen-image"
+    args = [str(ROOT / "Image/sd-cli.exe"), "--diffusion-model", entry["path"]]
+    args += ["--llm", str(folder / QWEN_IMAGE["text_path"])]
+    args += ["--vae", str(folder / QWEN_IMAGE["vae_path"])]
+    args += ["-p", prompt, "-W", size[0], "-H", size[1], "--sampling-method", "euler"]
+    if entry.get("fast"):
+        args += ["--sigmas", "qwen-image-2.1-turbo", "--steps", "8", "--cfg-scale", "1.0"]
+    else:
+        args += ["-n", negative, "--steps", "30", "--cfg-scale", "6.0"]
+    return args + ["--offload-to-cpu", "-s", str(seed), "-o", str(file)]
+
+
 def size_step(entry):
-    """Width and height must be a multiple of this."""
+    """The engine draws sizes that are a multiple of this."""
+    if entry and entry.get("qwen"):
+        return 32
     return 16 if entry and (entry.get("krea") or entry.get("anima")) else 8
+
+
+def drawn_size(entry, width, height):
+    """The size to draw so that width x height can be cut from its middle.
+    1920 x 1080 on a 16-step model is drawn at 1920 x 1088."""
+    step = size_step(entry)
+    return [-(-int(x) // step) * step for x in (width, height)]
+
+
+def cut_to(path, wanted, drawn):
+    """Trim a picture drawn at drawn evenly to the shape of wanted. A picture
+    that came out larger (hires) keeps its scale. False if it could not."""
+    image = QImage(str(path))
+    if image.isNull():
+        return False
+    scale = image.width() / drawn[0]
+    width, height = (min(round(n * scale), m) for n, m in zip(wanted, (image.width(), image.height())))
+    if (image.width(), image.height()) == (width, height):
+        return True
+    x, y = (image.width() - width) // 2, (image.height() - height) // 2
+    return image.copy(x, y, width, height).save(str(path), "PNG")
 
 
 def refusal(status, body):
@@ -302,9 +341,9 @@ class Bus(QObject):
     event = Signal(str, str)
 
 
-from history_ui import Chats, HistoryDialog, read_json, rename_chat, write_json
+from history_ui import summary, Chats, HistoryDialog, read_json, rename_chat, write_json
 from vision import parts, visual_profile, read_image
-from library import ANIMA_SHARED, KREA, KREA_FILES, Catalog, manage
+from library import gemma_projector, supports_vision, ANIMA_SHARED, KREA, KREA_FILES, Catalog, manage
 from memory import (
     Memory,
     context_size,
@@ -314,6 +353,9 @@ from memory import (
     SUMMARIZE,
     thinks,
     thinking_fields,
+    repeat_fields,
+    collapsed,
+    REPEAT_FIELDS,
 )
 from model_store import Store
 from file_tools import FileServer, decode_text, outline, source_files
@@ -326,7 +368,7 @@ from mcp_tools import Calls, Hub, ToolError, blender_listening
 from mcp_ui import BLENDER_READS, McpDialog, describe, needs_permission
 from settings_ui import settings_window
 from usage_ui import UsageLog
-from interface import build, btn, frame, STYLE, icon, tool_name
+from interface import add_recent_row, build, btn, frame, STYLE, icon, tool_name
 from jobs import Jobs, Talk
 from review import Panel, Review, change, valid
 from video import arguments, clip_name, crop_video, engine_size, fill_frame, valid_video
@@ -619,34 +661,44 @@ class Studio(Jobs, QMainWindow):
 
     def refresh_recent(self):
         saved = {x["id"]: x for x in self.book.rows()}
+        active = self.engaged()
         rows = []
-        for talk in self.engaged():  # Chats at work come first.
-            title = saved.get(talk.key, {}).get("title") or self.talk_title(talk)
+        if self.history or self.talk in active:
+            title = saved.get(self.talk.key, {}).get("title")
+            title = title or (summary(self.history) if self.history else self.talk_title(self.talk))
+            rows.append((self.talk if self.talk in active else self.talk.key, title,
+                         "●  " if self.talk in active else "", True))
+        for talk in active:
             if talk is not self.talk:
-                rows.append(dict(id=talk, title=title, mark="●  "))
-        busy = len(rows)
-        rows += [
-            dict(x, mark="★  " if x["pinned"] else "  ")
-            for x in saved.values()
-            if not x["trash"]
-            and x["id"] != self.book.current
-            and not self.at_work(x["id"])
-        ]
-        if self.folder or self.height() < 760:
-            rows = rows[: max(1, busy)]  # Keep the project button in view.
+                title = saved.get(talk.key, {}).get("title") or self.talk_title(talk)
+                rows.append((talk, title, "●  ", False))
+        exclude = {t.key for t in active} | {self.book.current}
+        for key, row in saved.items():
+            if key not in exclude and not row["trash"]:
+                rows.append((key, row["title"], "★  " if row["pinned"] else "", False))
+            if len(rows) >= 30:
+                break
+        while len(self.quick) < len(rows):
+            add_recent_row(self)
         for i, b in enumerate(self.quick):
             b.parentWidget().setVisible(i < len(rows))
-            if i < len(rows):
-                row = rows[i]
-                b.target = row["id"]
-                b.setText(
-                    b.fontMetrics().elidedText(
-                        row["mark"] + row["title"],
-                        Qt.ElideRight,
-                        158,
-                    )
-                )
-                b.setToolTip(row["title"])
+            if i >= len(rows):
+                b.target = None
+                b.setText("")
+                b.setToolTip("")
+                continue
+            target, title, mark, current = rows[i]
+            b.target = target
+            b.setChecked(current)
+            text = b.fontMetrics().elidedText(mark + title, Qt.ElideRight, 148)
+            b.setText(text.replace("&", "&&"))
+            b.setToolTip(title)
+        if rows:
+            limit = 1 if self.folder or self.height() < 760 else 3
+            height = self.quick[0].parentWidget().sizeHint().height()
+            self.recentScroll.setFixedHeight((height + 1) * min(limit, len(rows)))
+            if rows[0][3]:
+                self.recentScroll.verticalScrollBar().setValue(0)
         self.recentBox.setVisible(bool(rows))
 
     def save(self):
@@ -1236,22 +1288,45 @@ class Studio(Jobs, QMainWindow):
                 self.check()
         return self.task.returncode == 0
 
+    def edit_lora(self):
+        """The first Krea 2 edit LoRA that is there, for several references."""
+        for _, name in KREA_EDIT_LORAS:
+            if (ROOT / "Image/krea2" / name).is_file():
+                return name
+        return None
+
     def draw(
         self, entry, prompt, size, seed, negative, source, out, cancel, strength=0,
-        options=None,
+        options=None, refs=(),
     ):  # fmt: skip
-        """Make one image for a tool call, taking the GPU from the chat model."""
+        """Make one image for a tool call, taking the GPU from the chat model.
+        refs: more pictures for Krea 2 to follow, after the source."""
         emit = self.bus.event.emit
         self.free_gpu(pictures=True)
         self.check()
         init = APP / "tool-image.png"
+        extra = [APP / f"tool-ref-{i}.png" for i in range(len(refs))]
         anime = not entry.get("turbo") and not entry.get("krea")
+        wanted = [int(x) for x in size]
+        size = [str(x) for x in drawn_size(entry, *wanted)]
         try:
             if source is not None and not source.save(str(init), "PNG"):
                 raise ToolError("The source image could not be prepared.")
-            if entry.get("krea"):
+            if entry.get("krea") and refs:
+                from krea_refs import fit
+
+                for image, path in zip(refs, extra):
+                    if not fit(image).save(str(path), "PNG"):
+                        raise ToolError("The reference image could not be prepared.")
+                pictures = ([init] if source is not None else []) + extra
+                params = krea_refs_args(
+                    prompt, size, seed, pictures, out, entry["path"], self.edit_lora()
+                )
+            elif entry.get("krea"):
                 reference = init if source is not None else None
                 params = krea_args(prompt, size, seed, reference, out, entry["path"])
+            elif entry.get("qwen"):
+                params = qwen_args(entry, prompt, size, seed, out, negative)
             elif entry.get("anima"):
                 params = anima_args(entry, prompt, size, seed, out, negative)
             else:
@@ -1273,8 +1348,12 @@ class Studio(Jobs, QMainWindow):
             self.check()
         finally:
             init.unlink(missing_ok=True)
+            for path in extra:
+                path.unlink(missing_ok=True)
         if not made or not out.is_file():
             raise ToolError("The image could not be made. Details are in image.log.")
+        if [int(x) for x in size] != wanted and not cut_to(out, wanted, [int(x) for x in size]):
+            raise ToolError("The image could not be trimmed to the size asked for.")
         return image_started
 
     def film(self, model, prompt, size, frames, seed, first=None, audio=True, options=None):
@@ -1463,30 +1542,78 @@ class Studio(Jobs, QMainWindow):
     def resume(self):
         self.start(CONTINUE)
 
-    def delete_recent(self, button):
-        """Move a recent conversation to the trash with one click."""
-        key = button.target
-        if isinstance(key, Talk):
-            self.status.setText(tr("작업이 끝난 뒤 대화를 지울 수 있습니다."))
+    def trash_chat(self, target):
+        """Snapshot a live turn for the trash and retire only this conversation."""
+        if isinstance(target, Talk) and target.discarded:
             return
-        if not key or key == self.book.current:
+        key = target.key if isinstance(target, Talk) else target
+        talk = next((t for t in self.engaged() if t is target or (key and t.key == key)), None)
+        current = talk is self.talk or bool(key and key == self.book.current)
+        running = bool(talk and self.running and self.running["talk"] is talk)
+        if talk:
+            messages = list(talk.messages)
+            if running:
+                messages.append(dict(role="user", content=self.running["shown"]))
+                if self.reply.strip():
+                    messages.append(dict(role="assistant", content=self.reply.strip(),
+                                         display=self.running["name"], note=tr("중지한 답변입니다.")))
+            for job in self.waiting:
+                if job["talk"] is talk:
+                    messages.append(dict(role="user", content=job["shown"]))
+            if messages:
+                key = self.book.keep(key, messages)
+                talk.key = key
+        elif current:
+            self.book.legacy(self.history)
+        if not key:
             return
-        try:
-            self.book.update(key, trash=True)
-            self.status.setText(
-                tr(
-                    "'{0}' 대화를 휴지통으로 옮겼습니다. 대화 기록의 휴지통에서 복원할 수 있습니다.",
-                    button.toolTip()[:24],
-                )
-            )
-        except OSError as e:
-            QMessageBox.warning(self, tr("삭제 실패"), str(e))
+        self.book.update(key, trash=True)
+        if current:
+            self.book.commit([])
+            self.talk = Talk()
+            self.drafts[0] = ""
+            self.input.clear()
+            self.input.detach_all()
+            self.detach()
+        self.book.drafts.pop(key, None)
+        if talk:
+            talk.discarded = True
+            self.waiting[:] = [job for job in self.waiting if job["talk"] is not talk]
+            self.held = self.held and bool(self.waiting)
+            if running:
+                if not self.cancel.is_set():
+                    self.interrupt()
+                if self.asking:
+                    self.decide("no")
+            self.show_waiting()
+        if current:
+            self.render_chat()
+            self.input.setFocus()
         self.refresh_recent()
 
+    def delete_recent(self, button):
+        self.delete_chat(button.target, button.toolTip())
+
+    def delete_chat(self, target, title):
+        if not target:
+            return
+        try:
+            self.trash_chat(target)
+            self.status.setText(tr("'{0}' 대화를 휴지통으로 옮겼습니다. 대화 기록의 휴지통에서 복원할 수 있습니다.", title[:24]))
+        except OSError as e:
+            QMessageBox.warning(self, tr("삭제 실패"), str(e))
+
     def recent_menu(self, button, pos):
-        """Manage a recent conversation without opening the history window."""
-        row = next((x for x in self.book.rows() if x["id"] == button.target), None)
+        """Keep the target stable even if a reply finishes while the menu is open."""
+        target, title = button.target, button.toolTip()
+        key = target.key if isinstance(target, Talk) else target
+        row = next((x for x in self.book.rows() if x["id"] == key), None)
         if not row:
+            menu = QMenu(self)
+            remove = menu.addAction(tr("삭제"))
+            if menu.exec(button.mapToGlobal(pos)) == remove:
+                self.delete_chat(target, title)
+            menu.deleteLater()
             return
         menu = QMenu(self)
         pin = menu.addAction(tr("고정 해제") if row["pinned"] else tr("고정"))
@@ -1501,7 +1628,7 @@ class Studio(Jobs, QMainWindow):
             elif chosen == rename:
                 rename_chat(self, self.book, row)
             elif chosen == delete:
-                self.delete_recent(button)
+                self.delete_chat(target, title)
         except OSError as e:
             QMessageBox.warning(self, tr("기록 저장 실패"), str(e))
         self.refresh_recent()
@@ -1786,7 +1913,7 @@ class Studio(Jobs, QMainWindow):
             if model < 0:
                 raise ValueError
             entry = self.artModel.itemData(model)
-            step = size_step(entry)
+            step = 8
             if not all(
                 type(data[k]) is int and 64 <= data[k] <= 99999 and not data[k] % step
                 for k in ("width", "height")
@@ -1871,8 +1998,6 @@ class Studio(Jobs, QMainWindow):
                 (1920, 1080),
             ]
         )
-        if krea or anima:
-            sizes = [(a, b) for a, b in sizes if not (a % 16 or b % 16)]
         previous_size=self.sizebox.currentText()
         self.sizebox.clear()
         self.sizebox.addItems([f"{a} × {b}" for a, b in sizes])
@@ -2084,7 +2209,7 @@ class Studio(Jobs, QMainWindow):
         if not match:
             raise ValueError(tr("예시  1024 x 1536"))
         width, height = map(int, match.groups())
-        step = size_step(self.artModel.currentData())
+        step = 8  # 16-step models draw the next multiple of 16 and trim (drawn_size).
         if min(width, height) < 64 or width % step or height % step:
             raise ValueError(tr("64 이상, {0}의 배수로 입력", step))
         return width, height
@@ -2521,13 +2646,17 @@ class Studio(Jobs, QMainWindow):
 
     def boot(self, key, vision=False):
         from library import gguf_options
-        options = gguf_options(self.catalog.root, self.catalog.items.get(key, {}))
+        entry = self.catalog.items.get(key, {})
+        options = gguf_options(self.catalog.root, entry)
+        if options and entry.get("llm_lora"):
+            options += (entry["llm_lora"], entry.get("llm_lora_scale", 1.0))
         size = context_size(self.catalog, key)
         if (
             self.active != key
             or self.startedContext != size
             or getattr(self, "startedOptions", None) != options
             or (vision and not self.has_vision)
+            or (options and self.has_vision and not vision)
         ):
             stop(self.server)
             self.server = None
@@ -2538,8 +2667,12 @@ class Studio(Jobs, QMainWindow):
         if models():
             raise RuntimeError(tr("8080 포트를 쓰는 기존 서버를 먼저 종료하세요."))
         self.bus.event.emit("stage",tr("모델 불러오는 중"))
-        command, cwd = self.catalog.command(key)
-        if vision:
+        gguf_vision = bool(vision and entry.get("kind") == "gguf")
+        if gguf_vision:
+            command, cwd = self.catalog.command(key, vision=True)
+        else:
+            command, cwd = self.catalog.command(key)
+        if vision and not gguf_vision:
             if "--profile" not in command:
                 raise ValueError(tr("이 모델에는 이미지 입력이 설정되지 않았습니다."))
             pos = command.index("--profile") + 1
@@ -2571,43 +2704,110 @@ class Studio(Jobs, QMainWindow):
         stop(self.server)
         raise RuntimeError(tr("모델 준비 시간 초과"))
 
-    def write_text(self, task, text, count=6, seconds=4, instruction=""):
+    def write_text(self, task, text, count=6, seconds=4, instruction="", images=()):
         """A write step of a workflow, done by the chat model in use."""
         from writing import answer, messages
 
-        tokens = min(8192, 250 * count + 1500) if task == "scenes" else 2048
-        reply = self.complete(messages(task, text, count, seconds, instruction), tokens)
+        tokens = min(32768, 250 * count + 1500) if task == "scenes" else 2048
+        reply = self.complete(messages(task, text, count, seconds, instruction), tokens, images=images)
         made = answer(task, reply, count)
         if not made:
             raise RuntimeError(tr("LLM이 쓴 글이 비어 있습니다. 다시 실행해 보세요."))
         return made
 
-    def complete(self, messages, max_tokens, stage=""):
+    def complete(self, messages, max_tokens, stage="", images=()):
         """One reply from the chat model in use, for a workflow step."""
-        key = (self.running or {}).get("key")
+        key = getattr(self, "writerKey", None) or (self.running or {}).get("key")
         if not key:
             raise ValueError(tr("글을 쓸 대화 모델을 먼저 고르세요."))
+        at = self.model.findData(key)
+        name = self.model.itemText(at) if at >= 0 else (self.running or {}).get("name", "")
         self.bus.event.emit("stage", self.stepMark + (stage or tr("LLM 글 쓰기")))
-        self.boot(key)
+        if images:  # Pictures go with the last request, as in chat.
+            from vision import parts
+
+            if not supports_vision(self.catalog, key):
+                raise ValueError(tr("이미지를 보려면 Vision이 설치된 Gemma 4 또는 Qwen4 모델을 선택하세요."))
+            messages = [dict(m) for m in messages]
+            messages[-1]["content"] = parts(messages[-1]["content"], list(images))
+        # A novel's outline looks at pictures and its chapters don't: keep the engine
+        # that is already up rather than restart it between the two.
+        keep = getattr(self, "keepVision", False) and self.has_vision and self.active == key
+        self.boot(key, vision=bool(images) or keep)
         self.check()
+        label = self.stepMark + (stage or tr("LLM 글 쓰기"))
+        emit = self.bus.event.emit
+        emit("stage", label)  # Loading the model said so; now it writes.
         payload = dict(
             model=models(),
             messages=messages,
             max_tokens=max_tokens,
-            temperature=0.7,
-            stream=False,
+            temperature=getattr(self, "writerHeat", None) or 0.7,
+            stream=True,
+            stream_options={"include_usage": True},
         )
-        started = time.monotonic()
-        with self.post(payload, 900) as r:
-            reply = json.load(r)
-        self.usage.language(
-            self.running.get("name", ""),
-            "write",
-            started,
-            reply.get("usage"),
-            reply.get("timings"),
-        )
-        return reply["choices"][0]["message"].get("content") or ""
+        if self.memory.options["think"] == "off":
+            payload.update(thinking_fields(self.catalog, self.active, "off", True))
+        options = self.memory.options
+        payload.update(repeat_fields(self.catalog, key, options["antirepeat"]))
+        for attempt in range(2 if options["collapse"] else 1):
+            text, broke = self.write_stream(payload, label, name, options["collapse"])
+            if not broke:
+                return text
+            # Written into a loop: once more, warmer and harder on repeats.
+            emit("stage", label + " · " + tr("반복이 감지되어 다시 씁니다"))
+            payload = dict(payload, temperature=min(1.2, payload["temperature"] + 0.15))
+            if self.catalog.items.get(key, {}).get("kind") == "gguf":
+                payload.update(REPEAT_FIELDS, dry_multiplier=1.2, repeat_penalty=1.12)
+        raise RuntimeError(tr("글이 같은 말 반복으로 무너져 멈췄습니다. LoRA 강도를 낮추거나 다른 모델로 해 보세요."))
+
+    def write_stream(self, payload, label, name, watch):
+        """Stream one workflow reply. Returns (text, True if it was stopped as a loop)."""
+        emit = self.bus.event.emit
+        started, shown = time.monotonic(), 0.0
+        text, written, thought, usage, timings, ended = "", 0, 0, None, None, False
+        looked = 0
+        with self.post(payload, 900) as r:  # Streamed, so the steps show how far it got.
+            for line in r:
+                self.check()
+                if not line.startswith(b"data:"):
+                    continue
+                s = line[5:].strip()
+                if s == b"[DONE]":
+                    ended = True
+                    break
+                obj = json.loads(s)
+                if "error" in obj:
+                    raise RuntimeError(refusal(tr("응답 오류"), s))
+                usage = obj.get("usage") or usage
+                timings = obj.get("timings") or timings
+                for choice in obj.get("choices", []):
+                    delta = choice.get("delta") or {}
+                    if delta.get("content"):
+                        text += delta["content"]
+                        written += 1
+                    elif delta.get("reasoning_content"):
+                        thought += 1
+                    if choice.get("finish_reason"):
+                        ended = True
+                if watch and written - looked >= 32:
+                    looked = written
+                    if collapsed(text):
+                        break  # Closing the stream stops the server writing.
+                now = time.monotonic()
+                if now - shown >= 1:
+                    shown = now
+                    emit("stage", label + " · " + (
+                        tr("생각하는 중 · {0}토큰", f"{thought:,}") if thought and not written
+                        else tr("{0}토큰째 쓰는 중", f"{written:,}")
+                    ))  # fmt: skip
+        self.check()
+        if watch and collapsed(text):
+            return text, True
+        if not ended:
+            raise RuntimeError(tr("응답이 중간에 끊겼습니다. 다시 실행해 보세요."))
+        self.usage.language(name, "write", started, usage, timings)
+        return text, False
 
     def translator_key(self):
         """The model chosen for translation, else Compact, else the chat model."""
@@ -2709,6 +2909,8 @@ class Studio(Jobs, QMainWindow):
                 if seed < 0:
                     seed = secrets.randbelow(2147483647)
                 out = OUT / f"{time.strftime('%Y%m%d-%H%M%S')}-{seed}.png"
+                wanted = [int(x) for x in size]
+                size = [str(x) for x in drawn_size(self.imageEntry, *wanted)]
                 self.check()
                 emit(
                     "stage",
@@ -2724,6 +2926,10 @@ class Studio(Jobs, QMainWindow):
                     if self.imageEntry.get("krea"):
                         params = krea_args(
                             prompt, size, seed, None, out, self.imageEntry["path"]
+                        )
+                    elif self.imageEntry.get("qwen"):
+                        params = qwen_args(
+                            self.imageEntry, prompt, size, seed, out, self.neg
                         )
                     elif self.imageEntry.get("anima"):
                         params = anima_args(
@@ -2786,6 +2992,11 @@ class Studio(Jobs, QMainWindow):
                             (APP / f"ref-image-{i}.png").unlink(missing_ok=True)
                 self.check()
                 made = self.extras.collect(out, seed, self.extraJob)
+                if [int(x) for x in size] != wanted:
+                    for picture, _ in made:
+                        if not cut_to(picture, wanted, [int(x) for x in size]):
+                            raise RuntimeError(tr("이미지를 만들지 못했습니다. 로그에서 원인을 확인하세요."))
+                    size = [str(x) for x in wanted]
                 if not painted or not made:
                     raise RuntimeError(
                         tr("이미지를 만들지 못했습니다. 로그에서 원인을 확인하세요.")
@@ -2895,7 +3106,8 @@ class Studio(Jobs, QMainWindow):
                 tools = [t for t in tools if t["function"]["name"] in routes]
             emit("stage", tr("언어 모델 준비"))
             # Let the model see screenshots from tools when it has a vision setup.
-            see = bool(tools) and not look and key not in self.blind
+            lazy_vision = bool(gemma_projector(self.catalog.items.get(key, {})))
+            see = bool(tools) and not look and key not in self.blind and not lazy_vision
             try:
                 self.boot(key, vision=bool(self.pictures) or see)
             except ValueError:
@@ -2921,7 +3133,7 @@ class Studio(Jobs, QMainWindow):
                     system += "\nCommands are disabled in Tools and permissions."
                 if self.image_access.alive():
                     system += made_before(talk.messages[-40:])
-                if not self.has_vision:
+                if not self.has_vision and not lazy_vision:
                     system += "\n\nYou cannot see images. Verify work with text results such as sizes and positions."
             if self.image_action:
                 required = next(
@@ -3006,6 +3218,7 @@ class Studio(Jobs, QMainWindow):
                 stream=True,
                 max_tokens=self.memory.reply_limit(self.contextSize),
                 **self.memory.sampling(self.contextSize),
+                **repeat_fields(self.catalog, key, options["antirepeat"]),
             )
             fields = thinking_fields(self.catalog, key, level, options["think"] == "off")
             if "chat_template_kwargs" in fields:
@@ -3077,6 +3290,9 @@ class Studio(Jobs, QMainWindow):
                         )
                     self.image_action = None
                     self.reply_open = False
+                if pictures and lazy_vision and not self.has_vision:
+                    self.boot(key, vision=True)
+                    self.swapped = False
                 if pictures and self.has_vision:
                     # Keep only recent screenshots; each one costs context.
                     for old in views[:-1]:
@@ -3170,9 +3386,15 @@ class Studio(Jobs, QMainWindow):
         started = time.monotonic()
         first = usage = timings = None
         payload = dict(payload, stream_options={"include_usage": True})
+        watch, looked, looping = self.memory.options["collapse"], 0, False
         with self.post(payload, 3600) as r:
             for line in r:
                 self.check()
+                if watch and len(text) - looked >= 120:
+                    looked = len(text)
+                    if collapsed(text):
+                        looping = ended = True
+                        break  # Closing the stream stops the server writing.
                 if not line.startswith(b"data:"):
                     continue
                 s = line[5:].strip()
@@ -3209,6 +3431,12 @@ class Studio(Jobs, QMainWindow):
                                 tr("출력 길이 초과 · 부분 수정은 적용할 수 없습니다.")
                             )
         self.check()
+        if looping:
+            note = "\n\n" + tr("[같은 말이 반복되어 여기서 멈췄습니다. 설정 › 답변에서 반복 억제를 켜거나 LoRA 강도를 낮춰 보세요.]")
+            text += note
+            if not self.image_action:
+                emit("token", note)
+            calls = Calls()  # Half-written tool calls from a loop are not run.
         if not ended:
             raise RuntimeError(
                 tr("모델 서버와 연결이 끊겼습니다. 로그에서 원인을 확인하세요.")
@@ -3231,6 +3459,11 @@ class Studio(Jobs, QMainWindow):
         return text, calls
 
     def receive(self, kind, s):
+        discarded = bool(self.running and self.running["talk"] and self.running["talk"].discarded)
+        if discarded and kind in ("stage", "activity", "approve", "picture", "token"):
+            if kind == "approve":
+                self.decide("no")
+            return
         if kind == "stage":
             self.stage = s
             if self.busy:
@@ -3275,7 +3508,7 @@ class Studio(Jobs, QMainWindow):
             kind,s="error",tr("결과 이미지를 확인하지 못했습니다.")
         self.finish(kind, s)
         self.proceed(
-            kind == "error" and not (stopped and (self.soft or self.pending[4]))
+            not discarded and kind == "error" and not (stopped and (self.soft or self.pending[4]))
         )
 
     def stream(self, s):
@@ -3290,6 +3523,10 @@ class Studio(Jobs, QMainWindow):
         self.files_access.project = self.folder
         shown = not job or job["talk"] is self.talk
         self.lock(False)
+        if job and job["talk"] and job["talk"].discarded:
+            self.pictures = ()
+            self.live, self.reply, self.livePictures = "", "", []
+            return
         if self.usageWindow and self.usageWindow.isVisible():
             self.usageWindow.refresh()
         p, old, editing, prompt, art = self.pending
@@ -3485,6 +3722,11 @@ class Studio(Jobs, QMainWindow):
                 self.restart = False
                 e.ignore()
                 return
+            if self.flowDialog and not self.flowDialog.flush_text():
+                if not self.flowDialog.leave():
+                    self.restart = False
+                    e.ignore()
+                    return
             editor = getattr(self.videos, "editor", None)
             if editor and not editor.close():
                 e.ignore()

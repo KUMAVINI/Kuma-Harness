@@ -10,7 +10,9 @@ import re
 import shutil
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPoint, QSize, Qt, QTimer, QUrl
+from urllib.parse import quote
+
+from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPoint, QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -34,10 +36,29 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+import tagdex
+import obsidian_tags
 from interface import Combo, btn, label
 from lang import tr
 
-MOST = 300  # Results shown at once.
+MOST = 300  # Results shown at once; scrolling down shows more.
+BIG = 800  # Places with more tags than this get an A-Z / ㄱ-ㅎ index.
+INITIALS = "ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ"  # Double consonants go with the plain one.
+FAVORITES = "tagFavorites"
+
+
+def initial(tag):
+    """The index letter of a tag: A-Z, ㄱ-ㅎ, or # for the rest."""
+    c = tag.strip()[:1].upper()
+    if "A" <= c <= "Z":
+        return c
+    if "가" <= c <= "힣":
+        return INITIALS[(ord(c) - 0xAC00) // 588]
+    return "#"
+
+
+def index_order(letter):
+    return (letter == "#", not ("A" <= letter <= "Z"), letter)
 ICON = 72
 PICKED = 44  # Pictures in the picked panel.
 _books = {}  # path -> (mtime, book), so opening again is instant.
@@ -78,14 +99,22 @@ def read_book(path):
                 category=category,
                 book=path.stem,
             )
+            row["initial"] = initial(row["tag"])
+            if r.get("literal") is True:  # The prompt goes in whole, commas and all.
+                row["literal"] = True
+            for k in ("heading", "note"):  # The note a row came from, if any.
+                if isinstance(r.get(k), str) and r[k].strip():
+                    row[k] = r[k].strip()
             extra = r.get("keywords")  # Optional search words, such as other names.
             row["words"] = " ".join(
                 [row["tag"], row["desc"], row["desc2"], name, category]
                 + ([extra] if isinstance(extra, str) else [])
+                + [row.get("heading", ""), row.get("note", "")]
             ).lower().replace("_", " ")
             rows.append(row)
     named = [str(c) for c in data.get("categories") or [] if isinstance(c, str)]
-    book = dict(name=path.stem, path=path, rows=rows, places=places, categories=named)
+    source = data.get("source") if isinstance(data.get("source"), str) else ""
+    book = dict(name=path.stem, path=path, rows=rows, places=places, categories=named, source=source)
     _books[path] = (stamp, book)
     return book
 
@@ -198,6 +227,8 @@ def books(folder):
             found.append(read_book(p))
         except (OSError, ValueError) as e:
             problems.append(str(e))
+    obsidian_tags.extend(folder, found, problems, initial)
+    tagdex.extend(folder, found, problems, initial)
     return found, problems
 
 
@@ -219,6 +250,8 @@ def prompt_tags(text):
 def prompt_of(r, second=False):
     """What goes in the prompt: the row's prompt, or its name if it has none."""
     text = (r["desc2"] if second else r["desc"]).strip()
+    if r.get("obsidian") or r.get("literal"):
+        return text
     return text if re.search("[A-Za-z]", text) else r["tag"]
 
 
@@ -233,6 +266,30 @@ def take_out(text, prompt, keep=()):
     kept = {t.lower() for t in keep}
     gone = {t.lower() for t in prompt_tags(prompt)} - kept
     return ", ".join(t for t in prompt_tags(text) if t.lower() not in gone)
+
+
+def literal_span(text, prompt):
+    # Avoid matching "art, sea" inside unrelated tags such as "cart, seal".
+    stop = len(text)
+    while (start := text.rfind(prompt, 0, stop)) >= 0:
+        end = start + len(prompt)
+        left, right = text[:start].rstrip(), text[end:].lstrip()
+        if (not left or left.endswith(",")) and (not right or right.startswith(",") or prompt.endswith(",")):
+            return left, right
+        stop = start
+    return None
+
+
+def remove_prompt(text, prompt, keep, literal):
+    if literal:
+        span = literal_span(text, prompt)
+        if not span:
+            return text
+        left, right = span
+        left = left.removesuffix(",").rstrip()
+        right = right.removeprefix(",").lstrip()
+        return ", ".join(x for x in (left, right) if x)
+    return take_out(text, prompt, keep)
 
 
 def toggle(text, prompt):
@@ -256,6 +313,17 @@ def toggle(text, prompt):
 def picture(data, size=ICON):
     pix = QPixmap(size, size)
     pix.fill(QColor("#2a2f3a"))
+    if isinstance(data, Path):
+        from PySide6.QtGui import QImageReader
+        reader = QImageReader(str(data))
+        reader.setAutoTransform(True)
+        bounds = reader.size()
+        if bounds.isValid():
+            reader.setScaledSize(bounds.scaled(size, size, Qt.KeepAspectRatio))
+        img = reader.read()
+        if not img.isNull():
+            return QPixmap.fromImage(img.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        return pix
     m = re.match(r"data:image/[\w+.-]+;base64,", data or "")
     if m:
         img = QImage.fromData(QByteArray.fromBase64(data[m.end():].encode()))
@@ -488,11 +556,18 @@ class TagSearch(QDialog):
         self.search.setPlaceholderText(tr("이름이나 프롬프트로 찾기 (예: 웃음, smile)"))
         self.search.setClearButtonEnabled(True)
         top.addWidget(self.search, 1)
+        self.order = Combo()
+        self.order.addItem(tr("파일 순서"), "file")
+        self.order.addItem(tr("이름순"), "name")
+        self.order.setToolTip(tr("보여 주는 순서"))
+        self.order.currentIndexChanged.connect(lambda _: self.show_rows())
+        top.addWidget(self.order)
         more = btn(tr("태그 파일"), lambda: None, "folder", "soft")
         menu = QMenu(more)
         menu.addAction(tr("새 태그 파일 만들기…"), self.create)
         menu.addAction(tr("JSON 태그 파일 가져오기…"), self.add)
         menu.addAction(tr("폴더 열기"), self.open_folder)
+        menu.addAction(tr("태그 새로고침 · 옵시디언 및 로컬 DB"), lambda: self.reload(self.where()))
         more.setMenu(menu)
         top.addWidget(more)
         self.addTag = btn(tr("태그 추가"), self.add_tag, "plus", "soft")
@@ -517,7 +592,7 @@ class TagSearch(QDialog):
         self.list.itemClicked.connect(self.use)
         self.list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self.row_menu)
-        self.list.verticalScrollBar().valueChanged.connect(lambda _: self.load_icons())
+        self.list.verticalScrollBar().valueChanged.connect(lambda _: (self.load_icons(), self.more()))
         self.list.verticalScrollBar().rangeChanged.connect(lambda *_: self.load_icons())
         self.list.viewport().installEventFilter(self)
         split.addWidget(self.list)
@@ -545,6 +620,8 @@ class TagSearch(QDialog):
         split.addWidget(side)
         split.setSizes([230, 560, 230])
         self.picked = {}  # key -> name and prompt, in the order picked.
+        self.hits, self.shown = [], 0
+        self.favorites = set(QSettings("kuma-harness", "Desktop").value(FAVORITES, []) or [])
         v.addWidget(split, 1)
         self.empty = label(
             tr("아직 태그 파일이 없습니다. '태그 파일'에서 새로 만들거나 JSON 태그 모음을 가져오세요. 이 창에 끌어 놓아도 됩니다.")
@@ -555,7 +632,7 @@ class TagSearch(QDialog):
         self.note = label("")
         self.note.setWordWrap(True)
         bottom.addWidget(self.note, 1)
-        bottom.addWidget(label(tr("누르면 설명에 넣고, 다시 누르면 뺍니다. 오른쪽 클릭으로 고치기·삭제")))
+        bottom.addWidget(label(tr("누르면 설명에 넣고, 다시 누르면 뺍니다. 오른쪽 클릭으로 즐겨찾기·고치기·삭제")))
         v.addLayout(bottom)
         for b in self.findChildren(QPushButton):
             b.setAutoDefault(False)
@@ -577,24 +654,50 @@ class TagSearch(QDialog):
             found, problems = books(self.folder)
         finally:
             QApplication.restoreOverrideCursor()
-        self.found = found
-        self.rows = [r for b in found for r in b["rows"]]
+        self.icons.clear()
+        self.found = [b for b in found if not b.get("readonly")]
+        self.database = next((b for b in found if b.get("name") == tagdex.TAGS and b.get("readonly")), None)
+        self.sources = {b["name"]: b.get("source", "") for b in found}
+        self.rows = [r for b in found for r in b["rows"] if not r.get("duplicate")]
         self.tree.blockSignals(True)
         self.tree.clear()
         everything = QTreeWidgetItem([tr("전체 ({0})", len(self.rows))])
         everything.setData(0, Qt.UserRole, {})
         self.tree.addTopLevelItem(everything)
         pick = everything
+        self.favorite_rows = [r for b in found for r in b["rows"] if self.fav_key(r) in self.favorites] if self.favorites else []
+        loved = len(self.favorite_rows)
+        if loved:
+            star = QTreeWidgetItem([tr("★ 즐겨찾기 ({0})", loved)])
+            star.setData(0, Qt.UserRole, dict(favorite=True))
+            self.tree.addTopLevelItem(star)
+            if select == dict(favorite=True):
+                pick = star
         for b in found:
             top = QTreeWidgetItem([f"{b['name']} ({len(b['rows'])})"])
             top.setData(0, Qt.UserRole, dict(book=b["name"]))
             self.tree.addTopLevelItem(top)
             if select in (b["name"], dict(book=b["name"])):
                 pick = top
-            groups = {}
+            groups, letters = {}, {}
             for r in b["rows"]:
                 groups.setdefault(r["category"], {}).setdefault(r["section"], 0)
                 groups[r["category"]][r["section"]] += 1
+                place = letters.setdefault((r["category"], r["section"]), {})
+                place[r["initial"]] = place.get(r["initial"], 0) + 1
+
+            def index(parent, where, counts):
+                """A-Z / ㄱ-ㅎ under a place too big to scroll through."""
+                nonlocal pick
+                if sum(counts.values()) <= BIG or len(counts) < 2:
+                    return
+                for letter in sorted(counts, key=index_order):
+                    x = QTreeWidgetItem([f"{letter} ({counts[letter]})"])
+                    x.setData(0, Qt.UserRole, dict(where, initial=letter))
+                    parent.addChild(x)
+                    if select == x.data(0, Qt.UserRole):
+                        pick = x
+
             for category, sections in groups.items():
                 c = QTreeWidgetItem([f"{category} ({sum(sections.values())})"])
                 c.setData(0, Qt.UserRole, dict(book=b["name"], category=category))
@@ -611,6 +714,9 @@ class TagSearch(QDialog):
                         c.addChild(s)
                         if select == s.data(0, Qt.UserRole):
                             pick = s
+                        index(s, s.data(0, Qt.UserRole), letters[(category, name)])
+                    elif len(sections) == 1:
+                        index(c, c.data(0, Qt.UserRole), letters[(category, name)])
         self.tree.setCurrentItem(pick)
         parent = pick.parent()
         while parent:
@@ -655,11 +761,76 @@ class TagSearch(QDialog):
         if item is None:
             return
         menu = QMenu(self.list)
+        r = item.data(Qt.UserRole)
+        loved = self.fav_key(r) in self.favorites
+        menu.addAction(tr("즐겨찾기에서 빼기") if loved else tr("즐겨찾기에 넣기"), lambda: self.love(r))
+        if r.get("obsidian") or r.get("note"):
+            menu.addAction(tr("원문과 이미지 보기"), lambda: self.preview_note(r))
+            if r["desc"]:
+                menu.addAction(tr("프롬프트 복사"), lambda: QApplication.clipboard().setText(r["desc"]))
+        if r.get("obsidian"):
+            menu.addAction(tr("원본 폴더 열기"), lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(r["file"].parent))))
+        if "danbooru" in self.sources.get(r["book"], "").lower():
+            menu.addAction(tr("단부루 위키 열기"), lambda: self.wiki(r))
         if item.data(Qt.UserRole)["desc2"]:
             menu.addAction(tr("프롬프트 2 넣기"), lambda: self.use(item, True))
-        menu.addAction(tr("고치기…"), lambda: self.edit_row(item))
-        menu.addAction(tr("삭제"), lambda: self.delete(item))
+        if not r.get("readonly"):
+            menu.addAction(tr("고치기…"), lambda: self.edit_row(item))
+            menu.addAction(tr("삭제"), lambda: self.delete(item))
         menu.exec(self.list.viewport().mapToGlobal(at))
+
+    def preview_note(self, row):
+        from PySide6.QtWidgets import QPlainTextEdit
+        dialog = QDialog(self)
+        dialog.setWindowTitle(row["tag"])
+        layout = QVBoxLayout(dialog)
+        if row["img"]:
+            view = QLabel()
+            view.setAlignment(Qt.AlignCenter)
+            side = min(640, self.screen().availableGeometry().height() // 2)
+            view.setPixmap(picture(row["img"], side))
+            layout.addWidget(view)
+        info = QPlainTextEdit()
+        info.setReadOnly(True)
+        note = row.get("original", row.get("note", ""))
+        place = str(row["file"]) if row.get("obsidian") else ""
+        info.setPlainText("\n\n".join(x for x in (row.get("heading", ""), note, place) if x))
+        layout.addWidget(info)
+        if row["desc"]:
+            layout.addWidget(btn(tr("프롬프트 복사"), lambda: QApplication.clipboard().setText(row["desc"]), kind="soft"))
+        dialog.resize(640, min(860, self.screen().availableGeometry().height()-100))
+        dialog.exec()
+        dialog.deleteLater()
+
+    @staticmethod
+    def fav_key(r):
+        if r.get("obsidian"):
+            import hashlib
+            raw = str(r["img"] or r["file"]) + "\n" + r["original"]
+            return r["book"] + "\t" + hashlib.sha256(raw.encode()).hexdigest()
+        if r.get("readonly"):
+            return f"{r['book']}\t{r['desc']}"
+        return f"{r['book']}\t{r['tag']}"
+
+    def love(self, r):
+        """Put a tag in the favourites, or take it out again."""
+        key = self.fav_key(r)
+        if key in self.favorites:
+            self.favorites.discard(key)
+            text = tr("즐겨찾기에서 뺐습니다 · {0}", r["tag"])
+        else:
+            self.favorites.add(key)
+            text = tr("즐겨찾기에 넣었습니다 · {0}", r["tag"])
+        QSettings("kuma-harness", "Desktop").setValue(FAVORITES, sorted(self.favorites))
+        bar = self.list.verticalScrollBar().value()
+        self.reload(self.where())
+        self.list.verticalScrollBar().setValue(bar)
+        self.note.setText(text)
+
+    def wiki(self, r):
+        name = prompt_tags(prompt_of(r))[:1] or [r["tag"]]
+        url = "https://danbooru.donmai.us/wiki_pages/" + quote(name[0].strip().replace(" ", "_"))
+        QDesktopServices.openUrl(QUrl(url))
 
     def edit_row(self, item):
         editor = TagEditor(self, self.found, row=item.data(Qt.UserRole))
@@ -735,36 +906,57 @@ class TagSearch(QDialog):
     def scope(self):
         item = self.tree.currentItem()
         where = item.data(0, Qt.UserRole) if item else {}
-        return [
-            r for r in self.rows if all(r.get(k) == v for k, v in (where or {}).items())
-        ]
+        where = dict(where or {})
+        if where.pop("favorite", False):
+            return self.favorite_rows
+        if not where:
+            return self.rows
+        rows = self.database["rows"] if self.database and where.get("book") == tagdex.TAGS else self.rows
+        return [r for r in rows if all(r.get(k) == v for k, v in where.items())]
 
     def show_rows(self):
-        shown, total = find(self.scope(), self.search.text())
-        used = {t.lower() for t in prompt_tags(self.w.input.toPlainText())}
+        rows = self.scope()
+        if self.order.currentData() == "name":
+            rows = sorted(rows, key=lambda r: (index_order(r["initial"]), r["tag"].lower()))
+        self.hits = find(rows, self.search.text(), most=len(rows))[0]
+        self.shown = 0
         self.list.clear()
-        for r in shown:
-            item = QListWidgetItem(self.blank(), self.caption(r, holds(used, prompt_of(r))))
+        self.more(force=True)
+
+    def more(self, force=False):
+        """The next page of results, once the list is scrolled near its end."""
+        bar = self.list.verticalScrollBar()
+        if self.shown >= len(self.hits) or not (force or bar.value() >= bar.maximum() - 4 * ICON):
+            return
+        used = {t.lower() for t in prompt_tags(self.w.input.toPlainText())}
+        for r in self.hits[self.shown:self.shown + MOST]:
+            item = QListWidgetItem(self.blank(), self.caption(r, holds(used, prompt_of(r)), self.fav_key(r) in self.favorites))
             item.setData(Qt.UserRole, r)
             tip = "\n".join(x for x in (r["tag"], r["desc"], r["desc2"]) if x)
+            if r.get("obsidian") or r.get("note"):
+                tip = (r.get("heading", "") + "\n" + r.get("original", r.get("note", ""))).strip()[:900]
             item.setToolTip(f"{tip}\n· {r['category']} / {r['section']}")
+            item.setForeground(QColor("#ffb36b") if holds(used, prompt_of(r)) else QColor("#e8e9ed"))
             self.list.addItem(item)
-        self.mark(used)
-        if total > len(shown):
-            self.note.setText(tr("{0}개 중 {1}개만 보여 줍니다. 더 좁혀 찾아보세요.", total, len(shown)))
+        self.shown = min(len(self.hits), self.shown + MOST)
+        total = len(self.hits)
+        if total > self.shown:
+            self.note.setText(tr("태그 {0}개 중 {1}개 · 내리면 더 보입니다", total, self.shown))
         else:
             self.note.setText(tr("태그 {0}개", total) if total else tr("찾은 태그가 없습니다."))
         QTimer.singleShot(0, self.load_icons)
         QTimer.singleShot(80, self.load_icons)  # Once the list has laid its rows out.
 
     @staticmethod
-    def caption(r, used):
-        head = ("✓ " if used else "") + r["tag"]
+    def caption(r, used, loved=False):
+        head = ("✓ " if used else "") + ("★ " if loved else "") + r["tag"]
         text = prompt_of(r)
         if text == r["tag"]:  # No prompt: show the description, if any.
             text = r["desc"] if r["desc"] != r["tag"] else ""
         if not text:
             return head
+        if r.get("obsidian") or r.get("literal"):
+            text = " ".join(text.split())
         return head + "\n" + (text if len(text) <= 90 else text[:88].rstrip(", ") + "…")
 
     def blank(self):
@@ -822,7 +1014,7 @@ class TagSearch(QDialog):
             item = self.list.item(i)
             r = item.data(Qt.UserRole)
             on = holds(used, prompt_of(r))
-            item.setText(self.caption(r, on))
+            item.setText(self.caption(r, on, self.fav_key(r) in self.favorites))
             item.setForeground(QColor("#ffb36b") if on else QColor("#e8e9ed"))
 
     @staticmethod
@@ -836,6 +1028,9 @@ class TagSearch(QDialog):
     def use(self, item, second=False):
         """Put the row's prompt in, or take it out if it is all there."""
         r = item.data(Qt.UserRole)
+        if (r.get("obsidian") or r.get("literal")) and not r["desc"]:
+            self.preview_note(r)
+            return
         w = self.w
         if w.pages.currentIndex() != 1:
             w.mode(1)
@@ -847,13 +1042,23 @@ class TagSearch(QDialog):
         # Picked: out again. In the prompt by hand: out. Else, or only through
         # other picked rows: in, and kept in the panel.
         added = key not in self.picked and (not holds(used, prompt) or covered)
+        literal = bool(r.get("obsidian") or r.get("literal")) and ("," in prompt or "\n" in prompt)
+        if literal:
+            added = key not in self.picked and literal_span(text, prompt) is None
         if added:
-            text = toggle(text, prompt)[0] if not holds(used, prompt) else text
+            if literal:
+                body = text.rstrip()
+                separator = (" " if body.endswith(",") else ", ") if body else ""
+                text = body + separator + prompt
+            else:
+                text = toggle(text, prompt)[0] if not holds(used, prompt) else text
             name = r["tag"] + (" · 2" if second else "")
             self.picked[key] = dict(name=name, prompt=prompt, img=r["img"])
+            if literal:
+                self.picked[key]["literal"] = True
         else:
             self.picked.pop(key, None)
-            text = take_out(text, prompt, self.others(key))
+            text = remove_prompt(text, prompt, self.others(key), literal)
         self.set_prompt(text)
         w.status.setText(
             tr("태그를 넣었습니다 · {0}", r["tag"]) if added else tr("태그를 뺐습니다 · {0}", r["tag"])
@@ -870,7 +1075,7 @@ class TagSearch(QDialog):
             return
         if self.w.pages.currentIndex() != 1:
             self.w.mode(1)
-        self.set_prompt(take_out(self.w.input.toPlainText(), x["prompt"], self.others(key)))
+        self.set_prompt(remove_prompt(self.w.input.toPlainText(), x["prompt"], self.others(key), x.get("literal")))
         self.w.status.setText(tr("태그를 뺐습니다 · {0}", x["name"]))
 
     def unpick_all(self):
@@ -880,7 +1085,7 @@ class TagSearch(QDialog):
             self.w.mode(1)
         text = self.w.input.toPlainText()
         for x in self.picked.values():
-            text = take_out(text, x["prompt"])
+            text = remove_prompt(text, x["prompt"], (), x.get("literal"))
         self.picked.clear()
         self.set_prompt(text)
         self.w.status.setText(tr("고른 태그를 모두 뺐습니다."))

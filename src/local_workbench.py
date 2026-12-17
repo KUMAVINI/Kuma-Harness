@@ -22,7 +22,7 @@ from interface import Combo
 from video_panels import button, note, Runner, Panel
 from video_local import local, aligned
 from video import engine_size
-from model_store import MODELS, EROS
+from model_store import MODELS, EROS, is_turbo
 
 EXCLUDE = {
     "rpc-servers",
@@ -136,7 +136,7 @@ def render_h3(root, model, name, text, o, size, frames, seed, prompt, first):
         width=w,
         height=h,
         frames=aligned(n) if n else frames,
-        steps=o.get("steps", 8 if model == EROS else 20),
+        steps=o.get("steps", 8 if is_turbo(model) else 20),
         hires_target_width=w * 2,
         hires_target_height=h * 2,
     )
@@ -160,7 +160,7 @@ def render_h3(root, model, name, text, o, size, frames, seed, prompt, first):
         fields["last_frame_path"] = Path(o["end"]).as_posix()
     if first:
         fields["first_frame_path"] = "first.png"
-    if "reference" in name and not o.get("checkpoint") and model != EROS:
+    if "reference" in name and not o.get("checkpoint") and not is_turbo(model):
         fields.pop("model_path")
     import json
 
@@ -577,7 +577,7 @@ class Workbench(QDialog):
             ("prompt", page.prompt.toPlainText().replace("\n", " ")),
             ("width", w),
             ("height", h),
-            ("steps", o.get("steps", 8 if model == EROS else 20)),
+            ("steps", o.get("steps", 8 if is_turbo(model) else 20)),
             ("cfg-scale", o.get("cfg-scale", 1)),
             ("video-frames", aligned(n) if n else page.duration.currentData()),
             ("seed", page.seed.value()),

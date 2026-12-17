@@ -216,6 +216,27 @@ with tempfile.TemporaryDirectory() as temp:
     w.reset()
     assert not w.input.folders and not names()
 
+    # A Gemma image arrives as a PNG alongside the user's text, for this turn only.
+    import struct
+    import base64
+    model = root / "gemma-4-26b-a4b-it-heretic.q4_k_m.gguf"
+    model.touch()
+    w.catalog.items[entry["id"]]["path"] = str(model)
+    proj = root / "gemma-4-26B-A4B-it-heretic-mmproj.f16.gguf"
+    proj.write_bytes(b"GGUF" + struct.pack("<IQQQ",3,1,1,20) + b"general.architecture"
+                     + struct.pack("<IQ",8,4) + b"clip")
+    w.model.setCurrentText("good")
+    assert w.input.supported()
+    drop(w, loose / "photo.png")
+    assert len(w.input.images) == 1
+    with patch.object(w, "boot") as boot:
+        sent = ask("Which color?")
+        assert boot.call_args.kwargs["vision"]
+    assert sent[0]["type"] == "image_url" and "Which color?" in sent[-1]["text"]
+    image = QImage.fromData(base64.b64decode(sent[0]["image_url"]["url"].split(",")[1]))
+    assert image.pixelColor(0,0).red() == 255 and not w.input.images
+    assert isinstance(ask("next turn"),str)
+
     # Image Studio: the same button and drops, for pictures only.
     w.artModel.clear()
     w.artModel.addItem("Turbo", {"turbo": True, "name": "Turbo", "path": "t"})
@@ -228,9 +249,13 @@ with tempfile.TemporaryDirectory() as temp:
     drop(w, loose / "app.py")
     assert w.base is None and "이미지만" in w.input.notice.text()
     drop(w.negative.viewport().window(), loose / "photo.png")
+    # An unsupported editor prompts for an explicit model choice.
+    assert w.base is None and w.artModel.currentText() == "Turbo" and "Krea 2" in w.status.text()
+    w.artModel.setCurrentText("Krea 2")
+    drop(w.negative.viewport().window(), loose / "photo.png")
     assert w.base is not None and w.artModel.currentText() == "Krea 2"
     assert not w.input.tray.isVisible() and w.baseDetail.isVisible()
-    assert "Krea 2" in w.status.text()
+    assert "이미지를 추가했습니다" in w.status.text()
 
     # Files can be attached for the next message while a task runs.
     w.mode(0)

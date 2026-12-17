@@ -5814,5 +5814,577 @@
  "제{0}장": {
   "en": "Chapter {0}",
   "zh": "第{0}章"
+ },
+ "아래 칸과 같은 내용입니다. 어느 쪽에 적어도 됩니다. Enter로 실행합니다.": {
+  "en": "Same words as the box below; type in either. Enter runs it.",
+  "zh": "与下方输入框内容相同，在哪边输入都可以。按 Enter 运行。"
+ },
+ "영상 길이": {
+  "en": "Video length",
+  "zh": "视频长度"
+ },
+ "글 쓸 모델": {
+  "en": "Writing model",
+  "zh": "写作模型"
+ },
+ "대화에서 고른 모델": {
+  "en": "Model chosen for chat",
+  "zh": "对话中选择的模型"
+ },
+ "없는 모델": {
+  "en": "Missing model",
+  "zh": "缺少的模型"
+ },
+ "글 쓸 모델을 찾을 수 없습니다. 다시 고르세요.": {
+  "en": "The writing model can't be found. Choose it again.",
+  "zh": "找不到写作模型，请重新选择。"
+ },
+ "다 쓰면 GPU를 비우고 다음 단계로 갑니다.": {
+  "en": "When it has finished writing, it frees the GPU and goes on to the next step.",
+  "zh": "写完后释放 GPU，进入下一步。"
+ },
+ "이미지 여러 장을 참조하려면 Krea 2 계열 모델을 고르세요.": {
+  "en": "To follow several pictures, choose a Krea 2 model.",
+  "zh": "要参考多张图像，请选择 Krea 2 系列模型。"
+ },
+ "이미지는 {0}장까지 이을 수 있습니다.": {
+  "en": "Up to {0} pictures can be joined.",
+  "zh": "最多可以连接 {0} 张图像。"
+ },
+ "여러 장 참조에는 Krea 2 수정 LoRA가 필요합니다. 모델 관리에서 받으세요.": {
+  "en": "Several references need a Krea 2 edit LoRA. Get one in Models.",
+  "zh": "多张参考需要 Krea 2 修改 LoRA，请在模型管理中下载。"
+ },
+ "이미지를 최대 5장까지 이을 수 있습니다. 처음 이은 이미지를 고치고, 나머지는 참고합니다. 예: 이 옷을 입혀 줘, 이 물건을 들게 해 줘": {
+  "en": "You can join up to 5 pictures. The first one joined is changed and the rest are followed. For example: dress the person in this outfit, have them hold this.",
+  "zh": "最多可以连接 5 张图像。修改第一张连接的图像，其余作为参考。例如：给她穿上这件衣服、让他拿着这个东西。"
+ },
+ "크기 · 직접 적어도 됩니다": {
+  "en": "Size · or type your own",
+  "zh": "尺寸 · 也可以直接输入"
+ },
+ "{0}~{1} 사이, {2}의 배수로 적으세요. 예: 1280 × 720": {
+  "en": "Type sides from {0} to {1}, in multiples of {2}. For example: 1280 × 720",
+  "zh": "请输入 {0}~{1} 之间、{2} 的倍数。例如：1280 × 720"
+ },
+ "가로와 세로를 바꿉니다.": {
+  "en": "Swaps width and height.",
+  "zh": "交换宽和高。"
+ },
+ "정사각": {
+  "en": "Square",
+  "zh": "正方形"
+ },
+ "영상 모델은 .safetensors 파일만 추가할 수 있습니다.": {
+  "en": "Only .safetensors files can be added as video models.",
+  "zh": "只能添加 .safetensors 格式的视频模型。"
+ },
+ "MiniMax H3 영상 모델 파일이 아닙니다.": {
+  "en": "This is not a MiniMax H3 video model file.",
+  "zh": "这不是 MiniMax H3 视频模型文件。"
+ },
+ "직접 추가한 H3 영상 모델 · {0}단계": {
+  "en": "H3 video model you added · {0} steps",
+  "zh": "自行添加的 H3 视频模型 · {0} 步"
+ },
+ "MiniMax H3 기반 영상 모델 파일(.safetensors)을 추가합니다.": {
+  "en": "Adds a video model file (.safetensors) based on MiniMax H3.",
+  "zh": "添加基于 MiniMax H3 的视频模型文件（.safetensors）。"
+ },
+ "영상 모델 추가": {
+  "en": "Add video model",
+  "zh": "添加视频模型"
+ },
+ "영상 모델 (*.safetensors)": {
+  "en": "Video model (*.safetensors)",
+  "zh": "视频模型 (*.safetensors)"
+ },
+ "같은 이름의 모델이 있습니다. 다른 이름을 쓰세요.": {
+  "en": "A model with this name already exists. Use another name.",
+  "zh": "已有同名模型，请换一个名称。"
+ },
+ "{0}을(를) 추가했습니다 · {1}단계 · H3 인코더와 VAE를 함께 씁니다.": {
+  "en": "Added {0} · {1} steps · uses the H3 encoders and VAE.",
+  "zh": "已添加 {0} · {1} 步 · 共用 H3 的编码器和 VAE。"
+ },
+ "참조 영상": {
+  "en": "Reference videos",
+  "zh": "参考视频"
+ },
+ "참조 영상 {0}개": {
+  "en": "{0} reference video(s)",
+  "zh": "参考视频 {0} 个"
+ },
+ "움직임, 인물, 목소리를 따라 할 영상을 넣습니다. MP4도 됩니다. 앞 10초를 씁니다. 첫 이미지와는 함께 쓰지 않습니다.": {
+  "en": "Add videos whose movement, people or voice to follow. MP4 works too. The first 10 seconds are used. Not used together with a first image.",
+  "zh": "加入要模仿其动作、人物或声音的视频。也支持 MP4。使用前 10 秒。不能与首张图片同时使用。"
+ },
+ "참조 영상 빼기": {
+  "en": "Remove reference videos",
+  "zh": "移除参考视频"
+ },
+ "참조 영상 선택": {
+  "en": "Choose reference videos",
+  "zh": "选择参考视频"
+ },
+ "참조 영상을 준비하는 중입니다…": {
+  "en": "Preparing the reference videos…",
+  "zh": "正在准备参考视频…"
+ },
+ "참조 영상 {0}개를 넣었습니다.": {
+  "en": "Added {0} reference video(s).",
+  "zh": "已加入 {0} 个参考视频。"
+ },
+ "소리가 없는 영상이 있어 소리는 참조하지 않습니다.": {
+  "en": "One of them has no sound, so sound is not followed.",
+  "zh": "其中有视频没有声音，因此不参考声音。"
+ },
+ "참조 영상과 첫 이미지는 함께 쓸 수 없습니다. 하나만 이으세요.": {
+  "en": "Reference videos and a first image can't be used together. Join only one.",
+  "zh": "参考视频和首张图片不能同时使用，请只连接一种。"
+ },
+ "참조 영상은 3개까지 이을 수 있습니다.": {
+  "en": "Up to 3 reference videos can be joined.",
+  "zh": "最多可以连接 3 个参考视频。"
+ },
+ "참조 영상은 10Eros 같은 8단계 모델이나 Ref2VA 모델 파일이 있어야 합니다.": {
+  "en": "Reference videos need an 8-step model such as 10Eros, or a Ref2VA model file.",
+  "zh": "参考视频需要 10Eros 等 8 步模型或 Ref2VA 模型文件。"
+ },
+ "정확하게": {
+  "en": "Precise",
+  "zh": "精确"
+ },
+ "보통": {
+  "en": "Balanced",
+  "zh": "普通"
+ },
+ "자유롭게": {
+  "en": "Free",
+  "zh": "自由"
+ },
+ "창의성": {
+  "en": "Creativity",
+  "zh": "创造性"
+ },
+ "글 언어": {
+  "en": "Language",
+  "zh": "写作语言"
+ },
+ "아이디어와 같은 언어": {
+  "en": "Same as the idea",
+  "zh": "与构想相同的语言"
+ },
+ "이미지 {0}장을 보고 씁니다.": {
+  "en": "Writes looking at {0} picture(s).",
+  "zh": "参考 {0} 张图像写作。"
+ },
+ "'이미지 열기' 상자를 이으면 그림을 보고 씁니다. 최대 4장, Vision이 있는 Qwen4 Strata 모델이 필요합니다.": {
+  "en": "Join 'Open image' boxes to write from pictures. Up to 4; needs a Qwen4 Strata model with Vision.",
+  "zh": "连接“打开图像”方框即可参考图片写作。最多 4 张，需要带 Vision 的 Qwen4 Strata 模型。"
+ },
+ "이미지를 보려면 Vision이 설치된 Qwen4 Strata 모델을 고르세요.": {
+  "en": "To look at pictures, choose a Qwen4 Strata model with Vision installed.",
+  "zh": "要查看图像，请选择已安装 Vision 的 Qwen4 Strata 模型。"
+ },
+ "글쓰기 상자에는 '이미지 열기' 상자의 이미지만 이을 수 있습니다.": {
+  "en": "Only pictures from 'Open image' boxes can be joined to a writing box.",
+  "zh": "写作方框只能连接“打开图像”方框的图像。"
+ },
+ "글쓰기 상자에는 이미지를 {0}장까지 이을 수 있습니다.": {
+  "en": "Up to {0} pictures can be joined to a writing box.",
+  "zh": "写作方框最多可以连接 {0} 张图像。"
+ },
+ "Qwen-Image 2.1의 텍스트 인코더와 VAE를 {0}에 넣어 주세요: {1}": {
+  "en": "Put the Qwen-Image 2.1 text encoder and VAE in {0}: {1}",
+  "zh": "请将 Qwen-Image 2.1 的文本编码器和 VAE 放入 {0}：{1}"
+ },
+ "파일 순서": {
+  "en": "File order",
+  "zh": "文件顺序"
+ },
+ "이름순": {
+  "en": "By name",
+  "zh": "按名称"
+ },
+ "보여 주는 순서": {
+  "en": "Order shown",
+  "zh": "显示顺序"
+ },
+ "★ 즐겨찾기 ({0})": {
+  "en": "★ Favorites ({0})",
+  "zh": "★ 收藏 ({0})"
+ },
+ "즐겨찾기에서 빼기": {
+  "en": "Remove from favorites",
+  "zh": "从收藏中移除"
+ },
+ "즐겨찾기에 넣기": {
+  "en": "Add to favorites",
+  "zh": "加入收藏"
+ },
+ "단부루 위키 열기": {
+  "en": "Open Danbooru wiki",
+  "zh": "打开 Danbooru 维基"
+ },
+ "즐겨찾기에서 뺐습니다 · {0}": {
+  "en": "Removed from favorites · {0}",
+  "zh": "已从收藏中移除 · {0}"
+ },
+ "즐겨찾기에 넣었습니다 · {0}": {
+  "en": "Added to favorites · {0}",
+  "zh": "已加入收藏 · {0}"
+ },
+ "태그 {0}개 중 {1}개 · 내리면 더 보입니다": {
+  "en": "{1} of {0} tags · scroll down for more",
+  "zh": "{0} 个标签中显示 {1} 个 · 向下滚动查看更多"
+ },
+ "누르면 설명에 넣고, 다시 누르면 뺍니다. 오른쪽 클릭으로 즐겨찾기·고치기·삭제": {
+  "en": "Click to add to the description, click again to remove. Right-click to favorite, edit or delete.",
+  "zh": "点击加入描述，再次点击移除。右键可收藏、修改、删除。"
+ },
+ "도구는 휴대폰에서 쓰지 않습니다. 첨부 파일은 이번 메시지에만 보냅니다. PC 화면에 열린 대화에 이어집니다.": {
+  "en": "Tools are not used from the phone. Attachments go with this message only. The chat open on the PC continues.",
+  "zh": "手机上不使用工具。附件只随本条消息发送。继续 PC 上打开的对话。"
+ },
+ "아직 영상이 없습니다.": {
+  "en": "No videos yet.",
+  "zh": "还没有视频。"
+ },
+ "영상을 mp4로 바꾸는 중입니다.": {
+  "en": "Converting the video to MP4…",
+  "zh": "正在将视频转换为 MP4…"
+ },
+ "AVI 영상은 열 때 mp4로 바꿉니다.": {
+  "en": "AVI videos are converted to MP4 when opened.",
+  "zh": "AVI 视频会在打开时转换为 MP4。"
+ },
+ "사진": {
+  "en": "Photos",
+  "zh": "照片"
+ },
+ "편집할 사진": {
+  "en": "Photo to edit",
+  "zh": "要编辑的照片"
+ },
+ "편집할 사진 바꾸기": {
+  "en": "Change photo to edit",
+  "zh": "更换要编辑的照片"
+ },
+ "참조 사진": {
+  "en": "Reference photos",
+  "zh": "参考照片"
+ },
+ "참조": {
+  "en": "Reference",
+  "zh": "参考"
+ },
+ "올리는 중 {0}%": {
+  "en": "Uploading {0}%",
+  "zh": "正在上传 {0}%"
+ },
+ "파일은 50MB까지 보낼 수 있습니다.": {
+  "en": "Files can be up to 50 MB.",
+  "zh": "文件最大 50 MB。"
+ },
+ "올리지 못한 파일을 빼고 다시 누르세요.": {
+  "en": "Remove the files that failed to upload and try again.",
+  "zh": "请移除上传失败的文件后重试。"
+ },
+ "파일을 올리는 중입니다. 끝나면 다시 누르세요.": {
+  "en": "Files are still uploading. Try again when they finish.",
+  "zh": "文件仍在上传，完成后再点一次。"
+ },
+ "이 모델에서는 넣은 사진을 쓸 수 없습니다. 다른 모델을 고르세요.": {
+  "en": "This model can't use the added photos. Choose another model.",
+  "zh": "此模型无法使用添加的照片，请选择其他模型。"
+ },
+ "사진 편집은 수정을 지원하는 모델에서 쓸 수 있습니다.": {
+  "en": "Photo editing works with models that support editing.",
+  "zh": "照片编辑仅适用于支持编辑的模型。"
+ },
+ "파일은 한 번에 {0}개까지 보낼 수 있습니다.": {
+  "en": "You can send up to {0} files at once.",
+  "zh": "一次最多可发送 {0} 个文件。"
+ },
+ "올린 파일을 찾지 못했습니다. 다시 올려 주세요.": {
+  "en": "The uploaded file was not found. Please upload it again.",
+  "zh": "找不到已上传的文件，请重新上传。"
+ },
+ "참조 사진은 Krea 2 모델에서만 쓸 수 있습니다.": {
+  "en": "Reference photos work only with Krea 2 models.",
+  "zh": "参考照片仅适用于 Krea 2 模型。"
+ },
+ "파일을 끝까지 받지 못했습니다. 다시 보내 주세요.": {
+  "en": "The file did not arrive completely. Please send it again.",
+  "zh": "文件未完整接收，请重新发送。"
+ },
+ "HEIC 사진은 받을 수 없습니다. JPG로 바꿔서 보내 주세요.": {
+  "en": "HEIC photos aren't accepted. Convert to JPG and send again.",
+  "zh": "不接受 HEIC 照片，请转换为 JPG 后再发送。"
+ },
+ "이미지 파일이 아닙니다.": {
+  "en": "This is not an image file.",
+  "zh": "这不是图片文件。"
+ },
+ "실행 파일은 받지 않습니다.": {
+  "en": "Program files are not accepted.",
+  "zh": "不接受可执行文件。"
+ },
+ "영상을 찾지 못했습니다.": {
+  "en": "Video not found.",
+  "zh": "找不到视频。"
+ },
+ "영상을 mp4로 바꾸지 못했습니다: {0}": {
+  "en": "Couldn't convert the video to MP4: {0}",
+  "zh": "无法将视频转换为 MP4：{0}"
+ },
+ "LoRA": {
+  "en": "LoRA",
+  "zh": "LoRA"
+ },
+ "LoRA 파일을 다시 선택하거나 사용 안 함으로 변경하세요.": {
+  "en": "Select the LoRA file again or switch it off.",
+  "zh": "请重新选择 LoRA 文件或将其关闭。"
+ },
+ "텍스트 모델용 GGUF LoRA 파일을 선택하세요.": {
+  "en": "Select a GGUF LoRA for a text model.",
+  "zh": "请选择文本模型的 GGUF LoRA 文件。"
+ },
+ "모델과 LoRA의 아키텍처가 다릅니다.": {
+  "en": "The model and LoRA architectures differ.",
+  "zh": "模型与 LoRA 架构不匹配。"
+ },
+ "강도는 0.05~2.00으로 지정하고 파일 경로에서 쉼표를 제거하세요.": {
+  "en": "Choose a strength from 0.05 to 2.00 and remove commas from the path.",
+  "zh": "强度范围为 0.05 至 2.00，文件路径不能包含英文逗号。"
+ },
+ "다른 드라이브의 LoRA는 강도 1.00으로 사용하거나 엔진과 같은 드라이브에 복사하세요.": {
+  "en": "Use strength 1.00 for a different drive or copy the LoRA to the engine drive.",
+  "zh": "跨盘使用请设置强度为 1.00，或将 LoRA 复制到引擎所在的驱动器。"
+ },
+ "모델 관리에서 llama.cpp용 GGUF 대화 모델을 먼저 추가하세요.": {
+  "en": "Add a GGUF chat model for llama.cpp in model management first.",
+  "zh": "请先在模型管理中添加 llama.cpp 使用的 GGUF 对话模型。"
+ },
+ "대화 모델": {
+  "en": "Chat model",
+  "zh": "对话模型"
+ },
+ "모델마다 따로 저장됩니다. 이 모델을 쓰는 대화와 워크플로우에 적용됩니다.": {
+  "en": "Saved separately for each model. Applies to chats and workflows using this model.",
+  "zh": "按模型分别保存，适用于使用该模型的对话和工作流。"
+ },
+ "LoRA 선택": {
+  "en": "Select LoRA",
+  "zh": "选择 LoRA"
+ },
+ "원래 모델로 돌아가려면 사용 안 함을 선택하세요.": {
+  "en": "Select Off to return to the base model.",
+  "zh": "选择关闭可恢复基础模型。"
+ },
+ "적용 강도": {
+  "en": "Strength",
+  "zh": "强度"
+ },
+ "기본값은 1.00입니다. 문체가 너무 강하면 값을 낮춰 보세요.": {
+  "en": "The default is 1.00. Lower it for a subtler writing style.",
+  "zh": "默认值为 1.00。若文风过强，可降低此值。"
+ },
+ "어댑터 파일": {
+  "en": "Adapter file",
+  "zh": "适配器文件"
+ },
+ "학습에 사용한 기본 모델과 일치하는 GGUF LoRA를 선택하세요.": {
+  "en": "Choose a GGUF LoRA trained on this base model.",
+  "zh": "请选择基于此模型训练的 GGUF LoRA。"
+ },
+ "파일 찾아보기": {
+  "en": "Browse files",
+  "zh": "浏览文件"
+ },
+ "저장 후 해당 모델로 다음 답변을 생성할 때 다시 불러옵니다.": {
+  "en": "After saving, the model reloads on its next reply.",
+  "zh": "保存后，该模型将在下次回复时重新加载。"
+ },
+ "사용 안 함": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "선택된 어댑터가 없습니다.": {
+  "en": "No adapter selected.",
+  "zh": "未选择适配器。"
+ },
+ "이미지를 보려면 Vision이 설치된 Gemma 4 또는 Qwen4 모델을 선택하세요.": {
+  "en": "Select a Gemma 4 or Qwen4 model with Vision installed to view images.",
+  "zh": "请选择已安装视觉组件的 Gemma 4 或 Qwen4 模型以查看图片。"
+ },
+ "정밀 연속성에는 Vision이 설치된 Gemma 4 또는 Qwen4 모델이 필요합니다.": {
+  "en": "Precise continuity requires Gemma 4 or Qwen4 with Vision installed.",
+  "zh": "精细连贯性需要已安装视觉组件的 Gemma 4 或 Qwen4。"
+ },
+ "'이미지 열기' 상자를 이으면 그림을 보고 씁니다. 최대 4장, Gemma 4 또는 Qwen4 Vision이 필요합니다.": {
+  "en": "Connect Open Image to write from up to four images. Requires Gemma 4 or Qwen4 with Vision.",
+  "zh": "连接“打开图片”后即可看图写作。最多四张，需要支持视觉的 Gemma 4 或 Qwen4。"
+ },
+ "매 장면의 마지막 화면을 보고 다음 동작을 보정합니다. Gemma 4 또는 Qwen4 Vision이 필요하며 모델 교체로 시간이 늘어납니다.": {
+  "en": "Uses the last frame of each clip to adjust the next action. Requires Gemma 4 or Qwen4 with Vision. Switching models takes extra time.",
+  "zh": "根据每个片段的最后一帧调整下一步动作。需要支持视觉的 Gemma 4 或 Qwen4，切换模型会增加耗时。"
+ },
+ "이번 실행에 넣을 글을 적으세요": {
+  "en": "Type the text for this run",
+  "zh": "输入本次运行使用的文字"
+ },
+ "시작 사진": {
+  "en": "Start photo",
+  "zh": "起始照片"
+ },
+ "시작 사진 고르기": {
+  "en": "Choose start photo",
+  "zh": "选择起始照片"
+ },
+ "시작 사진 바꾸기": {
+  "en": "Change start photo",
+  "zh": "更换起始照片"
+ },
+ "진행": {
+  "en": "Progress",
+  "zh": "进度"
+ },
+ "실행 중": {
+  "en": "Running",
+  "zh": "运行中"
+ },
+ "모두 마쳤습니다.": {
+  "en": "All done.",
+  "zh": "全部完成。"
+ },
+ "PC가 다른 작업을 하는 중입니다.": {
+  "en": "The PC is busy with another task.",
+  "zh": "PC 正在处理其他任务。"
+ },
+ "저장된 워크플로가 없습니다. PC의 워크플로 화면에서 만드세요.": {
+  "en": "No saved workflows. Make one on the PC's Workflow page.",
+  "zh": "没有已保存的工作流。请在 PC 的工作流页面创建。"
+ },
+ "워크플로를 만들거나 고치는 것은 PC에서 합니다.": {
+  "en": "Workflows are made and edited on the PC.",
+  "zh": "工作流需在 PC 上创建和编辑。"
+ },
+ "워크플로를 찾지 못했습니다. PC에서 지웠는지 확인하세요.": {
+  "en": "Workflow not found. Check whether it was deleted on the PC.",
+  "zh": "找不到工作流。请检查是否已在 PC 上删除。"
+ },
+ "확대 모델이 없습니다. PC의 이미지 설정에서 먼저 받으세요.": {
+  "en": "The upscale model is missing. Download it first in the PC's image settings.",
+  "zh": "缺少放大模型。请先在 PC 的图像设置中下载。"
+ },
+ "멈출 워크플로가 없습니다.": {
+  "en": "No workflow to stop.",
+  "zh": "没有可停止的工作流。"
+ },
+ "결과 파일을 찾지 못했습니다.": {
+  "en": "Result file not found.",
+  "zh": "找不到结果文件。"
+ },
+ "입력 내용 자동 저장됨": {
+  "en": "Text saved automatically",
+  "zh": "输入内容已自动保存"
+ },
+ "아래 입력칸과 연결됩니다. 저장한 워크플로에서는 글이 자동 저장됩니다. Enter로 실행합니다.": {
+  "en": "Linked to the field below. Text is saved automatically in saved workflows. Press Enter to run.",
+  "zh": "与下方输入框同步。已保存的工作流会自动保存文字。按 Enter 运行。"
+ },
+ "생각하는 중 · {0}토큰": {
+  "en": "Thinking · {0} tokens",
+  "zh": "思考中 · {0} 个 token"
+ },
+ "{0}토큰째 쓰는 중": {
+  "en": "Writing · {0} tokens",
+  "zh": "正在写作 · 第 {0} 个 token"
+ },
+ "응답이 중간에 끊겼습니다. 다시 실행해 보세요.": {
+  "en": "The reply was cut off midway. Try running it again.",
+  "zh": "回复中途中断，请重新运行。"
+ },
+ "FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. INT4는 절반을 더 줄여 그래픽카드에 모델을 더 올리지만, 긴 글에서 앞 내용을 조금 덜 정확히 기억할 수 있습니다. 오류가 나면 FP16을 선택하세요.": {
+  "en": "FP8 and INT8 use less cache memory than FP16. INT4 halves it again so more of the model fits on the graphics card, but long texts may recall earlier parts a little less accurately. If errors occur, choose FP16.",
+  "zh": "FP8 和 INT8 比 FP16 占用更少的缓存内存。INT4 再减半，可让更多模型放进显卡，但长文本对前文的记忆可能略不准确。出错时请选择 FP16。"
+ },
+ "장": {
+  "en": " ch.",
+  "zh": " 章"
+ },
+ "모델은 여기서 바꿀 수 있고, 다른 설정은 PC에서 고칩니다.": {
+  "en": "You can change models here; change other settings on the PC.",
+  "zh": "可以在这里更换模型，其他设置请在电脑上修改。"
+ },
+ "이 상자는 모델을 고르지 않습니다.": {
+  "en": "This box does not use a model.",
+  "zh": "此方框不选择模型。"
+ },
+ "실행 중인 워크플로는 바꿀 수 없습니다. 끝난 뒤 다시 하세요.": {
+  "en": "A running workflow can't be changed. Try again when it finishes.",
+  "zh": "正在运行的工作流无法修改。请在结束后重试。"
+ },
+ "PC에서 이 워크플로를 고치는 중입니다. PC에서 저장한 뒤 다시 하세요.": {
+  "en": "This workflow is being edited on the PC. Save it there, then try again.",
+  "zh": "此工作流正在电脑上编辑。请先在电脑上保存后再试。"
+ },
+ "반복 억제": {
+  "en": "Repetition guard",
+  "zh": "抑制重复"
+ },
+ "반복 붕괴 감지": {
+  "en": "Loop detection",
+  "zh": "重复崩溃检测"
+ },
+ "GGUF 모델이 앞에 쓴 말을 그대로 되풀이하지 않게 합니다. 대화와 워크플로 글쓰기에 함께 쓰입니다.": {
+  "en": "Keeps GGUF models from repeating what they already wrote. Used in chat and workflow writing.",
+  "zh": "防止 GGUF 模型照搬前面写过的内容。用于对话和工作流写作。"
+ },
+ "같은 말이 끝없이 반복되면 멈춥니다. 워크플로 글쓰기는 한 번 다시 씁니다.": {
+  "en": "Stops when the same words repeat endlessly. Workflow writing tries once more.",
+  "zh": "同样的话无休止重复时停止。工作流写作会重写一次。"
+ },
+ "반복이 감지되어 다시 씁니다": {
+  "en": "Repetition found; writing again",
+  "zh": "检测到重复，正在重写"
+ },
+ "글이 같은 말 반복으로 무너져 멈췄습니다. LoRA 강도를 낮추거나 다른 모델로 해 보세요.": {
+  "en": "The text fell into repeating the same words and was stopped. Lower the LoRA strength or try another model.",
+  "zh": "文本陷入重复同样的话，已停止。请降低 LoRA 强度或换用其他模型。"
+ },
+ "[같은 말이 반복되어 여기서 멈췄습니다. 설정 › 답변에서 반복 억제를 켜거나 LoRA 강도를 낮춰 보세요.]": {
+  "en": "[Stopped here because the same words kept repeating. Turn on the repetition guard in Settings › Replies, or lower the LoRA strength.]",
+  "zh": "[同样的话不断重复，已在此停止。请在设置 › 回答中开启抑制重复，或降低 LoRA 强度。]"
+ },
+ "모델, 장 수, 길이는 여기서 바꿀 수 있고, 다른 설정은 PC에서 고칩니다.": {
+  "en": "You can change models, chapters and length here; change other settings on the PC.",
+  "zh": "可以在这里更改模型、章数和长度，其他设置请在电脑上修改。"
+ },
+ "장편소설 상자가 아닙니다.": {
+  "en": "This is not a novel box.",
+  "zh": "这不是长篇小说方框。"
+ },
+ "장 수는 {0}~{1}장 사이로 정하세요.": {
+  "en": "Choose between {0} and {1} chapters.",
+  "zh": "请在 {0} 到 {1} 章之间选择。"
+ },
+ "한 장 길이를 다시 고르세요.": {
+  "en": "Choose the chapter length again.",
+  "zh": "请重新选择每章长度。"
+ },
+ "장편소설 · 줄거리 이어 쓰기": {
+  "en": "Novel · continuing the outline",
+  "zh": "长篇小说 · 续写大纲"
+ },
+ "줄거리가 {0}장 중 {1}장만 나왔습니다. 다시 실행해 보세요.": {
+  "en": "The outline covers only {1} of {0} chapters. Try running it again.",
+  "zh": "大纲只写出了 {0} 章中的 {1} 章。请重新运行。"
+ },
+ "대화 목록": {
+  "en": "Chats",
+  "zh": "对话列表"
  }
 }

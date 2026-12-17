@@ -176,6 +176,12 @@ with patch.object(studio, "models", lambda: ""):
     assert len(more["rows"]) == 10 and "places" not in more
     assert not {x["id"] for x in d["rows"]} & {x["id"] for x in more["rows"]}
     assert request(port, "GET", "/api/tags?book=other", key=key)["json"]["total"] == 0
+    assert d["rows"][0]["whole"] is False
+    # Rows kept whole, as made from a note folder: not split at their commas.
+    book["sections"][0]["rows"].append({"tag": "구름", "desc": "(clouds, sky:1.2)", "literal": True})
+    (tags / "fake.json").write_text(json.dumps(book, ensure_ascii=False), "utf8")
+    d = request(port, "GET", "/api/tags?q=clouds", key=key)["json"]
+    assert d["rows"][0]["whole"] is True and d["rows"][0]["prompt"] == "(clouds, sky:1.2)"
     assert w.input.toPlainText() == ""  # The PC's prompt is not touched.
 
     # LoRAs: those that fit the model, with the library's notes and picture.
@@ -290,6 +296,317 @@ with patch.object(studio, "models", lambda: ""):
     assert request(port, "POST", "/api/chat/new", {}, key=key)["status"] == 200 and not w.history
     w.toolsBox.setChecked(False)
     w.mode(1)
+
+    # Files from the phone: sent as they are, up to 50 MB, kept in their own folder.
+    def fetch(path, data=b"", headers=None, method="POST", signed=True, origin=True):
+        box = {}
+
+        def go():
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+            h = dict(headers or {})
+            if origin:
+                h["X-Kuma"] = "1"
+            if signed:
+                h["Cookie"] = f"{phone_link.COOKIE}={key}"
+            c.request(method, path, data if method == "POST" else None, h)
+            r = c.getresponse()
+            box.update(status=r.status, data=r.read(), headers=dict(r.getheaders()))
+            c.close()
+
+        t = threading.Thread(target=go)
+        t.start()
+        while t.is_alive():
+            QTest.qWait(10)
+        if "json" in box["headers"].get("Content-Type", ""):
+            box["json"] = json.loads(box["data"])
+        return box
+
+    from urllib.parse import quote as q
+
+    png = made.read_bytes()
+    uploads = studio.OUT / "Phone" / "uploads"
+    assert fetch("/api/upload?name=a.png", png, signed=False)["status"] == 401
+    assert fetch("/api/upload?name=a.png", png, origin=False)["status"] == 403
+    r = fetch("/api/upload?name=" + q("내 사진.jpeg"), png)  # A PNG, whatever its name says.
+    assert r["status"] == 200 and r["json"]["kind"] == "image" and r["json"]["name"] == "내 사진.png", r
+    photo = r["json"]["id"]
+    assert (uploads / photo).read_bytes() == png
+    r = fetch("/api/upload?name=" + q("../../notes.txt"), "할 일: 고양이 그리기".encode())
+    assert r["status"] == 200 and r["json"]["kind"] == "file" and (uploads / r["json"]["id"]).parent == uploads
+    note = r["json"]["id"]
+    for name, data, words in (
+        ("x.heic", b"\0\0\0\x18ftypheic" + b"\0" * 40, "HEIC"),
+        ("x.png", b"not a picture at all", "이미지 파일이 아닙니다"),
+        ("run.exe", b"hello", "실행 파일"),
+        ("run.txt", b"MZ\x90\0" + b"\0" * 60, "실행 파일"),
+    ):
+        r = fetch("/api/upload?name=" + name, data)
+        assert r["status"] == 415 and words in r["json"]["error"], (name, r)
+    before = sorted(p.name for p in uploads.iterdir())
+    assert all(not n.startswith(".") for n in before) and len(before) == 2  # Refused ones are not kept.
+    import socket as sk
+
+    with sk.create_connection(("127.0.0.1", port)) as s:  # Too big: refused before reading it.
+        s.sendall(f"POST /api/upload?name=big.bin HTTP/1.1\r\nHost: x\r\nX-Kuma: 1\r\nCookie: {phone_link.COOKIE}={key}\r\nContent-Length: {50 * 1024 * 1024 + 1}\r\n\r\n".encode())
+        reply = b""
+        while b"\r\n\r\n" not in reply:
+            QTest.qWait(10)
+            reply += s.recv(4096)
+    assert reply.startswith(b"HTTP/1.0 413") or reply.startswith(b"HTTP/1.1 413"), reply[:40]
+    stale = uploads / "0123456789ab-old.txt"
+    stale.write_text("old", "utf8")
+    os.utime(stale, (time.time() - 4 * 86400,) * 2)
+    assert fetch("/api/upload?name=new.txt", b"new")["status"] == 200 and not stale.exists()
+
+    # A photo to edit, and photos to follow: the request takes them, the PC keeps its own.
+    s = request(port, "GET", "/api/state", key=key)["json"]
+    assert "WAI" in s["edits"] and s["refMost"] == 4
+    w.artModel.addItem("Krea", dict(turbo=False, name="Krea", path="Krea", krea=True))
+    assert request(port, "GET", "/api/state", key=key)["json"]["krea"] == ["Krea"]
+    sent = []
+    with patch.object(w, "submit", side_effect=lambda job: (sent.append(job), w.lock(True))):
+        r = request(port, "POST", "/api/make", {"prompt": "make it night", "model": "WAI", "size": "832 × 1216", "base": photo}, key=key)
+        w.lock(False)
+        assert r["status"] == 200, r
+        assert sent[-1]["source"] and sent[-1]["source"][0].width() == 900 and w.base is None
+        r = request(port, "POST", "/api/make", {"prompt": "a", "model": "WAI", "refs": [photo]}, key=key)
+        assert r["status"] == 409 and "Krea 2" in r["json"]["error"]
+        r = request(port, "POST", "/api/make", {"prompt": "a", "base": "0123456789ab-gone.png"}, key=key)
+        assert r["status"] == 409 and "다시 올려" in r["json"]["error"]
+        r = request(port, "POST", "/api/make", {"prompt": "a", "base": note}, key=key)
+        assert r["status"] == 409 and "다시 올려" in r["json"]["error"]  # Not a picture.
+        w.refs = [(QImage(8, 8, QImage.Format_RGB32), "pc.png")]
+        r = request(port, "POST", "/api/make", {"prompt": "same cat", "model": "Krea", "refs": [photo, photo]}, key=key)
+        w.lock(False)
+        assert r["status"] == 200, r
+        assert len(sent[-1]["refs"]) == 2 and [p for _, p in w.refs] == ["pc.png"]
+        r = request(port, "POST", "/api/make", {"prompt": "a", "model": "Krea", "refs": [photo] * 5}, key=key)
+        assert r["status"] == 409 and "4장까지" in r["json"]["error"]
+    w.refs = []
+    w.show_refs()
+    w.artModel.setCurrentIndex(w.artModel.findText("WAI"))
+
+    # Files in the chat: this message only, and what was on the PC stays.
+    w.mode(0)
+    w.input.docs = [(root / "pc-note.txt", "pc")]
+    chats = []
+    with patch.object(w, "submit", side_effect=lambda job: chats.append(job)):
+        r = request(port, "POST", "/api/chat", {"text": "what is this?", "model": "Qwen", "files": [photo]}, key=key)
+        assert r["status"] == 409 and "Vision" in r["json"]["error"]
+        with patch.object(type(w.input), "supported", lambda self: True):
+            r = request(port, "POST", "/api/chat", {"text": "", "model": "Qwen", "files": [photo, note]}, key=key)
+        assert r["status"] == 200, r
+        job = chats[-1]
+        assert len(job["images"]) == 1 and job["images"][0].startswith(b"\x89PNG")
+        assert len(job["docs"]) == 1 and "고양이" in job["docs"][0][1] and job["prompt"]
+        assert w.input.docs == [(root / "pc-note.txt", "pc")] and w.input.images == []
+        r = request(port, "POST", "/api/chat", {"text": "a", "files": ["../phone.ini"]}, key=key)
+        assert r["status"] == 409 and "다시 올려" in r["json"]["error"]
+        r = request(port, "POST", "/api/chat", {"text": "a", "files": [note] * 9}, key=key)
+        assert r["status"] == 409 and "8개까지" in r["json"]["error"]
+    w.input.docs = []
+    w.mode(1)
+
+    # Made videos: listed, played in pieces, kept; others turned into MP4 first.
+    vf = w.videos.folder
+    (vf / "Exports" / "run1").mkdir(parents=True, exist_ok=True)
+    (vf / "ref-videos").mkdir(parents=True, exist_ok=True)
+    clip = vf / "Exports" / "run1" / "film.mp4"
+    clip.write_bytes(bytes(range(256)) * 4)
+    raw = vf / "H3_20261217_101010_000001_5.avi"
+    raw.write_bytes(b"RIFF....AVI fake")
+    (vf / "ref-videos" / "skip.mp4").write_bytes(b"x")
+    v = {x["id"]: x for x in request(port, "GET", "/api/videos", key=key)["json"]["videos"]}
+    assert set(v) == {"Exports/run1/film.mp4", raw.name} and v["Exports/run1/film.mp4"]["plays"] and not v[raw.name]["plays"]
+    r = fetch("/video?v=" + q("Exports/run1/film.mp4"), method="GET")
+    assert r["status"] == 200 and r["data"] == clip.read_bytes() and r["headers"]["Content-Type"] == "video/mp4"
+    r = fetch("/video?v=" + q("Exports/run1/film.mp4"), method="GET", headers={"Range": "bytes=10-19"})
+    assert r["status"] == 206 and r["data"] == bytes(range(10, 20)) and r["headers"]["Content-Range"] == "bytes 10-19/1024"
+    r = fetch("/video?v=" + q("Exports/run1/film.mp4") + "&dl=1", method="GET", headers={"Range": "bytes=-4"})
+    assert r["status"] == 206 and r["data"] == bytes(range(252, 256)) and "attachment" in r["headers"]["Content-Disposition"]
+    assert fetch("/video?v=" + q("Exports/run1/film.mp4"), method="GET", headers={"Range": "bytes=2000-"})["status"] == 416
+    for bad in ("../phone.ini", "ref-videos/skip.mp4", "Exports/../../phone.ini", ""):
+        assert fetch("/video?v=" + q(bad), method="GET")["status"] == 404, bad
+    assert fetch("/video?v=" + q("Exports/run1/film.mp4"), method="GET", signed=False)["status"] == 401
+    assert fetch("/video?v=" + q(raw.name), method="GET")["status"] == 409  # Not yet turned into MP4.
+
+    def until_ready():
+        for _ in range(300):
+            r = request(port, "POST", "/api/video/prepare", {"v": raw.name}, key=key)
+            if r["status"] != 200 or r["json"]["ready"]:
+                return r
+            QTest.qWait(20)
+        raise AssertionError("never ready")
+
+    import subprocess as sp
+
+    import video_local
+
+    def no_ffmpeg(root):
+        raise ValueError("Image 폴더에 로컬 ffmpeg.exe가 필요합니다.")
+
+    with patch.object(video_local, "ffmpeg", no_ffmpeg):
+        r = until_ready()
+    assert r["status"] == 409 and "ffmpeg" in r["json"]["error"], r
+    calls = []
+
+    def fake_run(args, **kw):
+        calls.append(args)
+        Path(args[-1]).write_bytes(b"converted mp4")
+        return sp.CompletedProcess(args, 0, b"", b"")
+
+    with patch.object(video_local, "ffmpeg", lambda root: Path("ffmpeg.exe")), patch.object(phone_link.subprocess, "run", fake_run):
+        assert until_ready()["json"]["ready"]
+    assert calls and "libx264" in calls[0] and "+faststart" in calls[0] and calls[0][calls[0].index("-i") + 1] == str(raw)
+    r = fetch("/video?v=" + q(raw.name) + "&dl=1", method="GET")
+    assert r["status"] == 200 and r["data"] == b"converted mp4"
+    assert raw.stem + ".mp4" in r["headers"]["Content-Disposition"]
+    assert len(list((studio.OUT / "Phone" / "videos").glob("*.mp4"))) == 1
+
+    # Workflows: made on the PC, run from the phone, followed step by step.
+    import workflows as wf
+
+    ask, draw, film = wf.node("ask"), wf.node("make", model="WAI"), wf.node("video")
+    pic_in = wf.node("open")
+    story = dict(id="flow-story", name="고양이 이야기", nodes=[ask, draw, film], links=[wf.link(ask, draw, "text"), wf.link(draw, film, "image")])
+    redo = dict(id="flow-redo", name="사진 다듬기", nodes=[pic_in, wf.node("enlarge")], links=[])
+    redo["links"] = [wf.link(pic_in, redo["nodes"][1], "image")]
+    kept_flows = w.workflows.items
+    w.workflows.items = [story, redo]
+    d = request(port, "GET", "/api/flows", key=key)["json"]
+    assert [f["name"] for f in d["flows"]] == ["고양이 이야기", "사진 다듬기"] and not d["flowBusy"]
+    assert d["flows"][0]["asks"] and not d["flows"][0]["picture"] and d["flows"][1]["picture"] and not d["flows"][1]["asks"]
+    assert [b["title"] for b in d["flows"][0]["boxes"] if b["work"]] == ["만들기", "영상"]
+    submitted = []
+
+    def fake_submit(flow, text, start):
+        submitted.append((flow, text, start))
+        w.running = dict(flow=flow, art=1)
+
+    with patch.object(w, "submit_flow", fake_submit), patch.object(wf, "problem", lambda *a: None):
+        r = request(port, "POST", "/api/flow/run", {"id": "flow-story", "text": "  a cat on the moon ", "photo": photo}, key=key)
+        assert r["status"] == 200, r
+        flow, text, start = submitted[-1]
+        assert flow == story and flow is not story and text == "a cat on the moon" and start == (None, None)  # No picture box: no photo.
+        assert request(port, "GET", "/api/flows", key=key)["json"]["flowBusy"]
+        with patch.object(w, "interrupt") as stopped:
+            assert request(port, "POST", "/api/flow/stop", {}, key=key)["status"] == 200 and stopped.called
+        w.running = None
+        with patch.object(type(w.extras), "upscalers", root / "no-upscalers", create=True):
+            r = request(port, "POST", "/api/flow/run", {"id": "flow-redo", "text": "ignored", "photo": photo}, key=key)
+        assert r["status"] == 409 and "확대 모델" in r["json"]["error"], r
+        fake_up = root / "upscalers"
+        fake_up.mkdir(exist_ok=True)
+        from image_tools import UPSCALERS
+
+        for f in UPSCALERS.values():
+            (fake_up / f).write_bytes(b"x")
+        w.extras.upscalers, before_up = fake_up, w.extras.upscalers
+        r = request(port, "POST", "/api/flow/run", {"id": "flow-redo", "text": "ignored", "photo": photo}, key=key)
+        w.extras.upscalers, w.running = before_up, None
+        assert r["status"] == 200, r
+        assert submitted[-1][1] == "" and submitted[-1][2] == (uploads / photo, None)
+        r = request(port, "POST", "/api/flow/run", {"id": "flow-redo", "photo": "../phone.ini"}, key=key)
+        assert r["status"] == 409 and "다시 올려" in r["json"]["error"]
+        r = request(port, "POST", "/api/flow/run", {"id": "gone"}, key=key)
+        assert r["status"] == 409 and "찾지 못했습니다" in r["json"]["error"]
+    with patch.object(w, "submit_flow", fake_submit), patch.object(wf, "problem", lambda *a: ("영상 모델을 고르세요.", film["id"])):
+        r = request(port, "POST", "/api/flow/run", {"id": "flow-story", "text": "a"}, key=key)
+        assert r["status"] == 409 and r["json"]["error"] == "영상 · 영상 모델을 고르세요." and len(submitted) == 2
+    assert request(port, "POST", "/api/flow/stop", {}, key=key)["status"] == 409
+    # The steps as the work thread tells them; results only from that run.
+    done_pic, done_text = root / "flow-out.png", root / "story.txt"
+    done_pic.write_bytes(png)
+    done_text.write_text("첫 장면: 달 위의 고양이", "utf8")
+
+    def say(state, node="", path="", text=""):
+        w.bus.event.emit("flow", json.dumps(dict(flow="flow-story", node=node, state=state, path=str(path), text=text)))
+        QTest.qWait(20)
+
+    say("start")
+    say("running", draw["id"], text="1/2")
+    run = request(port, "GET", "/api/flows", key=key)["json"]["run"]
+    assert run["name"] == "고양이 이야기" and run["steps"] == {draw["id"]: "running"} and run["text"] == "1/2"
+    say("done", draw["id"], done_pic)
+    say("done", ask["id"], done_text)
+    say("running", film["id"])
+    say("failed", text="중지했습니다.")
+    run = request(port, "GET", "/api/flows", key=key)["json"]["run"]
+    assert run["state"] == "failed" and run["steps"][film["id"]] == "failed" and run["steps"][draw["id"]] == "done"
+    assert [(o["kind"], o["at"]) for o in run["outputs"]] == [("image", 0), ("text", 1)] and "달 위의" in run["outputs"][1]["text"]
+    r = fetch("/flowout?i=0", method="GET")
+    assert r["status"] == 200 and r["data"] == png and r["headers"]["Content-Type"] == "image/png"
+    r = fetch("/flowout?i=1&dl=1", method="GET")
+    assert r["status"] == 200 and "attachment" in r["headers"]["Content-Disposition"] and r["headers"]["Content-Type"].startswith("text/plain")
+    for bad in ("2", "-9", "x", "../0", ""):
+        assert fetch("/flowout?i=" + q(bad), method="GET")["status"] == 404, bad
+    assert fetch("/flowout?i=0", method="GET", signed=False)["status"] == 401
+    say("start")  # A new run forgets the last one's files.
+    assert fetch("/flowout?i=0", method="GET")["status"] == 404
+
+    # The model of each box, picked from the phone and saved as the PC would.
+    writer = wf.node("novel")
+    story["nodes"].append(writer)
+    fake_models = {"WAI": {}, "Turbo": {"turbo": True}}
+    saved = []
+
+    def fake_save(items):
+        saved.append(items)
+        w.workflows.items = items
+
+    def box(fid, nid):
+        f = next(x for x in request(port, "GET", "/api/flows", key=key)["json"]["flows"] if x["id"] == fid)
+        return next(b for b in f["boxes"] if b["id"] == nid)
+
+    def pick(nid, value, fid="flow-story"):
+        return request(port, "POST", "/api/flow/model", {"id": fid, "node": nid, "value": value}, key=key)
+
+    with patch.object(w.image_access, "entries", lambda: fake_models), patch.object(w.workflows, "save", fake_save):
+        b = box("flow-story", draw["id"])
+        assert b["pick"]["key"] == "model" and b["pick"]["value"] == "WAI"
+        assert [c[1] for c in b["pick"]["choices"]] == ["WAI", "Turbo"]
+        assert box("flow-story", ask["id"])["pick"] is None  # Asks: no model.
+        assert box("flow-story", writer["id"])["pick"]["key"] == "llm"
+        assert box("flow-story", writer["id"])["pick"]["choices"][0] == ["대화에서 고른 모델", ""]
+        assert film["model"] in [c[1] for c in box("flow-story", film["id"])["pick"]["choices"]] or not film["model"]
+        draw_shape = next(n for n in w.workflows.items[0]["nodes"] if n["id"] == draw["id"]).get("shape")
+        r = pick(draw["id"], "Turbo")
+        assert r["status"] == 200, r
+        now = next(n for n in saved[-1][0]["nodes"] if n["id"] == draw["id"])
+        assert now["model"] == "Turbo" and (draw_shape is None or now["shape"] in ("square", "landscape", "portrait"))
+        assert saved[-1][1] == redo and box("flow-story", draw["id"])["pick"]["value"] == "Turbo"
+        assert pick(draw["id"], "Missing")["status"] == 409  # Not on the PC.
+        assert pick(ask["id"], "WAI")["status"] == 409  # No model to pick.
+        assert pick(draw["id"], "WAI", "gone")["status"] == 409
+        assert pick(writer["id"], "")["status"] == 200 and len(saved) == 1  # Unchanged: nothing saved.
+        page = w.flowDialog
+        if page is not None:
+            with patch.object(page, "flow", saved[-1][0]), patch.object(page, "running", "flow-story"):
+                assert "실행 중" in pick(draw["id"], "WAI")["json"]["error"]
+            with patch.object(page, "flow", saved[-1][0]), patch.object(page, "running", ""), patch.object(page, "dirty", lambda: True):
+                assert "PC에서 저장한" in pick(draw["id"], "WAI")["json"]["error"]
+        assert len(saved) == 1
+        r = request(port, "POST", "/api/flow/model", {"id": "flow-story", "node": draw["id"], "value": "WAI"})
+        assert r["status"] == 401
+        # A novel's chapters and chapter length.
+        b = box("flow-story", writer["id"])
+        assert b["chapters"] == 12 and b["length"] == 1500 and box("flow-story", draw["id"])["chapters"] is None
+
+        def setting(what, nid, value):
+            return request(port, "POST", "/api/flow/" + what, {"id": "flow-story", "node": nid, "value": value}, key=key)
+
+        assert setting("chapters", writer["id"], 1)["status"] == 200 and box("flow-story", writer["id"])["chapters"] == 1
+        assert setting("chapters", writer["id"], "37")["status"] == 200 and box("flow-story", writer["id"])["chapters"] == 37
+        for bad in (0, 101, "x", None, 2.5):
+            assert setting("chapters", writer["id"], bad)["status"] == 409, bad
+        assert setting("chapters", draw["id"], 3)["status"] == 409  # Not a novel.
+        assert setting("length", writer["id"], 2500)["status"] == 200 and box("flow-story", writer["id"])["length"] == 2500
+        for bad in (2000, "800", True, None):
+            assert setting("length", writer["id"], bad)["status"] == 409, bad
+        assert box("flow-story", writer["id"])["chapters"] == 37 and len(saved) == 4
+        assert request(port, "POST", "/api/flow/length", {"id": "flow-story", "node": writer["id"], "value": 800})["status"] == 401
+    w.workflows.items = kept_flows
+
     # What is refused, with the reason.
     for body, words in (
         ({"prompt": "  "}, "설명을 입력"),
@@ -381,4 +698,19 @@ with patch.object(studio, "models", lambda: ""):
     s.done(0)
     assert again.changed is None
     w.close()
+
+# The page's own script: whole prompts go in and out in one piece.
+from PySide6.QtQml import QJSEngine
+
+page = phone_link.PAGE
+script = page[page.index("const parts="):page.index("const picked=")]
+script += page[page.index("function span("):page.index("function useTag(")]
+engine = QJSEngine()  # Kept: its values die with it.
+got = engine.evaluate(script + r'''
+const R={prompt:"(clouds, sky:1.2)",whole:true},out=[];
+let t=addWhole("girl, smile",R.prompt);out.push(t,has(t,R),dropWhole(t,R.prompt));
+out.push(has("cart, seal",{prompt:"art, sea",whole:true}),dropWhole("(clouds, sky:1.2), girl",R.prompt));
+out.push(addWhole("",R.prompt),has("girl, smile",{prompt:"smile",whole:false}));
+JSON.stringify(out)''').toString()
+assert json.loads(got) == ["girl, smile, (clouds, sky:1.2)", True, "girl, smile", False, "girl", "(clouds, sky:1.2)", True], got
 print("phone link OK")

@@ -19,6 +19,7 @@ from PySide6.QtGui import QImage
 from history_ui import write_json
 from image_tools import CHANGES, SHAPES, TURBO, supports_edit
 from lang import tr
+from library import supports_vision
 from model_store import EROS, H3
 from workflow_video import (
     FORMATS,
@@ -31,13 +32,32 @@ from workflow_video import (
 )
 from video import FRAMES, SIZES, frame_image
 from writing import TASKS
-from novel import CHAPTERS, LENGTHS
+import storyboard
+from novel import CHAPTERS, LENGTHS, LANGUAGES as NOVEL_LANGUAGES
 
 NEGATIVE = "low quality, blurry, watermark, text, bad anatomy"
 NODES = 30  # In one workflow.
 HIRES = (0, 1.25, 1.5, 2.0)
 FACTORS = (2, 4)
 KOREAN_OR_CHINESE = re.compile("[가-힣一-鿿]")
+VIDEO_SIDES = (2, 64, 4096)  # Step, smallest, largest. The engine rounds up and crops.
+IMAGE_SIDES = (8, 64, 2048)
+
+
+def typed_size(value, sides):
+    """A size typed as WxH, or None if the engine can't make it."""
+    step, low, high = sides
+    m = re.fullmatch(r"(\d{2,4})x(\d{2,4})", value) if isinstance(value, str) else None
+    if not m:
+        return None
+    a, b = int(m[1]), int(m[2])
+    return (a, b) if low <= min(a, b) and max(a, b) <= high and not a % step and not b % step else None
+
+
+def shape_size(shape, entry):
+    """A named shape, or a size typed for this box."""
+    table = TURBO if entry.get("turbo") else SHAPES
+    return table.get(shape) or SHAPES.get(shape) or typed_size(shape, IMAGE_SIDES)
 
 # What each kind of node takes in and gives out.
 KINDS = {
@@ -47,20 +67,55 @@ KINDS = {
     "make": (("text",), "image"),
     "edit": (("image", "text"), "image"),
     "enlarge": (("image",), "image"),
-    "video": (("image", "text"), "video"),
+    "video": (("image", "text", "video"), "video"),
     "frame": (("video",), "image"),
     "clip": ((), "video"),
     "hires_video": (("text",), "video"),
-    "write": (("text",), "text"),
-    "novel": (("text",), "text"),
+    "write": (("text", "image"), "text"),
+    "novel": (("text", "image"), "text"),
     "long_video": (("image", "text"), "video"),
     "export": (("video",), None),
 }
-VIDEO_MODELS = (H3, EROS)
+class VideoModels:
+    """H3, 10Eros and the video models the user added, as they are now."""
+
+    def __iter__(self):
+        from model_store import custom_videos
+
+        return iter([H3, EROS] + custom_videos())
+
+    def __contains__(self, name):
+        return name in list(self)
+
+
+VIDEO_MODELS = VideoModels()
 MOMENTS = ("first", "middle", "last", "number")
 # A scene shorter than this has almost nothing to carry into the next.
 SCENE_FRAMES = (56, 73, 90, 124)
+SCENES_MAX = 120  # About 3 to 8 minutes of film.
 WRITERS = ("write", "novel")  # Steps the language model does.
+HEATS = (0.4, 0.7, 1.0)  # How freely the language model writes.
+WRITER_PICTURES = 4
+
+
+def writer_pictures(flow, n, source=None, raw=None):
+    """The pictures a writing step looks at, as PNG bytes. Only opened pictures
+    can be used: writing comes before any picture is made."""
+    from vision import read_image
+
+    found = []
+    for a in inputs(flow, n, "image"):
+        image = read_image(a["path"], 1280) if a["path"] else (
+            read_image(source, 1280) if source is not None else None
+        )  # fmt: skip
+        if image is None and raw:
+            from PySide6.QtGui import QImage as _Q
+
+            image = _Q.fromData(raw)
+        if image is None or image.isNull():
+            raise ValueError(tr("이미지 파일을 열 수 없습니다."))
+        found.append(png(image))
+    return found
 
 
 def titles():
@@ -110,9 +165,11 @@ def node(kind, x=0, y=0, **values):
             "frame": dict(at="last", number=1),
             "clip": dict(path=""),
             "hires_video": dict(model=H3, size="320x192", frames=22, words="", seed=-1),
-            "write": dict(task="scenes", count=6, words=""),
-            "novel": dict(chapters=12, length=LENGTHS[1], words=""),
-            "long_video": dict(model=H3, size="512x288", frames=90, words="", seed=-1),
+            "write": dict(task="scenes", count=6, words="", llm="", heat=0.7,
+                          script_mode="normal", pace="normal", camera="natural", reviews=1),
+            "novel": dict(chapters=12, length=LENGTHS[1], words="", llm="", heat=0.7, lang=""),
+            "long_video": dict(model=H3, size="512x288", frames=90, words="", seed=-1,
+                               consistent=True, retries=1, color_match=True, redo=0, steps=0, story_mode="normal"),
             "export": dict(
                 fmt="mp4",
                 fps=60,
@@ -169,15 +226,22 @@ def can_join(flow, a, b, port):
         and b in nodes
         and port in KINDS[nodes[b]["type"]][0]
         and KINDS[nodes[a]["type"]][1] == port
+        # Writing comes before anything is drawn, so it can only see opened pictures.
+        and not (port == "image" and nodes[b]["type"] in WRITERS and nodes[a]["type"] != "open")
         and not leads_to(flow, b, a)  # A circle would never finish.
     )
 
 
 def join(flow, a, b, port):
-    """Text and export inputs accept several sources, other links replace the previous source."""
+    """Text, export and the pictures of an edit accept several sources; other
+    links replace the previous source."""
     if not can_join(flow, a, b, port):
         return False
-    multiple = port == "text" or by_id(flow)[b]["type"] == "export"
+    kind = by_id(flow)[b]["type"]
+    multiple = (
+        port == "text" or kind == "export"
+        or (port == "image" and kind in ("edit", *WRITERS)) or (port == "video" and kind == "video")
+    )  # fmt: skip
     new = {"from": a, "to": b, "port": port}
     flow["links"] = [
         x
@@ -240,13 +304,23 @@ def clean(flow):
         "method": METHODS,
         "scale": (1, 2, 3, 4),
         "quality": range(52),
+        "story_mode": storyboard.MODES,
+        "script_mode": storyboard.MODES,
+        "pace": tuple(storyboard.PACES),
+        "camera": tuple(storyboard.CAMERAS),
+        "reviews": range(4),
+        "steps": range(201),  # 0 follows the selected video model.
+        "retries": (0, 1, 2),
+        "redo": range(SCENES_MAX + 1),
         "mute": (True, False),
         "audio": (True, False),
         "at": MOMENTS,
         "task": TASKS,
-        "count": range(1, 61),
+        "count": range(1, SCENES_MAX + 1),
         "chapters": CHAPTERS,
         "length": LENGTHS,
+        "heat": HEATS,
+        "lang": NOVEL_LANGUAGES,
     }
     found = dict(
         id=flow["id"] if isinstance(flow.get("id"), str) else uuid.uuid4().hex,
@@ -254,6 +328,8 @@ def clean(flow):
         nodes=[],
         links=[],
     )
+    if isinstance(flow.get("prompt"), str) and flow["prompt"]:
+        found["prompt"] = flow["prompt"]
     for n in flow["nodes"][:NODES]:
         if not isinstance(n, dict) or n.get("type") not in tuple(KINDS):
             continue
@@ -275,10 +351,18 @@ def clean(flow):
                         or (isinstance(v, list) and all(isinstance(p, str) for p in v))
                     )
                 }
+            elif key in ("consistent", "color_match"):
+                new[key] = value if isinstance(value, bool) else usual
+            elif key in ("redo", "retries", "steps", "reviews"):
+                new[key] = value if type(value) is int and value in allowed[key] else usual
             elif key == "seed":
                 new[key] = (
                     value if type(value) == int and -1 <= value <= 2147483647 else -1
                 )
+            elif key == "size" and typed_size(value, VIDEO_SIDES):
+                new[key] = value
+            elif key == "shape" and typed_size(value, IMAGE_SIDES):
+                new[key] = value
             elif key in allowed:
                 new[key] = value if value in allowed[key] else usual
             elif key == "number":
@@ -293,6 +377,22 @@ def clean(flow):
             isinstance(x.get(k), str) for k in ("from", "to", "port")
         ):
             join(found, x["from"], x["to"], x["port"])
+    # Existing scripted films can opt back into the exact old cache with Normal.
+    legacy = {x["id"] for x in flow["nodes"] if isinstance(x, dict) and x.get("type") == "long_video"
+              and isinstance(x.get("id"), str) and "story_mode" not in x}
+    for film_node in found["nodes"]:
+        if film_node["id"] in legacy and not film_node["redo"] and any(
+            src.get("task") == "scenes" for src in inputs(found, film_node, "text")
+        ):
+            film_node["story_mode"] = "enhanced"
+    # Migrate connected scene writers only. Never change an explicit mode or a partial rerender.
+    old_writers = {x["id"] for x in flow["nodes"] if isinstance(x, dict)
+                   and isinstance(x.get("id"), str) and x.get("type") == "write" and "script_mode" not in x}
+    for film_node in found["nodes"]:
+        if film_node.get("story_mode") in ("enhanced", "precise") and not film_node["redo"]:
+            for source in inputs(found, film_node, "text"):
+                if source["id"] in old_writers and source["task"] == "scenes":
+                    source["script_mode"] = "enhanced"
     return found if found["nodes"] else None
 
 
@@ -394,6 +494,11 @@ def scene_seconds(flow, n):
     return 4
 
 
+def story_writer(flow, n, fallback):
+    return next((a["llm"] for a in inputs(flow, n, "text")
+                 if a.get("llm") and a.get("task") == "scenes"), fallback)
+
+
 def problem(w, flow, prompt="", source=True):
     """Why a workflow can't run now and the node to look at, or None."""
     entries, todo = w.image_access.entries(), draws(flow)
@@ -403,7 +508,18 @@ def problem(w, flow, prompt="", source=True):
     for n in todo:
         at = n["id"]
         if n["type"] in WRITERS:
-            if not w.model.currentData():
+            seen = inputs(flow, n, "image")
+            if any(a["type"] != "open" for a in seen):
+                return tr("글쓰기 상자에는 '이미지 열기' 상자의 이미지만 이을 수 있습니다."), at
+            if len(seen) > WRITER_PICTURES:
+                return tr("글쓰기 상자에는 이미지를 {0}장까지 이을 수 있습니다.", WRITER_PICTURES), at
+            key = n.get("llm") or w.model.currentData()
+            if seen and key and not supports_vision(w.catalog, key):
+                return tr("이미지를 보려면 Vision이 설치된 Gemma 4 또는 Qwen4 모델을 선택하세요."), at
+            if n.get("llm"):
+                if w.model.findData(n["llm"]) < 0:
+                    return tr("글 쓸 모델을 찾을 수 없습니다. 다시 고르세요."), at
+            elif not w.model.currentData():
                 return tr("글을 쓸 대화 모델을 먼저 고르세요."), at
             if not incoming(flow, n, prompt, written):
                 if any(a["type"] == "ask" for a in inputs(flow, n, "text")):
@@ -413,6 +529,13 @@ def problem(w, flow, prompt="", source=True):
                 return tr("LLM에게 시킬 일을 적으세요."), at
             continue
         if n["type"] == "long_video":
+            mode = n.get("story_mode", "normal")
+            if mode != "normal":
+                key = story_writer(flow, n, w.model.currentData())
+                if not key:
+                    return tr("맥락 검수에 사용할 글쓰기 모델을 선택하세요."), at
+                if mode == "precise" and not supports_vision(w.catalog, key):
+                    return tr("정밀 연속성에는 Vision이 설치된 Gemma 4 또는 Qwen4 모델이 필요합니다."), at
             if n["model"] not in VIDEO_MODELS:
                 return "영상 모델을 선택하세요.", at
             if w.store.missing(n["model"]):
@@ -458,6 +581,15 @@ def problem(w, flow, prompt="", source=True):
             if n["model"] not in VIDEO_MODELS:
                 return "영상 모델을 선택하세요.", at
             missing = w.store.missing(n["model"])
+            if n["type"] == "video" and inputs(flow, n, "video"):
+                from model_store import is_turbo
+
+                if before:
+                    return tr("참조 영상과 첫 이미지는 함께 쓸 수 없습니다. 하나만 이으세요."), at
+                if len(inputs(flow, n, "video")) > 3:
+                    return tr("참조 영상은 3개까지 이을 수 있습니다."), at
+                if not is_turbo(n["model"]) and not n["options"].get("checkpoint"):
+                    return tr("참조 영상은 10Eros 같은 8단계 모델이나 Ref2VA 모델 파일이 있어야 합니다."), at
             if n["type"] == "video":
                 try:
                     validate_video(n, bool(before))
@@ -475,6 +607,15 @@ def problem(w, flow, prompt="", source=True):
                 return tr("영상 모델이 없습니다. 모델 관리의 영상에서 받으세요."), at
         elif not entry or (n["type"] == "edit" and not can_change(entry)):
             return tr("이 단계의 모델을 선택하세요."), at
+        elif n["type"] == "edit" and len(inputs(flow, n, "image")) > 1:
+            from krea_refs import MOST
+
+            if not entry.get("krea"):
+                return tr("이미지 여러 장을 참조하려면 Krea 2 계열 모델을 고르세요."), at
+            if len(inputs(flow, n, "image")) > MOST + 1:
+                return tr("이미지는 {0}장까지 이을 수 있습니다.", MOST + 1), at
+            if not w.edit_lora():
+                return tr("여러 장 참조에는 Krea 2 수정 LoRA가 필요합니다. 모델 관리에서 받으세요."), at
         if not words_for(flow, n, prompt, written):
             if any(a["type"] == "ask" for a in inputs(flow, n, "text")):
                 return tr("무엇을 그릴지 적으세요."), at
@@ -548,6 +689,8 @@ def run(w, flow, prompt, source=None, raw=None, translate=True):
 
 
 def steps(w, flow, prompt, source, raw, translate, tell):
+    from long_video import scenes_in
+
     access, entries, todo = w.image_access, w.image_access.entries(), draws(flow)
 
     def new_file():
@@ -555,40 +698,89 @@ def steps(w, flow, prompt, source, raw, translate, tell):
         return seed, access.out / f"{time.strftime('%Y%m%d-%H%M%S')}-{seed}.png"
 
     # Write and translate first. The language model has to leave the GPU before drawing.
+    from continuity import MOTION, PROFILE, cache, compose
+
+    profiles, scripts = {}, {}
+    locked_writers = {
+        src["id"] for target in todo if target.get("consistent")
+        for src in inputs(flow, target, "text") if src.get("task") == "scenes"
+    }
     texts, known, written, pictures = {}, {}, {}, {}
     for n in todo:
         if n["type"] not in WRITERS:
             continue
         w.check()
         tell("running", n)
+        w.writerKey = n.get("llm") or None  # None: the chat model.
+        w.writerHeat = n.get("heat", 0.7)
         text = "\n\n".join(incoming(flow, n, prompt, written))
+        seen = writer_pictures(flow, n, source, raw)
+        look = [hashlib.sha1(x).hexdigest() for x in seen]
         if n["type"] == "novel":
             from novel import write as write_novel
 
-            folder = run_folder(access, flow, n, text, n["chapters"], n["length"], n["words"])
+            folder = run_folder(access, flow, n, text, n["chapters"], n["length"], n["words"], n["lang"], look)
             made = write_novel(
                 w, text, n["chapters"], n["length"], n["words"], folder,
                 lambda at, count: tell(
                     "running", n,
                     text=tr("줄거리 쓰는 중") if at < 0 else tr("{0}/{1}장 쓰는 중", at + 1, count),
                 ),
+                n["lang"], seen,
             )  # fmt: skip
         else:
             seconds = scene_seconds(flow, n)
-            folder = run_folder(access, flow, n, n["task"], text, n["count"], seconds, n["words"])
-            kept = folder / "written.txt"
-            if kept.is_file():  # Written before a stop. The scenes made from it stay valid.
-                made = kept.read_text("utf8")
-            else:
-                made = w.write_text(n["task"], text, n["count"], seconds, n["words"])
+            folder = run_folder(access, flow, n, n["task"], text, n["count"], seconds, n["words"], look)
+            instruction = n["words"]
+            if n["id"] in locked_writers:
+                folder = cache(access, run_folder(
+                    access, flow, n, "visual-v2", text, n["count"], seconds, instruction,
+                    look, w.writerKey or w.model.currentData(), w.writerHeat,
+                ))
                 folder.mkdir(parents=True, exist_ok=True)
-                kept.write_text(made, "utf8")
+                profile = folder / "appearance.txt"
+                if not profile.is_file():
+                    description = w.write_text("free", text, 1, seconds, PROFILE, *([seen] if seen else []))
+                    profile.write_text(" ".join(description.split()[:26]), "utf8")
+                profiles[n["id"]] = profile.read_text("utf8")
+                instruction = " ".join((instruction, MOTION, profiles[n["id"]])).strip()
+            kept = folder / "written.txt"
+            if n["task"] == "scenes" and n.get("script_mode","normal") != "normal":
+                target = next((t for t in todo if t["type"]=="long_video"
+                               and n in inputs(flow,t,"text")),None)
+                timing = storyboard.durations(n["count"],target["frames"] if target else None)
+                key = w.writerKey or (getattr(w,"running",None) or {}).get("key") or w.model.currentData()
+                folder = cache(access,run_folder(access,flow,n,storyboard.WRITER_VERSION,
+                    text, instruction, timing, look, key, w.writerHeat, n["script_mode"],n["pace"],n["camera"]))
+                plan = storyboard.write_scenes(w,key,folder,n,text,instruction,timing,seen)
+                scripts[n["id"]] = (plan,timing)
+                made = "\n".join(storyboard.planned(plan))
+                storyboard.save_text(folder / "written.txt", made)
+            else:
+                made = kept.read_text("utf8") if kept.is_file() else None
+                count = n["count"]
+                for attempt in range(2):
+                    if made is not None and (n["task"] != "scenes" or len(scenes_in([made])) == count):
+                        break
+                    w.check()
+                    hint = instruction
+                    if made is not None:
+                        hint += (f" Previous draft had {len(scenes_in([made]))} clips. Rewrite the entire "
+                                 f"sequence in exactly {count} lines. Spread the beats over all lines, "
+                                 "keeping the same ending. Do not pad by replaying actions.")
+                    made = w.write_text(n["task"], text, count, seconds, hint, *([seen] if seen else []))
+                if n["task"] == "scenes" and len(scenes_in([made])) != count:
+                    raise ValueError(tr("요청한 {0}장면 중 {1}장면만 작성되어 영상 생성을 중단했습니다. 대본 연속성 강화 모드를 사용해 보세요.", count, len(scenes_in([made]))))
+                if not kept.is_file() or kept.read_text("utf8") != made:
+                    folder.mkdir(parents=True, exist_ok=True)
+                    storyboard.save_text(kept, made)
         written[n["id"]] = made
         seed, out = new_file()
         out = out.with_suffix(".txt")
         out.write_text(made.rstrip("\n") + "\n", "utf8")
         pictures[n["id"]] = out, None, None
         tell("done", n, out, made)
+    w.writerKey = w.writerHeat = None
     for n in todo:
         if n["type"] in ("enlarge", "frame", "export", "long_video", *WRITERS):
             continue
@@ -623,7 +815,7 @@ def steps(w, flow, prompt, source, raw, translate, tell):
         if n.get("seed", -1) >= 0:
             seed = n["seed"]
         if n["type"] == "long_video":
-            from long_video import film, scenes_in
+            from long_video import default_steps, film
 
             before = inputs(flow, n, "image")
             first = None
@@ -633,20 +825,65 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 if first.isNull():
                     raise RuntimeError(tr("이미지 파일을 열 수 없습니다."))
             common = n["words"].strip()
-            scenes = [
-                x + (" " + common if common else "")
-                for x in scenes_in(incoming(flow, n, prompt, written))
-            ]
+            lines = scenes_in(incoming(flow, n, prompt, written))
+            if not lines:
+                raise ValueError(tr("생성할 장면 설명이 없습니다."))
+            mode = n.get("story_mode", "normal")
+            options = {}
+            shared = [profiles.get(a["id"], "") for a in inputs(flow, n, "text")]
             look = hashlib.sha1(png(first)).hexdigest() if first is not None else ""
-            keep = run_folder(access, flow, n, n["model"], scenes, n["size"], n["frames"], n["seed"], look)
+            extra = ()
+            if n.get("consistent"):
+                options = {k: n[k] for k in ("retries", "color_match", "redo")}
+                extra = (n["retries"], n["color_match"])
+
+            def format_scene(action):
+                if n.get("consistent"):
+                    return compose([action], common, shared)[0]
+                return action + (" " + common if common else "")
+
+            if mode != "normal":
+                default_key = (getattr(w, "running", None) or {}).get("key") or w.model.currentData()
+                key = story_writer(flow, n, default_key)
+                seconds = storyboard.durations(len(lines), n["frames"])
+                context = " ".join(x for x in [common, *shared] if x)
+                folder = cache(access, run_folder(access, flow, n, storyboard.VERSION, lines,
+                                                 seconds, context, key, look))
+                sources = inputs(flow,n,"text")
+                writer_node = sources[0] if len(sources)==1 else None
+                prepared = scripts.get(writer_node["id"]) if writer_node else None
+                direction = ""
+                if prepared and prepared[1] == seconds:
+                    # Keep the writer's state even with zero reviews. Vision may still adjust it.
+                    plan = prepared[0]
+                    direction = storyboard.PACES[writer_node["pace"]] + " " + storyboard.CAMERAS[writer_node["camera"]]
+                else:
+                    plan = storyboard.review(w, key, folder, lines, seconds, context)
+                lines = storyboard.planned(plan)
+                extra += (storyboard.VERSION, mode, key, plan)
+                if mode == "precise" and direction:
+                    extra += (direction,)
+                if mode == "precise":
+                    def adjust(index, frame, previous):
+                        return format_scene(storyboard.refine(w, key, frame, previous, plan[index], seconds[index], direction))
+                    options["adjust"] = adjust
+            scenes = [format_scene(line) for line in lines]
+            custom_steps = n.get("steps", 0)
+            if custom_steps and custom_steps != default_steps(n["model"]):
+                extra += ("steps", custom_steps)
+            keep = run_folder(access, flow, n, n["model"], scenes, n["size"], n["frames"], n["seed"], look, *extra)
+            if n.get("consistent") or mode != "normal":
+                keep = cache(access, keep)
+            if custom_steps:
+                options["steps"] = custom_steps
             made = film(
                 w, n["model"], scenes, tuple(map(int, n["size"].split("x"))),
                 n["frames"], seed, first,
                 lambda at, count: tell("running", n, text=tr("장면 {0}/{1}", at + 1, count)),
-                keep,
+                keep, **options,
             )  # fmt: skip
             pictures[n["id"]] = made, None, None
-            tell("done", n, made)
+            tell("done", n, made, str(keep) if n.get("consistent") or mode != "normal" else "")
             continue
         if n["type"] in ("export", "hires_video"):
             if n["type"] == "export":
@@ -675,6 +912,12 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 if first.isNull():
                     raise RuntimeError(tr("이미지 파일을 열 수 없습니다."))
             size = tuple(map(int, n["size"].split("x")))
+            options = n["options"]
+            clips = [pictures[x["id"]][0] for x in inputs(flow, n, "video")]
+            if clips:  # Videos to follow: movement, look and voice.
+                from video_local import ref_options
+
+                options = dict(options, **ref_options(w.store.root, clips, access.out / "ref-videos"))
             made = w.film(
                 n["model"],
                 texts[n["id"]],
@@ -683,7 +926,7 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 seed,
                 first,
                 n["audio"],
-                n["options"],
+                options,
             )
             pictures[n["id"]] = made, None, None
             tell("done", n, made)
@@ -705,15 +948,22 @@ def steps(w, flow, prompt, source, raw, translate, tell):
         job = dict(entry=entry, prompt=text, negative=NEGATIVE)
         picture, strength, options = None, 0, {}
         if n["type"] == "make":
-            job["size"] = (TURBO if entry.get("turbo") else SHAPES)[n["shape"]]
+            job["size"] = shape_size(n["shape"], entry)
             options = {"hires": n["hires"]} if n["hires"] else {}
         else:
             job.update(source=path, raw=data, strength=CHANGES[n["change"]])
             picture, job["size"] = access.reference(job)
             strength = job["strength"]
+        refs = []
+        for x in before[1:] if n["type"] == "edit" else []:  # More pictures to follow.
+            p, d, _ = pictures[x["id"]]
+            image = QImage.fromData(d) if p is None else QImage(str(p))
+            if image.isNull():
+                raise RuntimeError(tr("이미지 파일을 열 수 없습니다."))
+            refs.append(image)
         started = w.draw(
             entry, text, [str(x) for x in job["size"]], seed, NEGATIVE,
-            picture, out, w.cancel, strength, options,
+            picture, out, w.cancel, strength, options, refs,
         )  # fmt: skip
         access.describe(job, out, seed)
         w.extras.describe(out, options)

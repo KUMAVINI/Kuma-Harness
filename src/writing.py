@@ -10,9 +10,10 @@ SCENES = (
     "of the clip before, in the same shot. Write exactly {count} lines, one clip per "
     "line, in English, with no numbers, titles or other text. In each line say in one "
     "or two sentences what happens and moves during that clip, how the camera moves, "
-    "and what is heard: sounds, music or words spoken. The model reads each line on "
-    "its own, so name the characters and their look, the place and the light again in "
-    "every line. Let the story move on gradually from clip to clip, with no cuts."
+    "and what is heard: sounds, music or words spoken. Identify subjects clearly. "
+    "Describe changes from the previous state without repeating static descriptions. "
+    "Keep intentional holds. Do not replay completed actions. Reserve the ending "
+    "for the final line. No cuts."
 )
 PROMPT = (
     "Rewrite the idea as one detailed English prompt for an image or video model: "
@@ -52,4 +53,22 @@ def answer(task, reply, count=6):
     from long_video import scenes_in
 
     found = [x for x in scenes_in([reply]) if len(x.split()) >= 4]
+    if len(found) == 1 and count > 1:
+        found = regroup(found, count)
     return "\n".join(found[:count])
+
+
+def regroup(lines, count):
+    """Some models put every scene in one paragraph. Share its sentences out
+    evenly so the film still gets the scenes asked for."""
+    sentences = [
+        x.strip()
+        for line in lines
+        for x in re.split(r"(?<=[.!?。！？])\s+|;\s+", line)
+        if len(x.split()) >= 3
+    ]
+    if len(sentences) <= len(lines):
+        return lines
+    count = min(count, len(sentences))
+    cut = [round(i * len(sentences) / count) for i in range(count + 1)]
+    return [" ".join(sentences[a:b]) for a, b in zip(cut, cut[1:])]

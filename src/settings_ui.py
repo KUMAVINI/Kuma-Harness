@@ -27,7 +27,7 @@ import monitor
 import storage
 from interface import Combo, Switch, btn, frame, label, icon
 from lang import CODE, LANGUAGES, tr
-from library import CONTEXTS, LONG, CACHE_TYPES, cuda_available, gguf_options
+from library import CONTEXTS, LONG, CACHE_TYPES, cuda_available, found_loras, gguf_options, lora_args
 from mcp_ui import McpDialog
 from memory import (
     AUTO,
@@ -90,6 +90,7 @@ class SettingsWindow(QDialog):
             ("general", tr("일반"), self.general),
             ("replies", tr("답변"), self.replies),
             ("memory", tr("기억"), self.memory),
+            ("lora", tr("LoRA"), self.lora),
             ("tools", tr("도구와 권한"), None),
             ("storage", tr("저장 위치"), self.storage),
             ("web", tr("웹페이지"), self.web),
@@ -302,6 +303,10 @@ class SettingsWindow(QDialog):
         self.top_p = self.number(QDoubleSpinBox(), 0, 1, 0.05)
         self.top_p.setSpecialValueText(tr("자동"))
         self.rounds = self.number(QSpinBox(), 1, 200, 1)
+        self.antirepeat = Switch("")
+        self.antirepeat.setAccessibleName(tr("반복 억제"))
+        self.collapse = Switch("")
+        self.collapse.setAccessibleName(tr("반복 붕괴 감지"))
         v.addWidget(label(tr("답변 지침"), "cardtitle"))
         self.instructions = self.writing(84)
         self.instructions.setPlaceholderText(
@@ -331,6 +336,16 @@ class SettingsWindow(QDialog):
                 self.top_p,
             ),
             (
+                tr("반복 억제"),
+                tr("GGUF 모델이 앞에 쓴 말을 그대로 되풀이하지 않게 합니다. 대화와 워크플로 글쓰기에 함께 쓰입니다."),
+                self.antirepeat,
+            ),
+            (
+                tr("반복 붕괴 감지"),
+                tr("같은 말이 끝없이 반복되면 멈춥니다. 워크플로 글쓰기는 한 번 다시 씁니다."),
+                self.collapse,
+            ),
+            (
                 tr("최대 도구 사용 횟수"),
                 tr("답변 하나를 쓰는 동안 도구를 쓸 수 있는 최대 횟수"),
                 self.rounds,
@@ -347,7 +362,78 @@ class SettingsWindow(QDialog):
         self.think.currentIndexChanged.connect(self.changed)
         for box in (self.temperature, self.top_p, self.rounds):
             box.valueChanged.connect(self.changed)
+        self.antirepeat.toggled.connect(self.changed)
+        self.collapse.toggled.connect(self.changed)
         self.instructions.textChanged.connect(self.changed)
+
+    def lora(self, v):
+        catalog = self.w.catalog
+        self.loraDraft = {}
+        self.loraModel = self.choice()
+        for key, entry in catalog.items.items():
+            if entry["kind"] == "gguf":
+                self.loraModel.addItem(entry["name"], key)
+                self.loraDraft[key] = (entry.get("llm_lora", ""), entry.get("llm_lora_scale", 1.0))
+        if not self.loraDraft:
+            v.addWidget(label(tr("모델 관리에서 llama.cpp용 GGUF 대화 모델을 먼저 추가하세요.")))
+            return
+        self.loraModel.setCurrentIndex(max(0, self.loraModel.findData(self.key)))
+        self.loraFile = self.choice()
+        self.loraStrength = QDoubleSpinBox()
+        self.loraStrength.setRange(0.05, 2.0)
+        self.loraStrength.setSingleStep(0.05)
+        self.loraStrength.setKeyboardTracking(False)
+        self.loraPath = label("")
+        self.loraPath.setTextFormat(Qt.PlainText)
+        self.loraPath.setWordWrap(True)
+        self.loraPath.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.card(v,
+            (tr("대화 모델"), tr("모델마다 따로 저장됩니다. 이 모델을 쓰는 대화와 워크플로우에 적용됩니다."), self.loraModel),
+            (tr("LoRA 선택"), tr("원래 모델로 돌아가려면 사용 안 함을 선택하세요."), self.loraFile),
+            (tr("적용 강도"), tr("기본값은 1.00입니다. 문체가 너무 강하면 값을 낮춰 보세요."), self.loraStrength))
+        layout = self.card(v, (tr("어댑터 파일"), tr("학습에 사용한 기본 모델과 일치하는 GGUF LoRA를 선택하세요."),
+                               btn(tr("파일 찾아보기"), self.browse_lora)))
+        layout.addWidget(self.loraPath)
+        v.addWidget(label(tr("저장 후 해당 모델로 다음 답변을 생성할 때 다시 불러옵니다.")))
+        self.loraModel.currentIndexChanged.connect(self.show_lora)
+        self.loraFile.currentIndexChanged.connect(self.change_lora)
+        self.loraStrength.valueChanged.connect(self.change_lora)
+        self.show_lora()
+
+    def show_lora(self):
+        key = self.loraModel.currentData()
+        entry = self.w.catalog.items[key]
+        path, scale = self.loraDraft[key]
+        box = self.loraFile
+        box.blockSignals(True)
+        self.loraStrength.blockSignals(True)
+        box.clear()
+        box.addItem(tr("사용 안 함"), "")
+        for file in found_loras(self.w.catalog.root, entry):
+            box.addItem(file.name, str(file))
+        if path and box.findData(path) < 0:
+            box.addItem(Path(path).name, path)
+        box.setCurrentIndex(box.findData(path))
+        self.loraStrength.setValue(scale)
+        self.loraStrength.blockSignals(False)
+        box.blockSignals(False)
+        self.change_lora()
+
+    def change_lora(self):
+        path = self.loraFile.currentData() or ""
+        self.loraDraft[self.loraModel.currentData()] = (path, self.loraStrength.value())
+        self.loraStrength.setEnabled(bool(path))
+        self.loraPath.setText(path or tr("선택된 어댑터가 없습니다."))
+        self.changed()
+
+    def browse_lora(self):
+        key = self.loraModel.currentData()
+        old, scale = self.loraDraft[key]
+        path, _ = QFileDialog.getOpenFileName(self, tr("LoRA 파일 선택"),
+            str(Path(old).parent if old else self.w.catalog.root), "GGUF LoRA (*.gguf)")
+        if path:
+            self.loraDraft[key] = (str(Path(path)), scale)
+            self.show_lora()
 
     def memory(self, v):
         w = self.w
@@ -392,7 +478,7 @@ class SettingsWindow(QDialog):
                 control.currentIndexChanged.connect(self.changed)
             self.card(v,
                 (tr("실행 엔진"), tr("저장하면 다음 답변부터 이 모델에 적용됩니다."), self.backend),
-                (tr("KV 캐시"), tr("FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. 오류가 나면 FP16을 선택하세요."), self.kv_cache))
+                (tr("KV 캐시"), tr("FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. INT4는 절반을 더 줄여 그래픽카드에 모델을 더 올리지만, 긴 글에서 앞 내용을 조금 덜 정확히 기억할 수 있습니다. 오류가 나면 FP16을 선택하세요."), self.kv_cache))
         elif self.key:
             self.card(v, (tr("실행 엔진"), tr("이 모델은 Strata 프로필로 실행됩니다. CUDA와 Vulkan 선택은 llama.cpp용 GGUF 모델에서만 가능합니다."), label("Strata · CUDA")))
         self.budget = self.choice(
@@ -457,6 +543,8 @@ class SettingsWindow(QDialog):
         self.rounds.setValue(values["rounds"])
         self.instructions.setPlainText(values["instructions"])
         self.log.setChecked(values["log"])
+        self.antirepeat.setChecked(values["antirepeat"])
+        self.collapse.setChecked(values["collapse"])
 
     def reset_replies(self):
         self.reply.setCurrentIndex(0)
@@ -464,6 +552,8 @@ class SettingsWindow(QDialog):
         self.temperature.setValue(0.3)
         self.top_p.setValue(0)
         self.rounds.setValue(40)
+        self.antirepeat.setChecked(True)
+        self.collapse.setChecked(True)
 
     def values(self):
         return dict(language=self.language.currentData(),default_model=self.start.currentText(),
@@ -471,12 +561,13 @@ class SettingsWindow(QDialog):
             overflow=self.overflow.currentData(),log=self.log.isChecked(),
             reply=self.reply.currentData(),think=self.think.currentData(),temperature=round(self.temperature.value(),2),
             top_p=round(self.top_p.value(),2),rounds=self.rounds.value(),
+            antirepeat=self.antirepeat.isChecked(),collapse=self.collapse.isChecked(),
             instructions=self.instructions.toPlainText()[:MAX_INSTRUCTIONS],
             summary=self.summary.toPlainText().strip(),drop=self.dropping,
             tools=self.chatTools.isChecked(),context=self.context.currentData(),
             backend=self.backend.currentData() if self.backend is not None else None,
             kv_cache=self.kv_cache.currentData() if self.kv_cache is not None else None,
-            output=self.outputPath)
+            loras=dict(self.loraDraft), output=self.outputPath)
 
     def dirty(self):
         return self.values()!=self.baseline or any(self.tools.hub.changes())
@@ -498,6 +589,23 @@ class SettingsWindow(QDialog):
         if ("drop" in delta or "summary" in delta) and w.answering_here():
             self.note.setText(tr("작업이 끝난 뒤 저장하세요."))
             return False
+        updates = {}
+        if "backend" in delta or "kv_cache" in delta:
+            updates[self.key] = dict(w.catalog.items[self.key], backend=values["backend"], kv_cache=values["kv_cache"])
+        if "loras" in delta:
+            for key, (path, scale) in values["loras"].items():
+                if self.baseline["loras"][key] == (path, scale):
+                    continue
+                entry = dict(updates.get(key, w.catalog.items[key]), llm_lora=path, llm_lora_scale=scale)
+                try:
+                    backend, _ = gguf_options(w.catalog.root, entry)
+                    lora_args(w.catalog.root / ("llama-cuda" if backend == "cuda" else "llama"), entry)
+                except (ValueError, OSError) as error:
+                    self.loraModel.setCurrentIndex(self.loraModel.findData(key))
+                    self.nav.setCurrentRow(self.keys.index("lora"))
+                    self.note.setText(str(error))
+                    return False
+                updates[key] = entry
         try:
             if any(self.tools.hub.changes()):
                 from mcp_ui import ToolDraft
@@ -519,13 +627,13 @@ class SettingsWindow(QDialog):
                 if "interval" in general and w.metrics and w.metrics.timer.isActive():w.metrics.set_rate()
             if "output" in delta:
                 storage.save(self.w.store.root, values["output"])
-            if "backend" in delta or "kv_cache" in delta:
-                entry = w.catalog.items[self.key]
-                w.catalog.items[self.key] = dict(entry, backend=values["backend"], kv_cache=values["kv_cache"])
+            if updates:
+                previous = {key: w.catalog.items[key] for key in updates}
+                w.catalog.items.update(updates)
                 try:
                     w.catalog.save()
                 except OSError:
-                    w.catalog.items[self.key] = entry
+                    w.catalog.items.update(previous)
                     raise
             if "context" in delta:
                 w.catalog.set_context(self.key,values["context"])

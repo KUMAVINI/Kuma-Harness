@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from interface import Combo, Switch, btn, frame, label
 from lang import tr
-from model_store import EROS, H3
+from model_store import EROS, H3, is_turbo
 from video import (
     FRAMES,
     SIZES,
@@ -181,10 +181,23 @@ class VideoPage(QWidget):
         heading(tr("모델"))
         self.model = Combo()
         self.model.setSizeAdjustPolicy(Combo.AdjustToMinimumContentsLengthWithIcon)
-        self.model.addItems([H3, EROS])
-        if w.store.missing(H3) and not w.store.missing(EROS):
-            self.model.setCurrentText(EROS)
-        settings.addWidget(self.model)
+        self.model.addItem(H3)
+        # 10Eros is not offered for download; it shows only when already there.
+        if not w.store.missing(EROS):
+            self.model.addItem(EROS)
+            if w.store.missing(H3):
+                self.model.setCurrentText(EROS)
+        from model_store import custom_videos
+
+        self.model.addItems(custom_videos())
+        pick = QHBoxLayout()
+        pick.setSpacing(6)
+        pick.addWidget(self.model, 1)
+        self.addModel = btn("+", self.add_model, kind="soft")
+        self.addModel.setFixedWidth(40)
+        self.addModel.setToolTip(tr("MiniMax H3 기반 영상 모델 파일(.safetensors)을 추가합니다."))
+        pick.addWidget(self.addModel)
+        settings.addLayout(pick)
 
         heading(tr("화면 크기"))
         self.preset = Combo()
@@ -262,6 +275,17 @@ class VideoPage(QWidget):
         self.dropRefs.setAccessibleName(tr("참조 이미지 빼기"))
         refs.addWidget(self.dropRefs)
         settings.addLayout(refs)
+        clips = QHBoxLayout()
+        self.refVideoButton = btn(tr("참조 영상"), self.pick_ref_videos, "video", "soft")
+        self.refVideoButton.setToolTip(
+            tr("움직임, 인물, 목소리를 따라 할 영상을 넣습니다. MP4도 됩니다. 앞 10초를 씁니다. 첫 이미지와는 함께 쓰지 않습니다.")
+        )
+        clips.addWidget(self.refVideoButton, 1)
+        self.dropRefVideos = btn("", self.clear_ref_videos, "trash", "soft")
+        self.dropRefVideos.setToolTip(tr("참조 영상 빼기"))
+        self.dropRefVideos.setAccessibleName(tr("참조 영상 빼기"))
+        clips.addWidget(self.dropRefVideos)
+        settings.addLayout(clips)
 
         # Rarely needed: folded away until asked for.
         settings.addSpacing(6)
@@ -599,6 +623,42 @@ class VideoPage(QWidget):
             self.info.setText(tr("참조 이미지를 쓰려고 첫 이미지를 뺐습니다."))
         self.summary()
 
+    def pick_ref_videos(self):
+        from PySide6.QtGui import QGuiApplication
+        from video_local import ref_options
+
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, tr("참조 영상 선택"), str(self.folder),
+            tr("영상") + " (*.mp4 *.mov *.mkv *.avi *.webm *.webp *.gif *.m4v)",
+        )  # fmt: skip
+        if not paths:
+            return
+        self.info.setText(tr("참조 영상을 준비하는 중입니다…"))
+        QGuiApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            found = ref_options(self.w.store.root, paths[:3], self.folder / "ref-videos")
+        except (OSError, ValueError) as e:
+            self.info.setText(str(e))
+            return
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+        o = self.profiles.setdefault(self.model.currentText(), {})
+        o.pop("ref-video-audio", None)
+        o.update(found)
+        if self.source is not None:
+            self.attach(None)  # The engine takes one or the other.
+        self.info.setText(
+            tr("참조 영상 {0}개를 넣었습니다.", len(found["ref-video"]))
+            + ("" if "ref-video-audio" in found else " " + tr("소리가 없는 영상이 있어 소리는 참조하지 않습니다."))
+        )
+        self.summary()
+
+    def clear_ref_videos(self):
+        o = self.profiles.get(self.model.currentText(), {})
+        o.pop("ref-video", None)
+        o.pop("ref-video-audio", None)
+        self.summary()
+
     def clear_refs(self):
         self.profiles.get(self.model.currentText(), {}).pop("ref-image", None)
         self.summary()
@@ -608,9 +668,12 @@ class VideoPage(QWidget):
         count = len(o.get("ref-image", []))
         self.refButton.setText(tr("참조 이미지 {0}장", count) if count else tr("참조 이미지 여러 장"))
         self.dropRefs.setVisible(bool(count))
+        clips = len(o.get("ref-video", []))
+        self.refVideoButton.setText(tr("참조 영상 {0}개", clips) if clips else tr("참조 영상"))
+        self.dropRefVideos.setVisible(bool(clips))
         n = o.get("frames", 0)
         self.duration.setEnabled(not n)
-        steps = o.get("steps", 8 if self.model.currentText() == EROS else 20)
+        steps = o.get("steps", 8 if is_turbo(self.model.currentText()) else 20)
         parts = [
             tr("{0}단계", steps),
             o.get("sampling-method") or tr("자동"),
@@ -750,6 +813,39 @@ class VideoPage(QWidget):
             if min(w, h) >= 64 and max(w, h) <= 4096:
                 return w, h
         return None
+
+    def add_model(self):
+        """Use a MiniMax H3 finetune or merge as its own video model."""
+        from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
+        from model_store import MODELS, add_video, h3_file
+
+        path, _ = QFileDialog.getOpenFileName(
+            self, tr("영상 모델 추가"), "", tr("영상 모델 (*.safetensors)")
+        )
+        if not path:
+            return
+        try:
+            turbo = h3_file(path)
+        except (OSError, ValueError, struct.error) as e:
+            QMessageBox.warning(self, tr("영상 모델 추가"), str(e) or tr("MiniMax H3 영상 모델 파일이 아닙니다."))
+            return
+        if any(Path(info["files"][0]["dest"]) == Path(path) or (self.w.store.root / info["files"][0]["dest"]) == Path(path)
+               for info in MODELS.values() if info.get("kind") == "video"):  # fmt: skip
+            QMessageBox.information(self, tr("영상 모델 추가"), tr("이미 등록한 파일입니다."))
+            return
+        name, ok = QInputDialog.getText(self, tr("영상 모델 추가"), tr("표시 이름"), text=Path(path).stem[:60])
+        name = name.strip()
+        if not ok or not name:
+            return
+        if name in MODELS:
+            QMessageBox.information(self, tr("영상 모델 추가"), tr("같은 이름의 모델이 있습니다. 다른 이름을 쓰세요."))
+            return
+        add_video(path, name, turbo)
+        self.model.addItem(name)
+        self.model.setCurrentText(name)
+        self.info.setText(
+            tr("{0}을(를) 추가했습니다 · {1}단계 · H3 인코더와 VAE를 함께 씁니다.", name, 8 if turbo else 20)
+        )
 
     def swap_size(self):
         size = self.requested_size()

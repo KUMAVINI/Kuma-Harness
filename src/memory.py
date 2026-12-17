@@ -1,6 +1,7 @@
 """What the chat model remembers: how much is sent, summaries, and reply options."""
 
 import json
+import re
 
 from history_ui import write_json
 
@@ -23,6 +24,13 @@ DEFAULTS = dict(
     think="auto",  # Think when working with tools or editing, not in plain chat.
     rounds=40,
     instructions="",
+    antirepeat=True,  # llama.cpp models: DRY and a light repeat penalty.
+    collapse=True,  # Stop a reply that turned into the same words over and over.
+)
+# llama-server's DRY sampler stops a run of words that already appeared from going on.
+REPEAT_FIELDS = dict(
+    dry_multiplier=0.8, dry_base=1.75, dry_allowed_length=3,  # The server looks back over the whole context.
+    repeat_penalty=1.05, repeat_last_n=256,
 )
 MAX_INSTRUCTIONS = 4000
 REMOVED = "[An earlier result was removed to save space. Run the tool again if needed.]"
@@ -53,6 +61,8 @@ def checked(data):
         think=lambda x: x == "auto" or x in THINK,
         rounds=lambda x: type(x) is int and 1 <= x <= 200,
         instructions=lambda x: isinstance(x, str) and len(x) <= MAX_INSTRUCTIONS,
+        antirepeat=lambda x: type(x) is bool,
+        collapse=lambda x: type(x) is bool,
     ).items():
         if key in data and good(data[key]):
             out[key] = data[key]
@@ -127,6 +137,28 @@ def thinking_fields(catalog, key, level, explicit_off=False):
     elif explicit_off and thinks(catalog, key):
         return {"reasoning_effort": "none"}
     return {}
+
+
+def repeat_fields(catalog, key, on):
+    """Request fields against repeating, for llama.cpp models when switched on."""
+    return dict(REPEAT_FIELDS) if on and catalog.items.get(key, {}).get("kind") == "gguf" else {}
+
+
+LOOP = re.compile(r"(.{3,200}?)(?:\s*\1){9,}\s*$", re.S)
+LETTER = re.compile(r"[^\W\d_]")
+LOOP_SPAN = 120  # Characters. A scream (아아아…) or "Help! Help! Help!" in prose is shorter.
+
+
+def collapsed(text):
+    """True when the end of a reply has turned into a loop: the same piece of words
+    ten times in a row over a long stretch, or the last 80 words made from only a
+    handful of words. Runs without letters (----, ...., 0 0 0) are tables and numbers."""
+    tail = text[-2400:]
+    found = LOOP.search(tail) if len(tail) >= LOOP_SPAN else None
+    if found and LETTER.search(found.group(1)) and found.end() - found.start() >= LOOP_SPAN:
+        return True
+    words = tail.split()[-80:]
+    return len(words) == 80 and len(set(words)) <= 12
 
 
 def work_log(message):

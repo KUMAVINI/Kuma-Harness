@@ -1,6 +1,6 @@
 """User-selected model paths. Only local data files are accepted."""
 
-import json, re, struct, time, uuid
+import json, os, re, struct, time, uuid
 from pathlib import Path
 from compression import zstd
 from lang import tr
@@ -65,7 +65,7 @@ def gguf(p):
     return p
 
 
-CACHE_TYPES = {"f16": "FP16", "q8_0": "INT8 (Q8_0)", "f8_e4m3": "FP8 (E4M3)"}
+CACHE_TYPES = {"f16": "FP16", "q8_0": "INT8 (Q8_0)", "f8_e4m3": "FP8 (E4M3)", "q4_0": "INT4 (Q4_0)"}
 
 
 def cuda_available(root):
@@ -78,6 +78,82 @@ def gemma4(entry):
     return entry.get("kind")=="gguf" and bool(re.search(r"gemma[-_ ]?4",Path(entry["path"]).name,re.I))
 
 
+def is_lora(path):
+    """A GGUF LoRA for a text model."""
+    try:
+        with Path(path).open("rb") as f:
+            header = f.read(65536)
+    except OSError:
+        return False
+    return header.startswith(b"GGUF") and b"adapter.type" + struct.pack("<IQ", 8, 4) + b"lora" in header
+
+
+def found_loras(root, entry):
+    """GGUF LoRAs for this model in the folders under root whose name has 'LoRA' in it."""
+    if entry.get("kind") != "gguf" or not entry.get("path"):
+        return []
+    try:
+        folders = [x for x in Path(root).iterdir() if x.is_dir() and "lora" in x.name.lower()]
+        files = sorted(f for x in folders for f in x.glob("*.gguf"))
+        kind = gguf_architecture(entry["path"])
+    except (OSError, ValueError):
+        return []
+    found = []
+    for f in files[:200]:
+        try:
+            if is_lora(f) and gguf_architecture(f) == kind:
+                found.append(f)
+        except (OSError, ValueError):
+            continue
+    return found
+
+
+
+def gemma_projector(entry):
+    if entry.get("kind") != "gguf" or not entry.get("path"):
+        return None
+    model = Path(entry["path"])
+    if not gemma4(entry):
+        return None
+    # Other Gemma 4 GGUFs: the projector beside it that carries the same name, e.g.
+    # gemma-4-12B-it-x-Q4_K_M.gguf and gemma-4-12B-it-x-mmproj-BF16.gguf.
+    stem = re.sub(r"[-_.](?:I?Q\d\w*|BF16|F16|F32)$", "", model.stem, flags=re.I).lower()
+    for proj in sorted(model.parent.glob("*mmproj*.gguf")):
+        if proj.name.lower().startswith(stem) and gguf_architecture(proj) == "clip":
+            return proj
+    return None
+
+
+def supports_vision(catalog, key):
+    entry = catalog.items.get(key, {})
+    return bool(key and (key in catalog.base.values() or entry.get("kind") == "strata"
+                         or gemma_projector(entry)))
+
+
+def lora_args(folder, entry):
+    path = entry.get("llm_lora")
+    if not path:
+        return []
+    adapter = Path(path)
+    if not adapter.is_file() or adapter.suffix.lower() != ".gguf":
+        raise ValueError(tr("LoRA 파일을 다시 선택하거나 사용 안 함으로 변경하세요."))
+    if not is_lora(adapter):
+        raise ValueError(tr("텍스트 모델용 GGUF LoRA 파일을 선택하세요."))
+    if gguf_architecture(adapter) != gguf_architecture(entry["path"]):
+        raise ValueError(tr("모델과 LoRA의 아키텍처가 다릅니다."))
+    scale = float(entry.get("llm_lora_scale", 1))
+    if not 0.05 <= scale <= 2 or "," in path:
+        raise ValueError(tr("강도는 0.05~2.00으로 지정하고 파일 경로에서 쉼표를 제거하세요."))
+    if scale == 1:
+        return ["--lora", str(adapter)]
+    # llama.cpp b13171 splits FNAME:SCALE on every colon, including a drive letter.
+    try:
+        relative = os.path.relpath(adapter, folder)
+    except ValueError:
+        raise ValueError(tr("다른 드라이브의 LoRA는 강도 1.00으로 사용하거나 엔진과 같은 드라이브에 복사하세요."))
+    return ["--lora-scaled", f"{relative}:{scale:g}"]
+
+
 def gguf_options(root, entry):
     if entry.get("kind") != "gguf":
         return None
@@ -87,12 +163,50 @@ def gguf_options(root, entry):
     return ("cuda" if cuda else "vulkan", cache if cache in CACHE_TYPES else "f16")
 
 
+# Qwen-Image 2.1 diffusion GGUFs share a text encoder and a VAE in Image/qwen-image.
+QWEN_IMAGE = {
+    "text_path": "qwen3vl_8b_int8_convrot.safetensors",
+    "vae_path": "qwen_image_2.1_vae_bf16.safetensors",
+}
+
+
+def gguf_architecture(p):
+    """general.architecture of a GGUF file, or "" when it has none."""
+    try:
+        with open(p, "rb") as f:
+            if f.read(4) != b"GGUF":
+                return ""
+            _, _, count = struct.unpack("<IQQ", f.read(20))
+            for _ in range(min(count, 64)):
+                n = struct.unpack("<Q", f.read(8))[0]
+                key = f.read(n).decode("utf8", "replace")
+                kind = struct.unpack("<I", f.read(4))[0]
+                if kind != 8:  # Only strings come before the name in practice.
+                    return ""
+                n = struct.unpack("<Q", f.read(8))[0]
+                value = f.read(n).decode("utf8", "replace")
+                if key == "general.architecture":
+                    return value
+    except (OSError, struct.error):
+        pass
+    return ""
+
+
 def inspect_model(p, root):
     p = p.resolve(strict=True)
     ext = p.suffix.lower()
     record = {"path": str(p), "kind": "", "id": uuid.uuid4().hex}
-    if ext == ".gguf":
-        if re.search(r"(^mmproj|[-_]ple[-_]|projector|^adapter)", p.name, re.I):
+    if ext == ".gguf" and gguf_architecture(p).startswith("qwen_image"):
+        folder = root / "Image/qwen-image"
+        if not all((folder / f).is_file() for f in QWEN_IMAGE.values()):
+            raise ValueError(
+                tr("Qwen-Image 2.1의 텍스트 인코더와 VAE를 {0}에 넣어 주세요: {1}", "Image/qwen-image", ", ".join(QWEN_IMAGE.values()))
+            )
+        if not (root / "Image/sd-cli.exe").exists():
+            raise ValueError(tr("이미지 엔진이 없습니다."))
+        record.update(kind="image", turbo=False, qwen=True, fast="turbo" in p.name.lower())
+    elif ext == ".gguf":
+        if re.search(r"((?:^|[-_.])mmproj|[-_]ple[-_]|projector|^adapter)", p.name, re.I):
             raise ValueError(tr("보조 파일 대신 텍스트 모델을 선택하세요."))
         p = gguf(p)
         if not (root / "llama/llama-server.exe").exists() and not cuda_available(root):
@@ -401,7 +515,7 @@ class Catalog:
         tmp.write_text(json.dumps(self.contexts), "utf8")
         tmp.replace(path)
 
-    def command(self, key, full=False):
+    def command(self, key, full=False, *, vision=False):
         e = self.items.get(key)
         if e and not Path(e["path"]).is_file():
             raise FileNotFoundError(tr("모델 경로를 확인하세요. ") + e["path"])
@@ -409,6 +523,14 @@ class Catalog:
             backend, cache = gguf_options(self.root, e)
             folder = self.root / ("llama-cuda" if backend == "cuda" else "llama")
             flags = ["-ngl", "auto", "--fit", "on"] if backend == "cuda" else []
+            flags.extend(lora_args(folder, e))
+            if vision:
+                projector = gemma_projector(e)
+                if not projector:
+                    raise ValueError(tr("이 모델에는 이미지 입력이 설정되지 않았습니다."))
+                flags.extend(["--mmproj", str(projector)])
+            else:
+                flags.append("--no-mmproj")
             if cache != "f16":
                 flags.extend(["-fa", "on", "-ctk", cache, "-ctv", cache])
             return [
@@ -422,7 +544,6 @@ class Catalog:
                 "1",
                 "--offline",
                 "--no-webui",
-                "--no-mmproj",
                 "--host",
                 "127.0.0.1",
                 "--port",
@@ -507,6 +628,8 @@ def library_panel(w, dlg):
         if entry and entry["kind"] == "gguf":
             backend, cache = gguf_options(catalog.root, entry)
             about = f"llama.cpp · {backend.upper()} · KV {CACHE_TYPES[cache]}"
+            if gemma_projector(entry):
+                about += " · Vision"
         return about + (f" · {gigabytes(size)}" if size else ""), True
 
     def add_card(name, entry=None, problem="", tip=""):
@@ -532,13 +655,21 @@ def library_panel(w, dlg):
         elif name in chosen and usable:
             line.addWidget(label(tr("선택됨"), "chosen"), 0, Qt.AlignVCenter)
         buttons = []
-        if entry:
-            drop = btn(tr("목록에서 빼기"), lambda: remove(entry), kind="tiny")
+        from model_store import MODELS as listed
+
+        added_video = not entry and listed.get(name, {}).get("custom")
+        if entry or added_video:
+            drop = btn(
+                tr("목록에서 빼기"),
+                (lambda: drop_video(name)) if added_video else (lambda: remove(entry)),
+                kind="tiny",
+            )
             drop.setToolTip(tr("파일은 지우지 않습니다."))
             buttons.append(drop)
-        erase_button = btn(tr("삭제"), lambda: delete(entry or name), kind="danger")
-        erase_button.setToolTip(tr("이 PC에서 모델 파일을 지웁니다."))
-        buttons.append(erase_button)
+        if not added_video:
+            erase_button = btn(tr("삭제"), lambda: delete(entry or name), kind="danger")
+            erase_button.setToolTip(tr("이 PC에서 모델 파일을 지웁니다."))
+            buttons.append(erase_button)
         if usable:
             buttons.append(btn(tr("사용하기"), lambda: use(name), kind="soft"))
         for x in buttons:
@@ -618,6 +749,18 @@ def library_panel(w, dlg):
         catalog.fill(w)
         reload_items()
 
+    def drop_video(name):
+        from model_store import remove_video
+
+        if w.videos.process is not None or w.videos.model.currentText() == name and w.busy:
+            QMessageBox.information(dlg, tr("목록에서 빼기"), tr("영상 생성이 끝난 뒤 다시 시도하세요."))
+            return
+        remove_video(name)
+        at = w.videos.model.findText(name)
+        if at >= 0:
+            w.videos.model.removeItem(at)
+        reload_items()
+
     def delete(target):
         added = isinstance(target, dict)
         if erase(w.store, dlg, "" if added else target, target if added else None):
@@ -645,7 +788,9 @@ def library_panel(w, dlg):
             layout.addRow(tr("표시 이름"), name)
             engine = {
                 "gguf": "llama.cpp",
-                "image": "Krea 2 · Vulkan"
+                "image": "Qwen-Image 2.1 · Vulkan"
+                if e.get("qwen")
+                else "Krea 2 · Vulkan"
                 if e.get("krea")
                 else "Anima · Vulkan"
                 if e.get("anima")
@@ -655,6 +800,8 @@ def library_panel(w, dlg):
             if e["kind"] == "gguf":
                 backend, cache = gguf_options(catalog.root, e)
                 engine += f" · {backend.upper()} · KV {CACHE_TYPES[cache]}"
+                if gemma_projector(e):
+                    engine += " · Vision"
             layout.addRow(tr("실행 엔진"), label(engine))
             layout.addRow(
                 tr("파일 크기"),
@@ -667,6 +814,10 @@ def library_panel(w, dlg):
                 layout.addRow(tr("컨텍스트"), combo)
             elif e.get("krea"):
                 layout.addRow(tr("생성 방식"), label("Krea 2  ·  8 steps"))
+            elif e.get("qwen"):
+                combo.addItems(["Qwen-Image 2.1  ·  30 steps", "Turbo  ·  8 steps"])
+                combo.setCurrentIndex(int(e["fast"]))
+                layout.addRow(tr("생성 방식"), combo)
             elif e.get("anima"):
                 combo.addItems(["Anima  ·  30 steps", "Anima Turbo  ·  10 steps"])
                 combo.setCurrentIndex(int(e["fast"]))
@@ -687,7 +838,7 @@ def library_panel(w, dlg):
                 raise ValueError(tr("다른 표시 이름을 입력하세요."))
             if e["kind"] == "gguf":
                 e["context"] = int(combo.currentText())
-            if e.get("anima"):
+            if e.get("anima") or e.get("qwen"):
                 e["fast"] = bool(combo.currentIndex())
             elif e["kind"] == "image" and not e.get("krea"):
                 e["turbo"] = bool(combo.currentIndex())

@@ -139,7 +139,7 @@ with (
     w.boot(key)
     before = len(runs)
     d.backend.setCurrentIndex(d.backend.findData("cuda"))
-    for cache in ("f8_e4m3", "q8_0", "f16"):
+    for cache in ("f8_e4m3", "q8_0", "q4_0", "f16"):
         d.kv_cache.setCurrentIndex(d.kv_cache.findData(cache))
         assert d.dirty() and d.apply_changes() and not d.dirty()
         w.boot(key)
@@ -151,6 +151,81 @@ with (
             assert "-ctk" not in cmd and "-ctv" not in cmd
         else:
             assert all(cmd[cmd.index(arg)+1] == cache for arg in ("-ctk", "-ctv"))
+w.server = None
+
+# Text LoRA selection is per model, saved explicitly and reloaded at next boot.
+import struct
+
+def test_header(arch):
+    def field(k, v):
+        return struct.pack("<Q",len(k)) + k + struct.pack("<IQ",8,len(v)) + v
+    return b"GGUF" + struct.pack("<IQQ",3,2,2) + field(b"general.architecture",arch) + field(b"adapter.type",b"lora")
+
+model = root / "gemma-4-26b-a4b-it-heretic.q4_k_m.gguf"
+model.write_bytes(test_header(b"gemma4"))
+w.catalog.items[key]["path"] = str(model)
+# LoRAs in a folder named *LoRA* are listed when they fit the model; others are not.
+folder = root / "StoryLoRA"
+folder.mkdir()
+for name in ("a","b","c"):
+    (folder / f"story-{name}.gguf").write_bytes(test_header(b"gemma4"))
+(folder / "other-model.gguf").write_bytes(test_header(b"llama"))
+(folder / "broken.gguf").write_bytes(b"nope")
+d = SettingsWindow(w, "lora")
+assert d.loraFile.count() == 4 and not d.dirty()
+d.loraFile.setCurrentIndex(1)
+assert d.dirty() and "--lora" not in w.catalog.command(key)[0]
+assert d.apply_changes()
+d = SettingsWindow(w, "lora")
+assert d.loraFile.currentIndex() == 1 and not d.dirty()
+with (
+    patch.object(studio.sp, "Popen", popen),
+    patch.object(studio, "stop", stop),
+    patch.object(studio, "models", lambda: "m" if up[0] else ""),
+):
+    up[0] = False
+    w.boot(key)
+    assert runs[-1][runs[-1].index("--lora")+1] == d.loraFile.currentData()
+    before = len(runs)
+    d.loraStrength.setValue(0.75)
+    assert d.apply_changes()
+    w.boot(key)
+    w.boot(key)
+    assert len(runs) == before + 1
+    value = runs[-1][runs[-1].index("--lora-scaled")+1]
+    rel, strength = value.split(":")
+    assert (cuda/rel).resolve() == Path(d.loraFile.currentData()) and strength == "0.75"
+    assert Catalog(studio.APP, root, studio.MODELS).command(key)[0] == runs[-1]
+    # An image request enables the matching projector and retains the selected LoRA.
+    assert not w.input.supported()
+    projector = root / "gemma-4-26B-A4B-it-heretic-mmproj.f16.gguf"
+    projector.write_bytes(test_header(b"clip"))
+    assert w.input.supported()
+    w.boot(key, vision=True)
+    assert runs[-1][runs[-1].index("--mmproj")+1] == str(projector)
+    assert "--no-mmproj" not in runs[-1] and "--lora-scaled" in runs[-1]
+    w.boot(key, vision=True)
+    assert len(runs) == before + 2
+    w.boot(key)
+    assert "--no-mmproj" in runs[-1] and "--mmproj" not in runs[-1]
+    assert len(runs) == before + 3
+    projector.write_bytes(b"bad")
+    assert not w.input.supported()
+    try:
+        w.catalog.command(key, vision=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid projector accepted")
+    invalid = root / "wrong.gguf"
+    invalid.write_bytes(test_header(b"llama"))
+    with patch("settings_ui.QFileDialog.getOpenFileName",return_value=(str(invalid),"")):
+        d.browse_lora()
+    assert not d.apply_changes() and w.catalog.command(key)[0] == runs[-1]
+    d.loraFile.setCurrentIndex(0)
+    assert d.apply_changes()
+    w.boot(key)
+    assert not any(arg.startswith("--lora") for arg in runs[-1])
 w.server = None
 
 # A search goes through every file, and says so when it could not.

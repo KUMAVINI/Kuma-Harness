@@ -10,6 +10,7 @@ os.environ["KUMA_STRATA_ROOT"] = temp.name
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import json
+import re
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -62,8 +63,9 @@ class Stop(Exception):
 
 def complete(messages, tokens, stage=""):
     calls.append(stage)
-    if "줄거리" in stage:
-        return "Lighthouse\nOne.\nTwo.\nThree.\nFour."
+    if "줄거리" in stage:  # As many plan lines as asked for.
+        n = int(re.search(r"exactly (\d+)", messages[0]["content"]).group(1))
+        return "Lighthouse\n" + "\n".join(f"Part {i + 1} happens." for i in range(n))
     at = len([c for c in calls if "장" in c and "줄거리" not in c])
     if at == 3 and stop:
         raise Stop
@@ -84,6 +86,55 @@ stop = False
 text = novel.write(w, "idea", 4, 800, "", book)
 assert calls == ["장편소설 · 3/4장", "장편소설 · 4/4장"], calls  # No new outline, no chapter twice.
 assert text.startswith("Lighthouse\n\n1장") and text.count("Chapter text") == 4
+
+# One chapter is a whole novel too.
+title, plan = novel.read_outline("제목: 짧은 밤\n1. 둘이 만나 헤어진다.", 1)
+assert title == "짧은 밤" and plan == ["둘이 만나 헤어진다."]
+assert novel.read_outline("둘이 만나 헤어진다.", 1) == ("", ["둘이 만나 헤어진다."])
+calls.clear()
+text = novel.write(w, "idea", 1, 800, "", root / "short")
+assert calls == ["장편소설 · 줄거리", "장편소설 · 1/1장"], calls and text.count("Chapter text") == 1
+assert 1 in novel.CHAPTERS and 0 not in novel.CHAPTERS
+assert w.keepVision is False  # Set only while a novel is written.
+kept = []
+keeper = SimpleNamespace(check=lambda: None)
+keeper.complete = lambda *a, **k: kept.append(keeper.keepVision) or complete(*a, **k)
+novel.write(keeper, "idea", 1, 800, "", root / "kept")
+assert kept == [True, True] and keeper.keepVision is False
+
+# A long plan gets room for every chapter; one cut short is finished with a second request.
+assert novel.outline_tokens(4) < novel.outline_tokens(100) <= 16384 and novel.outline_tokens(12) > 2048
+asked = []
+
+
+def cut_short(messages, tokens, stage=""):
+    asked.append((stage, tokens, messages[-1]["content"]))
+    if stage == "장편소설 · 줄거리":
+        return "Long Road\n" + "\n".join(f"{i}. Part {i} happens." for i in range(1, 7)) + "\n7. Part 7 hap"
+    if "이어 쓰기" in stage:  # The title and chapter 6 again, then what was asked.
+        return "Long Road\n6. Part six, told again.\n" + "\n".join(f"{i}. Part {i} happens." for i in range(7, 11))
+    return "Chapter text."
+
+
+plan_w = SimpleNamespace(complete=cut_short, check=lambda: None)
+novel.write(plan_w, "idea", 10, 800, "", root / "long")
+title, plan = json.loads((root / "long" / "outline.json").read_text("utf8"))
+assert title == "Long Road" and plan == [f"Part {i} happens." for i in range(1, 11)], plan
+assert asked[0][1] == novel.outline_tokens(10) and "Part 6 happens." in asked[1][2] and "7 to 10" in asked[1][2]
+assert "Part 7 hap" not in asked[1][2]  # The half line was dropped and planned again.
+asked.clear()
+
+
+def never_more(messages, tokens, stage=""):
+    return "T\nOne thing.\nTwo things." if "줄거리" in stage else ""
+
+
+try:
+    novel.write(SimpleNamespace(complete=never_more, check=lambda: None), "idea", 5, 800, "", root / "never")
+    raise AssertionError("a short plan was taken")
+except RuntimeError as e:
+    assert "5장 중" in str(e)
+assert not (root / "never" / "outline.json").exists()
 
 # A saved workflow keeps the novel step and its settings.
 ask, book_node = node("ask"), node("novel", chapters=5, length=2500, words="1인칭")
@@ -121,10 +172,10 @@ assert runs.is_dir()
 stop = False
 calls.clear()
 made = workflows.run(w, flow, "등대 이야기", translate=False)
-assert calls == ["장편소설 · 3/4장", "장편소설 · 4/4장"], calls
-assert made[0].suffix == ".txt" and made[0].read_text("utf8").count("Chapter text") == 4
+assert calls == ["장편소설 · 3/5장", "장편소설 · 4/5장", "장편소설 · 5/5장"], calls  # The node asks for 5.
+assert made[0].suffix == ".txt" and made[0].read_text("utf8").count("Chapter text") == 5
 assert not runs.exists()  # Done: the parts are not kept.
-assert any(json.loads(x)["text"] == "3/4장 쓰는 중" for kind, x in news if kind == "flow")
+assert any(json.loads(x)["text"] == "3/5장 쓰는 중" for kind, x in news if kind == "flow")
 
 # A long video goes on from the first scene that is not done yet.
 keep = root / "keep"
@@ -203,6 +254,14 @@ d.canvas.boxes[d.flow["nodes"][1]["id"]].setSelected(True)
 d.show_fields()
 shown = [x.text() for x in d.panel.findChildren(QLabel) if x.isVisibleTo(d.panel)]
 assert "장 수" in shown and "한 장 길이" in shown
+from PySide6.QtWidgets import QSpinBox
+
+count = next(x for x in d.panel.findChildren(QSpinBox) if x.accessibleName() == "장 수")
+assert count.minimum() == 1 and count.maximum() == 100 and count.value() == d.flow["nodes"][1]["chapters"]
+count.setValue(1)
+assert d.flow["nodes"][1]["chapters"] == 1 and d.dirty()
+count.setValue(37)  # Not only the numbers a list offered.
+assert d.flow["nodes"][1]["chapters"] == 37
 d.canvas.scene().clearSelection()
 d.show_fields()
 shown = [x.text() for x in d.panel.findChildren(QLabel) if x.isVisibleTo(d.panel)]

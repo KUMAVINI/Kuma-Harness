@@ -262,6 +262,25 @@ def check_window(root):
             assert w.paint(["sd-cli.exe", "-m", "x", "-o", "o.png"], log, threading.Event()) is False
             log.close()
             assert b"Image engine: broken" in (root / "paint.log").read_bytes()
+            # FHD on Krea and Anima: drawn at 1920 x 1088, trimmed to 1920 x 1080.
+            from PySide6.QtGui import QColor, QImage
+
+            w.artModel.addItem("Krea 2", {"krea": True, "turbo": False, "name": "Krea 2", "path": "k"})
+            w.artModel.setCurrentIndex(w.artModel.count() - 1)
+            sizes = [w.sizebox.itemText(i) for i in range(w.sizebox.count())]
+            assert "1920 × 1080" in sizes and "1080 × 1920" in sizes
+            w.sizebox.setCurrentText("1920 × 1080")
+            assert w.dimensions() == (1920, 1080)
+            assert studio.drawn_size({"krea": True}, 1920, 1080) == [1920, 1088]
+            assert studio.drawn_size({"anima": True}, 1024, 1024) == [1024, 1024]
+            assert studio.drawn_size({}, 1920, 1080) == [1920, 1080]
+            for scale in (1, 1.5):  # 1.5: hires made it bigger.
+                picture = QImage(round(1920 * scale), round(1088 * scale), QImage.Format_RGB32)
+                picture.fill(QColor("red"))
+                picture.save(str(root / "fhd.png"))
+                assert studio.cut_to(root / "fhd.png", [1920, 1080], [1920, 1088])
+                made = QImage(str(root / "fhd.png"))
+                assert (made.width(), made.height()) == (round(1920 * scale), round(1080 * scale))
         finally:
             w.closing = True
             w.close()

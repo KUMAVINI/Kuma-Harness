@@ -78,7 +78,6 @@ Choose **Models** to download the models this app was tested with. Files come st
 | WAI Illustrious v17 | 6.9 GB | Anime images · check the base model too |
 | SDXL Turbo | 6.9 GB | Fast images · conditions on commercial use |
 | MiniMax H3 | 18.4 GB | FL2VA Q4 · MiniMax H3 Community License |
-| 10Eros Max v1.0 | 29.9 GB | Hybrid INT8 HQ · No longer offered for download in the app; files you already have keep working · MiniMax H3 Community License |
 | Krea 2 | 11.5 GB | Making images and editing by instruction · non-commercial use only |
 | Anima | 5.6 GB | Anime images, quality first · model for non-commercial use, images may be used commercially |
 | Anima Turbo | 5.6 GB | Anime images, fast · same terms as Anima |
@@ -249,7 +248,9 @@ Enter a width and height in **Resolution** (64–4096 pixels per side). Use ⇄ 
 
 Use **Turn into video** in Image studio to set the current image as the first frame. Select a clip in **Recent videos** to play or scrub through a silent preview. You can switch pages during generation. Chat and image generation become available again when the video job finishes.
 
-Open **Video studio** and select MiniMax H3 or 10Eros Max v1.0. Download missing files from the model list. The two models share about 7 GB of encoders and VAEs. 10Eros is no longer offered for download in the app; files you already have keep working.
+Open **Video studio** and select MiniMax H3. Download missing files from the model list.
+
+10Eros Max v1.0 is not offered for download in the app. It appears in the list only if you already have its files.
 
 Describe the scene and motion. Optionally open an image or use a studio image as the first frame; **Use studio image** lists the images made recently as pictures to choose from. Check the center crop in the preview. Start with 512 × 288 and 0.92 s. To go on from a finished video, pick a frame with the slider and press **New video from this frame**. Choose whether to generate audio. **Create video** unloads the chat model started by the app. Use **Open video** to play the result or **Video folder** to find previous clips in `Outputs/Videos` (24 FPS AVI). Try 320 × 192 if memory is tight.
 

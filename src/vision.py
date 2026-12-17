@@ -3,6 +3,7 @@
 import base64, json
 from pathlib import Path
 from lang import tr
+from library import supports_vision
 from PySide6.QtCore import QBuffer, QFileInfo, QIODevice, Qt
 from PySide6.QtGui import QImageReader, QPixmap, QImage, QPainter
 from PySide6.QtWidgets import QFileDialog, QFrame, QPlainTextEdit, QScrollArea
@@ -143,13 +144,7 @@ class VisionInput(QPlainTextEdit):
 
     def supported(self):
         key = self.w.model.currentData()
-        return bool(
-            key
-            and (
-                key in self.w.catalog.base.values()
-                or self.w.catalog.items.get(key, {}).get("kind") == "strata"
-            )
-        )
+        return supports_vision(self.w.catalog, key)
 
     def allowed(self):
         """Whether images can be sent now; says why not."""
@@ -157,7 +152,7 @@ class VisionInput(QPlainTextEdit):
             return False
         if not self.supported():
             self.refresh(
-                tr("이미지 입력은 Vision이 설치된 Qwen4 Strata 모델을 선택하세요.")
+                tr("이미지를 보려면 Vision이 설치된 Gemma 4 또는 Qwen4 모델을 선택하세요.")
             )
             return False
         return True

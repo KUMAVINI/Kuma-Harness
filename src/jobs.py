@@ -17,6 +17,7 @@ class Talk:
 
     def __init__(self, key=None, messages=None):
         self.key = key
+        self.discarded = False
         self.messages = [] if messages is None else messages
 
 
@@ -36,7 +37,7 @@ class Jobs:
         """Conversations with a request running or waiting."""
         found = []
         for job in [self.running, *self.waiting]:
-            if job and job["talk"] and job["talk"] not in found:
+            if job and job["talk"] and not job["talk"].discarded and job["talk"] not in found:
                 found.append(job["talk"])
         return found
 
@@ -60,11 +61,13 @@ class Jobs:
         """Run a request now, or after the ones before it."""
         if not self.busy and not self.waiting:
             self.launch(job)
+            self.refresh_recent()
             return
         self.waiting.append(job)
         self.status.setText(tr("앞의 작업이 끝나면 이어서 처리합니다."))
         if self.busy:
             self.show_waiting()
+            self.refresh_recent()
         else:
             self.go_on()
 

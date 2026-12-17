@@ -572,26 +572,18 @@ class HistoryDialog(QDialog):
     def trash_item(self):
         """Move selected conversations to the trash, or restore them."""
         rows = self.picked()
-        moved, working = 0, False
+        moved = 0
         try:
             for x in rows:
-                if self.owner.at_work(x["id"]):
-                    working = True
-                    continue
-                if (
-                    not x["trash"]
-                    and self.store.current == x["id"]
-                    and self.owner.reset() is False
-                ):
-                    continue
-                self.store.update(x["id"], trash=not x["trash"])
+                if x["trash"]:
+                    self.store.update(x["id"], trash=False)
+                else:
+                    self.owner.trash_chat(x["id"])
                 moved += 1
         except OSError as e:
             QMessageBox.warning(self, tr("기록 저장 실패"), str(e))
         self.refresh()
-        if working:
-            self.tip.setText(tr("작업이 끝난 뒤 대화를 지울 수 있습니다."))
-        elif moved:
+        if moved:
             self.tip.setText(
                 tr("대화 {0}개를 복원했습니다.", moved)
                 if rows[0]["trash"]

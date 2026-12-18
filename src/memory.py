@@ -96,12 +96,16 @@ def measure(messages, tools=()):
 
 def context_size(catalog, key):
     """The context length the model is started with."""
+    if catalog.items.get(key, {}).get("kind") == "basalt":
+        return catalog.items[key]["context"]
     full = full_context(catalog, key)
     return min(max(full, LONG.get(key, 0)), catalog.contexts.get(key, full))
 
 
 def full_context(catalog, key):
     """The longest context the model is set up for."""
+    if catalog.items.get(key, {}).get("kind") == "basalt":
+        return 262144
     try:
         command, _ = catalog.command(key, full=True)
         if "-c" in command:
@@ -119,7 +123,7 @@ def full_context(catalog, key):
 
 def thinks(catalog, key):
     """Whether the model can be asked to think, request by request."""
-    if gemma4(catalog.items.get(key, {})):
+    if catalog.items.get(key, {}).get("kind") == "basalt" or gemma4(catalog.items.get(key, {})):
         return True
     try:
         command, _ = catalog.command(key, full=True)

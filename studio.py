@@ -42,11 +42,16 @@ HTTP = url.build_opener(url.ProxyHandler({}))
 MODELS = {"Compact": "compact", "Balanced": "balanced", "Heretic v3": "heretic"}
 
 
-def models():
+def models(*, basalt_ready=False):
     try:
         with HTTP.open(BASE + "/v1/models", timeout=2) as r:
-            return json.load(r)["data"][0]["id"]
-    except OSError:
+            row = json.load(r)["data"][0]
+            if basalt_ready:
+                from basalt_engine import ready
+                if not ready(row):
+                    return ""
+            return row["id"]
+    except (OSError, ValueError, IndexError, KeyError, TypeError):
         return ""
 
 
@@ -787,6 +792,7 @@ class Studio(Jobs, QMainWindow):
         # Tools at work keep the folder they started with.
         if not self.reading_files():
             self.files_access.project = self.folder
+            self.refresh_tool_label()
         for widget in (self.files, self.hint, self.search, self.closeProject):
             widget.show()
         self.sideFiller.hide()  # The file list takes the room now.
@@ -854,6 +860,7 @@ class Studio(Jobs, QMainWindow):
         self.folder = None
         if not self.reading_files():
             self.files_access.project = None
+            self.refresh_tool_label()
         for widget in (self.files, self.hint, self.search, self.closeProject):
             widget.hide()
         self.sideFiller.show()
@@ -1137,25 +1144,36 @@ class Studio(Jobs, QMainWindow):
 
     def open_tools(self):
         settings_window(self, "tools")
-        if not self.hub.enabled():
-            self.toolsBox.setChecked(False)
+        self.refresh_tool_label()
+
+    def refresh_tool_label(self):
+        waiting = self.toolsBox.isChecked() and not self.hub.enabled()
+        self.toolsBox.setText(tr("도구 대기") if waiting else tr("도구"))
+        self.toolsBox.setToolTip(
+            tr("프로젝트를 열거나 이미지 도구를 켜거나 프로그램을 연결하세요.")
+            if waiting else tr("허용한 파일 작업, 이미지 만들기, 연결한 프로그램(MCP)을 이 대화에서 사용")
+        )
 
     def edit_toggled(self, on):
         if on and self.toolsBox.isChecked():
             self.toolsBox.setChecked(False)
             self.status.setText(tr("수정안 모드에서는 대화 도구가 꺼집니다."))
 
-    def tools_clicked(self, on):
+    def tools_clicked(self, on, *, from_settings=False):
+        if not from_settings:
+            from monitor import prefs
+            prefs().setValue("tools", on)
         if not on:
             self.status.setText(tr("대화 도구를 껐습니다."))
             return
-        if on and not self.hub.enabled():
+        self.edit.setChecked(False)
+        if not self.hub.enabled():
             self.status.setText(
                 tr("프로젝트를 열거나 이미지 도구를 켜거나 프로그램을 연결하세요.")
             )
-            self.open_tools()
-        if self.toolsBox.isChecked():
-            self.edit.setChecked(False)
+            if not from_settings:
+                self.open_tools()
+        if self.toolsBox.isChecked() and self.hub.enabled():
             names = ", ".join(
                 tr("파일")
                 if s is self.files_access
@@ -2615,7 +2633,7 @@ class Studio(Jobs, QMainWindow):
             self.files_access.project = job["folder"]
         self.files_access.changes = {}
         self.swapped = False
-        self.useTools = job["tools"]
+        self.useTools = job["tools"] and bool(self.hub.enabled())
         self.steps = []
         self.toolPhase = False
         self.soft = self.cut = False
@@ -2650,6 +2668,8 @@ class Studio(Jobs, QMainWindow):
         from library import gguf_options
         entry = self.catalog.items.get(key, {})
         options = gguf_options(self.catalog.root, entry)
+        if entry.get("kind") == "basalt":
+            options = ("basalt", entry.get("basalt_kv", ""))
         if options and entry.get("llm_lora"):
             options += (entry["llm_lora"], entry.get("llm_lora_scale", 1.0))
         size = context_size(self.catalog, key)
@@ -2669,12 +2689,12 @@ class Studio(Jobs, QMainWindow):
         if models():
             raise RuntimeError(tr("8080 포트를 쓰는 기존 서버를 먼저 종료하세요."))
         self.bus.event.emit("stage",tr("모델 불러오는 중"))
-        gguf_vision = bool(vision and entry.get("kind") == "gguf")
-        if gguf_vision:
+        direct_vision = bool(vision and entry.get("kind") in ("gguf", "basalt"))
+        if direct_vision:
             command, cwd = self.catalog.command(key, vision=True)
         else:
             command, cwd = self.catalog.command(key)
-        if vision and not gguf_vision:
+        if vision and not direct_vision:
             if "--profile" not in command:
                 raise ValueError(tr("이 모델에는 이미지 입력이 설정되지 않았습니다."))
             pos = command.index("--profile") + 1
@@ -2696,7 +2716,13 @@ class Studio(Jobs, QMainWindow):
                 raise RuntimeError(
                     tr("모델을 시작하지 못했습니다. 로그에서 원인을 확인하세요.")
                 )
-            if models():
+            try:
+                loaded = models(basalt_ready=True) if entry.get("kind") == "basalt" else models()
+            except RuntimeError:
+                stop(self.server)
+                self.server = None
+                raise
+            if loaded:
                 self.active = key
                 self.startedContext = size
                 self.startedOptions = options
@@ -3523,6 +3549,7 @@ class Studio(Jobs, QMainWindow):
         job, self.running = self.running, None
         self.asking = None
         self.files_access.project = self.folder
+        self.refresh_tool_label()
         shown = not job or job["talk"] is self.talk
         self.lock(False)
         if job and job["talk"] and job["talk"].discarded:

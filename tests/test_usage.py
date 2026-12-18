@@ -11,18 +11,37 @@ from datetime import date, timedelta
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSettings
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 import studio
+import monitor
 from usage_ui import UsageLog
 
 app = QApplication([])
 app.setStyleSheet(studio.STYLE)
 with tempfile.TemporaryDirectory() as tmp:
     studio.APP = studio.OUT = Path(tmp)
+    settings = QSettings(str(Path(tmp) / "test.ini"), QSettings.IniFormat)
+    monitor.prefs = lambda: settings
+    settings.setValue("tools", True)
     w = studio.Studio()
+    assert w.toolsBox.isChecked() and not w.hub.enabled()
+    from settings_ui import SettingsWindow
+    d = SettingsWindow(w, "files")
+    assert d.chatTools.isChecked() and d.chatTools.isEnabled()
+    d.reject()
+    project = Path(tmp) / "project"
+    project.mkdir()
+    policy = w.files_access.policy.copy()
+    w.open_project(str(project))
+    assert w.files_access in w.hub.enabled() and w.toolsBox.isChecked()
+    w.close_project()
+    assert not w.files_access.alive() and w.toolsBox.isChecked()
+    assert w.files_access.policy == policy
+    w.toolsBox.click()
+    assert not settings.value("tools", type=bool)
     w.setAttribute(Qt.WA_DontShowOnScreen)
     w.resize(915, 635)
     w.show()
@@ -34,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     w.hub.add(new_spec("local", "never"))
     QTest.keyClick(w.toolsBox, Qt.Key_Space)
-    assert w.toolsBox.isChecked()
+    assert w.toolsBox.isChecked() and settings.value("tools", type=bool)
     QTest.mouseClick(w.edit, Qt.LeftButton)
     assert w.edit.isChecked() and not w.toolsBox.isChecked()
     w.toolsBox.click()
@@ -83,9 +102,14 @@ with tempfile.TemporaryDirectory() as tmp:
     assert total["inp"] == 130 and total["out"] == 50 and total["cached"] == 24
     assert total["pictures"] == 1 and total["first"] is not None
     assert b"hidden" not in log.path.read_bytes()
+    w.catalog.scan = lambda: None
+    w.catalog.base = {"Compact": "compact"}
+    w.catalog.images = {"Krea 2": "krea"}
+    w.catalog.items = {}
+    assert log.summary(7, installed={"Compact", "Krea 2"})[2]["calls"] == 3
     w.usageButton.click()
     app.processEvents()
-    assert d.table.rowCount() == 3
+    assert d.table.rowCount() == 2 and d.model.findData("Other") == -1
     assert d.values[3].text() == "12.5 t/s"
     assert d.bars.points[0] == ("Compact", 2)
     assert total["tokens"] == 180
@@ -120,6 +144,13 @@ with tempfile.TemporaryDirectory() as tmp:
     d.refresh()
     d.grab()
     assert len(d.trend.hits) == 2
+    w.catalog.base.clear()
+    d.refresh()
+    assert d.model.currentData() is None and d.model.findData("Compact") == -1
+    assert d.table.rowCount() == 1
+    w.catalog.images.clear()
+    d.refresh()
+    assert not d.table.rowCount() and d.model.count() == 1
     d.close()
     w.close()
 print("usage OK")

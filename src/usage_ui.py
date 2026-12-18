@@ -5,6 +5,7 @@ import sqlite3
 import time
 from contextlib import closing
 from datetime import date, timedelta
+from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen, QPolygonF, QShortcut
@@ -110,7 +111,7 @@ class UsageLog:
         except sqlite3.Error:
             self.failed = True  # A full disk must not discard a completed response.
 
-    def summary(self, days=0, group="model", model=None):
+    def summary(self, days=0, group="model", model=None, *, installed=None):
         if not self.path.exists():
             return [], [], None
         column = {"model": "model", "day": "day", "kind": "kind"}[group]
@@ -122,6 +123,12 @@ class UsageLog:
                 r[0]
                 for r in db.execute("SELECT DISTINCT model FROM calls ORDER BY model")
             ]
+            if installed is not None:
+                models = [name for name in models if name in installed]
+                if not models:
+                    return [], [], None
+                if model not in models:
+                    model = None
             query = """COUNT(*) AS calls, SUM(inp) AS inp, SUM(out) AS out, SUM(inp+out) AS tokens,
                 SUM(cached) AS cached, SUM(decoded)/SUM(seconds) AS speed,
                 AVG(first) AS first, SUM(duration) AS duration,
@@ -130,6 +137,9 @@ class UsageLog:
                 COUNT(seconds) AS timed, COUNT(inp + out) AS metered
                 FROM calls WHERE day>=? AND (? IS NULL OR model=?)"""
             args = (start, model, model)
+            if installed is not None:
+                query += " AND model IN (" + ",".join("?" for _ in models) + ")"
+                args += tuple(models)
             total = db.execute("SELECT " + query, args).fetchone()
             order = "day DESC" if group == "day" else "calls DESC, 1"
             rows = db.execute(
@@ -496,6 +506,7 @@ class UsageWindow(QDialog):
     def __init__(self, w):
         super().__init__(w)
         self.log = w.usage
+        self.catalog = w.catalog
         self.setWindowTitle(tr("kuma-harness · 사용 통계"))
         area = w.screen().availableGeometry()
         self.resize(min(1180, area.width() - 40), min(860, area.height() - 80))
@@ -733,13 +744,19 @@ class UsageWindow(QDialog):
             return
         group = self.group.currentData()
         selected = self.model.currentData()
+        self.catalog.scan()
+        installed = set(self.catalog.base) | set(self.catalog.images)
+        installed.update(
+            entry["name"] for entry in self.catalog.items.values()
+            if Path(entry["path"]).is_file()
+        )
         try:
             models, rows, total = self.log.summary(
-                self.period.currentData(), group, selected
+                self.period.currentData(), group, selected, installed=installed
             )
             days = self.period.currentData()
             daily = (
-                rows if group == "day" else self.log.summary(days, "day", selected)[1]
+                rows if group == "day" else self.log.summary(days, "day", selected, installed=installed)[1]
             )
         except sqlite3.Error:
             self.note.show()

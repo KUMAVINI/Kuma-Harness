@@ -223,9 +223,7 @@ class SettingsWindow(QDialog):
 
     def sync_tools(self):
         available = bool(self.tools.hub.enabled())
-        self.chatTools.setEnabled(available and not self.w.busy)
-        if not available and not self.w.busy:
-            self.chatTools.setChecked(False)
+        self.chatTools.setEnabled(not self.w.busy)
         if not self.tools.isEnabled():
             note = tr("도구를 사용 중입니다. 답변이 끝나면 변경할 수 있습니다.")
         elif not available:
@@ -449,7 +447,8 @@ class SettingsWindow(QDialog):
             self.memModel.addItem(w.model.itemText(i), key)
             own = self.own_model(key)
             backend, cache = gguf_options(root, catalog.items[key]) if own else (None, None)
-            self.modelDraft[key] = dict(context=context_size(catalog, key), backend=backend, kv_cache=cache)
+            self.modelDraft[key] = dict(context=context_size(catalog, key), backend=backend, kv_cache=cache,
+                                       basalt_kv=catalog.items.get(key, {}).get("basalt_kv", ""))
         self.memModel.setCurrentIndex(max(0, self.memModel.findData(self.key)))
         self.memModel.setEnabled(bool(self.modelDraft))
         self.context = self.choice()
@@ -473,10 +472,15 @@ class SettingsWindow(QDialog):
         self.ggufCard = self.card(v,
             (tr("실행 엔진"), tr("저장하면 다음 답변부터 이 모델에 적용됩니다."), self.backend),
             (tr("KV 캐시"), tr("FP8과 INT8은 FP16보다 캐시 메모리를 적게 씁니다. INT4는 절반을 더 줄여 그래픽카드에 모델을 더 올리지만, 긴 글에서 앞 내용을 조금 덜 정확히 기억할 수 있습니다. 오류가 나면 FP16을 선택하세요."), self.kv_cache)).parentWidget()
+        self.basaltCache = self.choice((tr("자동"), ""), ("FP8", "fp8"), ("FP16", "fp16"))
+        self.basaltCard = self.card(v,
+            (tr("실행 엔진"), "BASALT · CUDA", label("BASALT")),
+            (tr("KV 캐시"), tr("저장하면 다음 답변부터 이 모델에 적용됩니다."), self.basaltCache),
+        ).parentWidget()
         self.strataCard = self.card(v, (tr("실행 엔진"), tr("이 모델은 Strata 프로필로 실행됩니다. CUDA와 Vulkan 선택은 llama.cpp용 GGUF 모델에서만 가능합니다."), label("Strata · CUDA"))).parentWidget()
         self.show_model()
         self.memModel.currentIndexChanged.connect(self.show_model)
-        for control in (self.context, self.backend, self.kv_cache):
+        for control in (self.context, self.backend, self.kv_cache, self.basaltCache):
             control.currentIndexChanged.connect(self.change_model)
         self.budget = self.choice(
             (tr("자동 (최대 {0})", short(AUTO)), 0),
@@ -541,7 +545,7 @@ class SettingsWindow(QDialog):
             # Less than 8K leaves the large models no room for tools.
             sizes = [x for x in CONTEXTS if x <= most and (own or x >= 8192)]
             sizes = sorted({*sizes, LONG.get(key, 0), draft["context"]} - {0})
-        controls = (self.context, self.backend, self.kv_cache)
+        controls = (self.context, self.backend, self.kv_cache, self.basaltCache)
         for control in controls:
             control.blockSignals(True)
         self.context.clear()
@@ -552,11 +556,14 @@ class SettingsWindow(QDialog):
             if own:
                 self.backend.setCurrentIndex(self.backend.findData(draft["backend"]))
                 self.kv_cache.setCurrentIndex(self.kv_cache.findData(draft["kv_cache"]))
+        self.basaltCache.setCurrentIndex(max(0, self.basaltCache.findData(draft["basalt_kv"] if draft else "")))
         for control in controls:
             control.blockSignals(False)
         self.context.setEnabled(bool(draft))
         self.ggufCard.setVisible(own)
-        self.strataCard.setVisible(bool(draft) and not own)
+        basalt = self.w.catalog.items.get(key, {}).get("kind") == "basalt"
+        self.basaltCard.setVisible(basalt)
+        self.strataCard.setVisible(bool(draft) and not own and not basalt)
 
     def change_model(self):
         key = self.memModel.currentData()
@@ -567,6 +574,7 @@ class SettingsWindow(QDialog):
             context=self.context.currentData(),
             backend=self.backend.currentData() if own else None,
             kv_cache=self.kv_cache.currentData() if own else None,
+            basalt_kv=self.basaltCache.currentData(),
         )
         self.changed()
 
@@ -635,6 +643,8 @@ class SettingsWindow(QDialog):
                 sizes[key] = now["context"]
             if now["backend"] is not None and (now["backend"], now["kv_cache"]) != (old["backend"], old["kv_cache"]):
                 updates[key] = dict(w.catalog.items[key], backend=now["backend"], kv_cache=now["kv_cache"])
+            if w.catalog.items.get(key, {}).get("kind") == "basalt" and now["basalt_kv"] != old["basalt_kv"]:
+                updates[key] = dict(w.catalog.items[key], basalt_kv=now["basalt_kv"])
         if "loras" in delta:
             for key, (path, scale) in values["loras"].items():
                 if self.baseline["loras"][key] == (path, scale):
@@ -655,10 +665,10 @@ class SettingsWindow(QDialog):
                 self.tools.hub.commit()
                 self.tools.hub=ToolDraft(w.hub)
                 self.tools.fill()
-            if "tools" in delta or (not w.hub.enabled() and w.toolsBox.isChecked()):
-                on=values["tools"] and bool(w.hub.enabled())
-                w.toolsBox.setChecked(on)
-                w.tools_clicked(on)
+            if "tools" in delta:
+                w.toolsBox.setChecked(values["tools"])
+                w.tools_clicked(values["tools"], from_settings=True)
+            w.refresh_tool_label()
             general={k:delta[k] for k in ("language","default_model","interval","tools") if k in delta}
             if general:
                 config=monitor.prefs()

@@ -1142,13 +1142,11 @@ def build(w, models, out):
     w.edit = Switch(tr("수정안"))
     w.edit.setToolTip(tr("선택한 기본 파일의 변경안 만들기"))
     w.toolsBox = Switch(tr("도구"))
-    if w.hub.enabled():
-        w.toolsBox.setChecked(str(prefs().value("tools",False)).lower()=="true")
-    w.toolsBox.setToolTip(
-        tr("허용한 파일 작업, 이미지 만들기, 연결한 프로그램(MCP)을 이 대화에서 사용")
-    )
+    w.toolsBox.setChecked(str(prefs().value("tools",False)).lower()=="true")
     w.edit.toggled.connect(w.edit_toggled)
     w.toolsBox.clicked.connect(w.tools_clicked)
+    w.toolsBox.toggled.connect(w.refresh_tool_label)
+    w.refresh_tool_label()
     w.review = btn(tr("변경 검토"), w.diff, "code", "soft")
     w.review.setToolTip(tr("변경 검토"))
     w.review.setEnabled(False)

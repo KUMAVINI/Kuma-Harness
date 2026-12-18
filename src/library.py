@@ -4,6 +4,7 @@ import json, os, re, struct, time, uuid
 from pathlib import Path
 from compression import zstd
 from lang import tr
+import basalt_engine
 from PySide6.QtWidgets import *
 from PySide6.QtCore import Qt, QTimer
 from interface import Combo, btn, frame, label
@@ -126,7 +127,7 @@ def gemma_projector(entry):
 def supports_vision(catalog, key):
     entry = catalog.items.get(key, {})
     return bool(key and (key in catalog.base.values() or entry.get("kind") == "strata"
-                         or gemma_projector(entry)))
+                         or (entry.get("kind") == "basalt" and entry.get("vision")) or gemma_projector(entry)))
 
 
 def lora_args(folder, entry):
@@ -215,6 +216,9 @@ def inspect_model(p, root):
         record.update(kind="gguf", path=str(p), context=8192)
         if not (root / "llama/llama-server.exe").is_file():
             record["backend"] = "cuda"
+    elif ext == ".basalt":
+        info = basalt_engine.inspect_pack(root, p)
+        record.update(kind="basalt", context=8192, **info)
     elif ext == ".strata":
         with p.open("rb") as f:
             header = f.read(4096)
@@ -313,7 +317,7 @@ def inspect_model(p, root):
     else:
         raise ValueError(
             tr(
-                "GGUF, .strata 또는 SDXL · Krea 2 · Anima .safetensors 파일을 선택하세요."
+                "GGUF, .strata, .basalt 또는 SDXL · Krea 2 · Anima .safetensors 파일을 선택하세요."
             )
         )
     record["name"] = p.stem
@@ -433,7 +437,7 @@ class Catalog:
             and all(isinstance(e.get(k), str) for k in ("id", "kind", "path", "name"))
             and re.fullmatch("[a-f0-9]{32}", e["id"]) is not None
             and (
-                (e["kind"] == "gguf" and isinstance(e.get("context"), int))
+                (e["kind"] in ("gguf", "basalt") and isinstance(e.get("context"), int))
                 or (e["kind"] == "strata" and isinstance(e.get("ple"), str))
                 or (e["kind"] == "image" and isinstance(e.get("turbo"), bool))
             )
@@ -509,7 +513,7 @@ class Catalog:
     def set_context(self, key, size):
         """Used from the next time the model is started."""
         e = self.items.get(key)
-        if e and e["kind"] == "gguf":
+        if e and e["kind"] in ("gguf", "basalt"):
             e["context"] = size
             return self.save()
         self.contexts[key] = size
@@ -522,6 +526,8 @@ class Catalog:
         e = self.items.get(key)
         if e and not Path(e["path"]).is_file():
             raise FileNotFoundError(tr("모델 경로를 확인하세요. ") + e["path"])
+        if e and e["kind"] == "basalt":
+            return basalt_engine.command(self.root, e, vision)
         if e and e["kind"] == "gguf":
             backend, cache = gguf_options(self.root, e)
             folder = self.root / ("llama-cuda" if backend == "cuda" else "llama")
@@ -628,6 +634,9 @@ def library_panel(w, dlg):
         else:
             size = sum(f["size"] for f in MODELS.get(listed, {}).get("files", ()))
         about = MODELS[listed]["about"] if listed in MODELS else tr("직접 추가한 모델")
+        if entry and entry["kind"] == "basalt":
+            about = "BASALT · CUDA" + (" · Vision" if entry.get("vision") else "")
+            size = entry.get("bytes", size)
         if entry and entry["kind"] == "gguf":
             backend, cache = gguf_options(catalog.root, entry)
             about = f"llama.cpp · {backend.upper()} · KV {CACHE_TYPES[cache]}"
@@ -771,7 +780,7 @@ def library_panel(w, dlg):
 
     def add():
         path, _ = QFileDialog.getOpenFileName(
-            dlg, tr("모델 파일 선택"), "", tr("모델 (*.gguf *.strata *.safetensors)")
+            dlg, tr("모델 파일 선택"), "", tr("모델 (*.gguf *.strata *.basalt *.safetensors)")
         )
         if not path:
             return
@@ -796,6 +805,7 @@ def library_panel(w, dlg):
             layout.addRow(tr("표시 이름"), name)
             engine = {
                 "gguf": "llama.cpp",
+                "basalt": "BASALT · CUDA" + (" · Vision" if e.get("vision") else ""),
                 "image": "Qwen-Image 2.1 · Vulkan"
                 if e.get("qwen")
                 else "Krea 2 · Vulkan"
@@ -816,7 +826,7 @@ def library_panel(w, dlg):
                 label(f"{Path(e['path']).stat().st_size / 1024**3:.2f} GiB"),
             )
             combo = Combo()
-            if e["kind"] == "gguf":
+            if e["kind"] in ("gguf", "basalt"):
                 combo.addItems([str(x) for x in CONTEXTS])
                 combo.setCurrentIndex(1)
                 layout.addRow(tr("컨텍스트"), combo)
@@ -844,7 +854,7 @@ def library_panel(w, dlg):
                 x["name"] for x in catalog.items.values()
             }:
                 raise ValueError(tr("다른 표시 이름을 입력하세요."))
-            if e["kind"] == "gguf":
+            if e["kind"] in ("gguf", "basalt"):
                 e["context"] = int(combo.currentText())
             if e.get("anima") or e.get("qwen"):
                 e["fast"] = bool(combo.currentIndex())

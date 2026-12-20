@@ -36,7 +36,7 @@ Windows에서 로컬 언어 모델로 대화하고 코드를 고치며, Krea 2�
 
 ## 1. 설치하기
 
-1. [최신 소스 ZIP 다운로드](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)를 누릅니다. 저장소의 **Code → Download ZIP**으로 받아도 됩니다.
+1. [최신 소스 ZIP 다운로드](https://github.com/KUMAVINI/Kuma-Harness/archive/refs/heads/main.zip)를 누릅니다. 저장소의 **Code → Download ZIP**으로 받아도 됩니다.
 2. ZIP을 **모두 압축 풀기**로 해제하고 Install.cmd가 있는 폴더를 엽니다.
 3. **Install.cmd**를 두 번 클릭합니다. 설치할 폴더를 고르는 창이 뜹니다. 기본은 `%LOCALAPPDATA%\kuma-harness`이고, **찾아보기**로 다른 드라이브를 골라도 됩니다. Python을 따로 설치할 필요는 없습니다. 처음에는 인터넷이 필요합니다.
 4. 창에 **Installed**가 보이면 바탕화면에서 **kuma-harness**를 실행합니다.
@@ -434,7 +434,7 @@ tests/test_monitor.py는 실제 Windows 성능 정보를 조회합니다. tests/
 
 ## 라이선스와 저작권
 
-kuma-harness 코드는 [MIT 라이선스](LICENSE)로 배포합니다. Copyright (c) 2026 ggk1035. 저작권 표시와 허가 문구를 남기면 상업적 용도를 포함해 사용, 수정, 배포할 수 있으며 보증은 제공하지 않습니다.
+kuma-harness 코드는 [MIT 라이선스](LICENSE)로 배포합니다. Copyright (c) 2026 KUMAVINI. 저작권 표시와 허가 문구를 남기면 상업적 용도를 포함해 사용, 수정, 배포할 수 있으며 보증은 제공하지 않습니다.
 
 이 라이선스는 저장소에 있는 파일에만 적용됩니다.
 

@@ -34,7 +34,7 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 
 ## 1. 安装
 
-1. 下载[最新源码 ZIP](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)，或在仓库页面选择 **Code → Download ZIP**。
+1. 下载[最新源码 ZIP](https://github.com/KUMAVINI/Kuma-Harness/archive/refs/heads/main.zip)，或在仓库页面选择 **Code → Download ZIP**。
 2. 解压全部文件，打开 Install.cmd 所在的文件夹。
 3. 双击 **Install.cmd**。会弹出选择安装文件夹的窗口：默认为 `%LOCALAPPDATA%\kuma-harness`，也可以点 **浏览** 选择其他驱动器。无需另外安装 Python，但首次安装需要联网。
 4. 窗口显示 **Installed** 后，从桌面启动 **kuma-harness**。
@@ -428,7 +428,7 @@ tests/test_monitor.py 会读取真实的 Windows 性能数据。tests/test_libra
 
 ## 许可证与版权
 
-kuma-harness 以 [MIT 许可证](LICENSE)发布。Copyright (c) 2026 ggk1035。只要保留版权声明和许可声明，即可使用、修改和分发，包括商业用途。本软件不提供任何保证。
+kuma-harness 以 [MIT 许可证](LICENSE)发布。Copyright (c) 2026 KUMAVINI。只要保留版权声明和许可声明，即可使用、修改和分发，包括商业用途。本软件不提供任何保证。
 
 该许可证仅适用于本仓库中的文件。
 

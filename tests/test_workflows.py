@@ -396,7 +396,20 @@ with (
     images.spec["enabled"] = True
     images.start()
     w.cancel.clear()
+    # Off until the user turns it on in Tools and permissions, apart from single images.
+    assert images.workflows == "off"
+    assert "run_workflow" not in [t["name"] for t in images.tools]
+    images.workflows = "ask"
     item = next(t for t in images.tools if t["name"] == "run_workflow")
+    images.confirm = False  # Single images without asking does not let workflows run unasked.
+    assert images.asks(item)
+    images.workflows = "allow"
+    assert not images.asks(item)
+    images.workflows, images.confirm = "ask", True
+    images.save()
+    from image_tools import ImageServer
+    reloaded = ImageServer(images.path.parent, images.out, images.catalog, images.files, images.draw)
+    assert reloaded.workflows == "ask"
     assert item["inputSchema"]["properties"]["workflow"]["enum"] == ["밤 여우", "시작"]
     assert "시작: enlarge (needs image)" in item["description"]
     request = {"workflow": "밤 여우", "prompt": "a fox"}

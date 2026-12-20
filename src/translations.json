@@ -6835,5 +6835,25 @@
  "같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 한 장면만 교체하면 다음 장면과의 연결을 확인하세요.": {
   "en": "Keeps the in-between files for the same inputs and settings on disk. If you replace only one scene, check how it joins the next one.",
   "zh": "在磁盘上保留相同输入和设置的中间文件。只替换一个场景时，请检查它与下一个场景的衔接。"
+ },
+ "실행 전에 확인": {
+  "en": "Ask before running",
+  "zh": "运行前确认"
+ },
+ "확인 없이 실행": {
+  "en": "Run without asking",
+  "zh": "无需确认直接运行"
+ },
+ "채팅에서 워크플로 실행": {
+  "en": "Run workflows from chat",
+  "zh": "从聊天运行工作流"
+ },
+ "저장한 워크플로를 채팅 모델이 실행할 수 있게 합니다. 여러 단계를 한 번에 돌리므로 오래 걸립니다.": {
+  "en": "Lets the chat model run your saved workflows. They do several steps at once, so they take a while.",
+  "zh": "允许聊天模型运行你保存的工作流。它会一次执行多个步骤，所以耗时较长。"
+ },
+ "채팅에서 워크플로 실행이 꺼져 있습니다. 도구와 권한 → 채팅에서 이미지 만들기에서 켜세요.": {
+  "en": "Running workflows from chat is off. Turn it on in Tools and permissions → Images in chat.",
+  "zh": "从聊天运行工作流已关闭。请在 工具与权限 → 在对话中生成图像 中开启。"
  }
 }

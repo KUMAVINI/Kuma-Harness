@@ -141,6 +141,9 @@ def edit_sources(history, attached):
     ][-8:]
 
 
+FLOW_MODES = ("off", "ask", "allow")
+
+
 class ImageServer:
     """Looks like an MCP server to the app. The window does the GPU work."""
 
@@ -155,6 +158,7 @@ class ImageServer:
         self.draw = draw  # draw(entry, prompt, size, seed, negative, source, out, cancel, strength)
         self.spec = {"id": "images", "name": "Images", "enabled": False}
         self.confirm = True
+        self.workflows = "off"  # Saved workflows from chat: off, ask or allow.
         self.model = ""
         self.attached = ()
         self.window = None
@@ -164,6 +168,8 @@ class ImageServer:
             saved = json.loads(self.path.read_text("utf-8-sig"))
             self.spec["enabled"] = saved.get("enabled") is True
             self.confirm = saved.get("confirm") is not False
+            if saved.get("workflows") in FLOW_MODES:
+                self.workflows = saved["workflows"]
             self.model = str(saved.get("model", ""))
         except (OSError, ValueError, AttributeError):
             pass
@@ -175,6 +181,7 @@ class ImageServer:
                 {
                     "enabled": self.spec["enabled"],
                     "confirm": self.confirm,
+                    "workflows": self.workflows,
                     "model": self.model,
                 },
                 ensure_ascii=False,
@@ -315,7 +322,7 @@ class ImageServer:
                 fields = found[-1]["inputSchema"]["properties"]
                 fields["change"]["enum"] = list(CHANGES)
                 fields["old_color"]["enum"] = fields["new_color"]["enum"] = COLORS
-        flows = self.flows()
+        flows = self.flows() if self.workflows != "off" else {}
         if flows:
             from workflows import asks, draws, takes_picture
 
@@ -389,6 +396,8 @@ class ImageServer:
         pass
 
     def asks(self, item):
+        if item.get("name") == "run_workflow":  # Its own setting, apart from single images.
+            return self.workflows != "allow"
         if item["action"] == "create":
             return self.files.policy["create"] != "allow"
         return self.confirm

@@ -1,4 +1,4 @@
-﻿"""Long novels chapter by chapter, and long steps that go on after a stop."""
+"""Long novels chapter by chapter, and long steps that go on after a stop."""
 
 import app_path
 import os
@@ -200,7 +200,7 @@ with (
     patch("workflow_video.execute", execute),
     patch.object(long_video, "valid_video", lambda *a: True),
     patch.object(long_video, "frame_image", lambda *a: picture),
-    patch.object(long_video, "join_videos", lambda made, dest, check: joined.append(made) or dest.write_bytes(b"j")),
+    patch.object(long_video, "join_videos", lambda made, dest, check, **options: joined.append(made) or dest.write_bytes(b"j")),
 ):  # fmt: skip
     original = long_video.scene_args
 

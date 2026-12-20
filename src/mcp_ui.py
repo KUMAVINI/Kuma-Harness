@@ -174,9 +174,10 @@ class ToolDraft(mcp.Hub):
             live.files.folders,
         ):
             yield self.files
-        if (self.images.spec, self.images.confirm, self.images.model) != (
+        if (self.images.spec, self.images.confirm, self.images.workflows, self.images.model) != (
             live.images.spec,
             live.images.confirm,
+            live.images.workflows,
             live.images.model,
         ):
             yield self.images
@@ -216,6 +217,7 @@ class ToolDraft(mcp.Hub):
         if self.images in changed:
             live.images.spec.update(self.images.spec)
             live.images.confirm = self.images.confirm
+            live.images.workflows = self.images.workflows
             live.images.model = self.images.model
         if self.shell in changed:
             live.shell.mode = self.shell.mode
@@ -514,6 +516,22 @@ class McpDialog(QDialog):
         self.drawAsk.setChecked(images.confirm)
         self.drawAsk.toggled.connect(self.set_images)
         v.addWidget(self.drawAsk)
+        flows = QFormLayout()
+        flows.setHorizontalSpacing(24)
+        self.flowRun = Combo()
+        for text, mode in (
+            (tr("끄기"), "off"),
+            (tr("실행 전에 확인"), "ask"),
+            (tr("확인 없이 실행"), "allow"),
+        ):
+            self.flowRun.addItem(text, mode)
+        self.flowRun.setCurrentIndex(self.flowRun.findData(images.workflows))
+        self.flowRun.activated.connect(lambda _: self.set_images())
+        flows.addRow(tr("채팅에서 워크플로 실행"), self.flowRun)
+        v.addLayout(flows)
+        hint = label(tr("저장한 워크플로를 채팅 모델이 실행할 수 있게 합니다. 여러 단계를 한 번에 돌리므로 오래 걸립니다."))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
         self.editModel = label("", "cardtitle")
         self.editModel.setWordWrap(True)
         v.addWidget(self.editModel)
@@ -597,6 +615,7 @@ class McpDialog(QDialog):
         images = self.hub.images
         images.spec["enabled"] = self.draws.isChecked()
         images.confirm = self.drawAsk.isChecked()
+        images.workflows = self.flowRun.currentData()
         selected = self.drawModel.currentData()
         original = self.hub.live.images
         keep = original.model != ANY and selected == original.default()
@@ -625,6 +644,7 @@ class McpDialog(QDialog):
         self.draws.setEnabled(bool(entries))
         self.drawModel.setEnabled(on and bool(entries))
         self.drawAsk.setEnabled(on and bool(entries))
+        self.flowRun.setEnabled(on and bool(entries))
         editor = images.editor()
         self.editModel.setText(
             tr("수정 모델 · {0}", editor["name"]) if editor else tr("수정 모델 없음")

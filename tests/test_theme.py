@@ -110,4 +110,20 @@ box = QWidget()
 box.setStyleSheet("background:#17191f")
 assert box.styleSheet() == "background:" + theme.recolor(BACK, "paper")
 assert not interface.icon("plus").isNull()
+# Copying a colour keeps it, with its alpha; the start cards copy theirs to paint.
+copied = QColor(QColor("#40ff0000"))
+assert copied.name() == "#ff0000" and copied.alpha() == 0x40
+from types import SimpleNamespace
+from PySide6.QtWidgets import QVBoxLayout
+import studio_home
+
+home = QWidget()
+studio_home.landing(SimpleNamespace(project=SimpleNamespace(click=lambda: None), mode=lambda i: None),
+                    QVBoxLayout(home))
+home.resize(1000, 260)
+for card in home.findChildren(studio_home.StartCard):
+    card.resize(318, 118)
+    shot = card.grab().toImage()
+    edge = shot.pixelColor(card.width() // 2, 1)  # The card's border line is drawn.
+    assert edge.alpha() > 0, card.title
 print("theme OK")

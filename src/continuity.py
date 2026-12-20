@@ -76,26 +76,45 @@ def assess(out, previous, anchor, frames):
     }
 
 
-@lru_cache(maxsize=25)
+@lru_cache(maxsize=64)
 def lut(offset):
     return bytes(max(0, min(255, i + offset)) for i in range(256))
 
 
-def match_color(previous, current):
-    """Match small RGB offsets at the cut, fading the correction over 24 frames."""
+HOLD = 0.6  # Share of the drift from the reference taken back; the rest may be the scene's own light.
+HOLD_LIMIT = 8
+
+
+def scene_means(path):
+    """Average colour over the first, middle and last frames."""
+    found = [means(pixels(frame_image(path, at))) for at in ("first", "middle", "last")]
+    return tuple(sum(x[c] for x in found) / len(found) for c in range(3))
+
+
+def match_color(previous, current, reference=None):
+    """Match small RGB offsets at the cut, fading the correction over 24 frames.
+
+    With a reference picture (the film's first) every frame is also pulled part of
+    the way back to its colours, so scenes do not drift further from it one by one."""
+    hold = [0, 0, 0]
+    if reference is not None:
+        target = means(pixels(QImage(str(reference))))
+        hold = [max(-HOLD_LIMIT, min(HOLD_LIMIT, round((a - b) * HOLD)))
+                for a, b in zip(target, scene_means(current))]
     before = means(pixels(frame_image(previous, "last")))
     after = means(pixels(frame_image(current, "first")))
-    delta = [max(-12, min(12, round(a - b))) for a, b in zip(before, after)]
-    if not any(delta):
+    delta = [max(-12, min(12, round(a - b - h))) for a, b, h in zip(before, after, hold)]
+    if not any(delta) and not any(hold):
         return None
 
     def apply(image, index):
-        if index >= 24:
+        if index >= 24 and not any(hold):
             return image
+        fade = max(0, 24 - index) / 24
         data = bytearray(rgb(image))
-        for channel, value in enumerate(delta):
+        for channel, (value, kept) in enumerate(zip(delta, hold)):
             data[channel::3] = data[channel::3].translate(
-                lut(round(value * (24 - index) / 24))
+                lut(kept + round(value * fade))
             )
         return QImage(
             data,

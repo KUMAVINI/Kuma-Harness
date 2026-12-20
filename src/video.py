@@ -26,6 +26,12 @@ def wan_frames(count):
     return 1 + 4 * ((max(5, count) + 2) // 4)
 
 
+def wan_tail(count):
+    """Frames dropped from the end of a Wan scene the next one carries on from.
+    Wan's last frames come out soft, so the next scene starts from a sharper one."""
+    return min(4, (wan_frames(count) - 1) // 4)
+
+
 def length_name(count):
     return tr("{0}초", f"{count / FPS:.2f}")
 
@@ -169,8 +175,10 @@ def valid_video(path, size, frames, audio=False):
         return False
 
 
-def join_videos(sources, dest, check=lambda: None, *, skip_first=()):
-    """One AVI from several of the same size and sound, as sd-cli writes them."""
+def join_videos(sources, dest, check=lambda: None, *, skip_first=(), drop_last=None):
+    """One AVI from several of the same size and sound, as sd-cli writes them.
+    skip_first drops the first frame of those clips, drop_last {clip: n} their last n."""
+    drop_last = {i: n for i, n in (drop_last or {}).items() if n > 0}
     found = [index_video(p) for p in sources]
     if len({(size, sound) for size, _, sound in found}) != 1:
         raise ValueError(tr("합칠 영상의 해상도와 소리 유무를 맞춰 주세요."))
@@ -194,9 +202,10 @@ def join_videos(sources, dest, check=lambda: None, *, skip_first=()):
             spots.append(dmlh + 8)
         return [(x, struct.unpack_from("<I", head, x)[0]) for x in spots]
 
-    if skip_first and found[0][2]:
+    if (skip_first or drop_last) and found[0][2]:
         raise ValueError("Frame skipping requires silent clips")
-    totals = [sum(c[i][1] for c in map(counts, heads)) - len(skip_first) for i in range(len(counts(header)))]
+    removed = len(skip_first) + sum(drop_last.values())
+    totals = [sum(c[i][1] for c in map(counts, heads)) - removed for i in range(len(counts(header)))]
     for (spot, _), total in zip(counts(header), totals):
         struct.pack_into("<I", header, spot, total)
     with dest.open("wb") as out:
@@ -205,6 +214,8 @@ def join_videos(sources, dest, check=lambda: None, *, skip_first=()):
         index = bytearray()
         for i, path in enumerate(sources):
             skip = i in skip_first
+            keep_until = len(found[i][1]) - drop_last.get(i, 0)
+            frame = 0
             check()
             with path.open("rb") as src:
                 length = path.stat().st_size
@@ -215,6 +226,10 @@ def join_videos(sources, dest, check=lambda: None, *, skip_first=()):
                         break
                     data = src.read(n)
                     src.seek(n % 2, 1)
+                    if kind == b"00dc":
+                        frame += 1
+                        if frame > keep_until:
+                            continue
                     if skip and kind == b"00dc":
                         skip = False
                         continue

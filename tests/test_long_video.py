@@ -88,12 +88,27 @@ def test_wan_long():
         movie(Path(cmd[cmd.index("-o") + 1]), 9, 32, False)
 
     with patch.dict(long_video.MODELS, {name: spec}), patch("workflow_video.execute", render):
-        assert durations(dict(model=name, frames=9, guides=guides), 3) == [0.375, 0.333, 0.375]
+        # Scene 1 hands over 2 frames before its soft end; scene 3 is a cut and keeps all.
+        assert durations(dict(model=name, frames=9, guides=guides), 3) == [0.292, 0.333, 0.375]
         def run(**kw):
             return long_video.film(w, name, ["one", "two", "three"], (64, 32), 9, 42,
                                    keep=keep, guides=guides, **kw)
-        assert valid_video(run(), (64, 32), 26, False)
+        made = run()
+        assert valid_video(made, (64, 32), 24, False)
+        # What the workflow shows: 3 continuing scenes, plus what the cut keeps.
+        assert long_video.total_frames(9, 3, name) == 9 + 2 * (9 - 1 - 2) == 24 - 3
         assert calls == ["guide.png", "last.png", "guide.png"]
+        # The next scene starts from frame 7 of 9 (shade 38), not the raw last one (40).
+        handoff = QImage(str(keep / "0" / "last.png")).pixelColor(3, 3).red()
+        assert abs(handoff - 38) <= 2, handoff
+        # Joined: scene 1 frames 1-7, then scene 2 without its repeated first frame.
+        assert abs(frame_image(made, 7).pixelColor(3, 3).red() - 38) <= 2
+        assert abs(frame_image(made, 8).pixelColor(3, 3).red() - 33) <= 2
+        (keep / "film.txt").unlink()
+        assert valid_video(run(), (64, 32), 24, False)
+        assert len(calls) == 3
+        # A scene kept from before the sharper handoff ended on its real last frame.
+        (keep / "0" / "handoff.txt").unlink()
         (keep / "film.txt").unlink()
         assert valid_video(run(), (64, 32), 26, False)
         assert len(calls) == 3
@@ -102,6 +117,43 @@ def test_wan_long():
 
 
 test_wan_long()
+
+
+def test_join_drops_last():
+    a, b = movie(root / "drop-a.avi", 5, 40, False), movie(root / "drop-b.avi", 5, 90, False)
+    joined = join_videos([a, b], root / "drop.avi", skip_first={1}, drop_last={0: 2})
+    size, pictures, _ = index_video(joined)
+    assert len(pictures) == 3 + 4
+    assert abs(frame_image(joined, 3).pixelColor(1, 1).red() - 42) <= 2
+    assert abs(frame_image(joined, 4).pixelColor(1, 1).red() - 91) <= 2
+
+
+test_join_drops_last()
+
+
+def test_colour_held_to_reference():
+    from continuity import match_color
+    ref = QImage(64, 32, QImage.Format_RGB32)
+    ref.fill(QColor(100, 100, 100))
+    assert ref.save(str(root / "palette.png"))
+    before, after = movie(root / "hold-a.avi", 30, 100, False), movie(root / "hold-b.avi", 30, 125, False)
+    seam = match_color(before, after)
+    held = match_color(before, after, root / "palette.png")
+    late = frame_image(after, 30)
+    # The seam alone leaves later frames as they were; the reference pulls them back.
+    assert seam(late, 29).pixelColor(1, 1).red() == late.pixelColor(1, 1).red()
+    assert held(late, 29).pixelColor(1, 1).red() < late.pixelColor(1, 1).red()
+    # At the seam both still meet the scene before.
+    first = frame_image(after, "first")
+    end = frame_image(before, "last").pixelColor(1, 1).red()
+    assert abs(held(first, 0).pixelColor(1, 1).red() - end) <= 2
+    # Never more than a small nudge: the scene may have its own light.
+    far = movie(root / "hold-c.avi", 30, 200, False)
+    pulled = match_color(far, far, root / "palette.png")(frame_image(far, 30), 29)
+    assert frame_image(far, 30).pixelColor(1, 1).red() - pulled.pixelColor(1, 1).red() <= 8
+
+
+test_colour_held_to_reference()
 
 # Scenes are lines. Numbers and bullets a writer adds are dropped.
 written = "1. A fox wakes up.\n\n- The fox walks to the river.\nScene 3: It drinks.\n장면 4) 해가 진다."

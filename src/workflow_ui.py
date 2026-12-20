@@ -111,8 +111,10 @@ def film_length(flow, n):
     from scene_guides import cuts
     from long_video import carried
     slots = n.get("guides", {}).get("slots", {})
-    extra = sum((1 if is_wan(n["model"]) else carried(n["frames"])) for i in range(2, count + 1)
-                if cuts(slots.get(str(i), {}), n["model"]))
+    from video import wan_tail
+    # A cut keeps every frame: nothing repeated, and the scene before keeps its end.
+    kept = 1 + wan_tail(n["frames"]) if is_wan(n["model"]) else carried(n["frames"])
+    extra = sum(kept for i in range(2, count + 1) if cuts(slots.get(str(i), {}), n["model"]))
     return count, (total_frames(n["frames"], count, n["model"]) + extra) / FPS
 
 

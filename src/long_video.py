@@ -195,8 +195,14 @@ def carried(frames, requested=OVERLAP):
 
 
 def new_frames(frames, first, model=None):
-    """Frames a scene adds to the film."""
-    return frames if first else frames - (1 if is_wan(model) else carried(frames))
+    """Frames a scene adds to the film. A Wan scene repeats the picture it starts
+    from, and the scene before gives up its soft last frames."""
+    if first:
+        return frames
+    if is_wan(model):
+        from video import wan_tail
+        return frames - 1 - wan_tail(frames)
+    return frames - carried(frames)
 
 
 def total_frames(frames, scenes, model=None):
@@ -230,7 +236,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
     wan = is_wan(model)
     skip = set()
     if wan:
-        from video import arguments, wan_frames
+        from video import arguments, wan_frames, wan_tail
         from video_local import modify
         frames = wan_frames(frames)
         if steps == 1:
@@ -287,6 +293,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
     with place as temp:
         temp, made, previous, look = Path(temp), [], None, None
         anchor = temp / "anchor.png"  # The film's first picture, for every scene.
+        palette = anchor  # Colours every scene is held to, until a cut starts a new look.
         if first is None and common:
             first = read_image(common[0], 2048)
         if first is not None:
@@ -304,6 +311,8 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                 if not out.is_file() and native == size:
                     out = part / "scene.avi"
                 if out.is_file():
+                    if (part / "palette.png").is_file():
+                        palette = part / "palette.png"
                     made.append(out)
                     look = part / "last.png"
                     previous = look if wan else part / "scene.npy"
@@ -403,10 +412,22 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
             if checks:
                 (part / "quality.json").write_text(
                     json.dumps(dict(selected=best, attempts=checks), indent=2), "utf8")
-            transform = match_color(made[-1], out) if color_match and made and not cut else None
+            transform = match_color(made[-1], out, palette if palette.is_file() else None) if color_match and made and not cut else None
+            if cut:
+                palette = part / "palette.png"
+                if not frame_image(out, "first").save(str(palette), "PNG"):
+                    raise RuntimeError(tr("이미지 변환 실패"))
             look = part / "last.png"
-            if not frame_image(out, "last").save(str(look), "PNG"):
+            # Wan carries on from one picture: a sharp one a few frames before the
+            # end, in the colours the film will show, not the soft raw last frame.
+            at = frames - wan_tail(frames) if wan else "last"
+            handoff = frame_image(out, at)
+            if wan and transform:
+                handoff = transform(handoff, at - 1)
+            if not handoff.save(str(look), "PNG"):
                 raise RuntimeError(tr("이미지 변환 실패"))
+            if wan:  # Frames after the handoff are dropped when the scenes are joined.
+                (part / "handoff.txt").write_text(str(frames - at), "utf8")
             if not anchor.is_file() and not frame_image(out, "first").save(str(anchor), "PNG"):
                 raise RuntimeError(tr("이미지 변환 실패"))
             if native != size or transform:
@@ -418,7 +439,10 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
             made.append(out)
             previous = look if wan else latent
         dest = clip_name(folder, model, seed)
-        join_videos(made, dest, w.check, skip_first=skip)
+        # Scenes kept from before the sharper handoff end on their real last frame.
+        marks = {i - 1: temp / str(i - 1) / "handoff.txt" for i in skip}
+        tails = {i: int(m.read_text("utf8")) for i, m in marks.items() if m.is_file()}
+        join_videos(made, dest, w.check, skip_first=skip, drop_last=tails)
         if keep:
             (keep / "film.txt").write_text(str(dest), "utf8")
         return dest

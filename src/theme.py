@@ -97,6 +97,11 @@ def install(name=None):
         def __init__(self, *args):
             if len(args) == 1 and isinstance(args[0], str):
                 args = (recolor(args[0]),)
+            elif len(args) == 1 and isinstance(args[0], plain):
+                # Copying a colour: PySide takes this subclass for a QVariant otherwise.
+                super().__init__()
+                self.setRgba64(args[0].rgba64())
+                return
             super().__init__(*args)
 
     QtGui.QColor = Color

@@ -76,6 +76,12 @@ def durations(target, count):
         for number, slot in target.get("guides", {}).get("slots", {}).items():
             if 1 < int(number) <= count and cuts(slot, target["model"]):
                 seconds[int(number)-1] = round(frames / 24, 3)
+    if target and is_wan(target["model"]):
+        from video import wan_tail
+        slots = target.get("guides", {}).get("slots", {})
+        for i in range(count - 1):  # A scene the next carries on from loses its soft last frames.
+            if not cuts(slots.get(str(i + 2), {}), target["model"]):
+                seconds[i] = round(seconds[i] - wan_tail(frames) / 24, 3)
     return seconds
 
 

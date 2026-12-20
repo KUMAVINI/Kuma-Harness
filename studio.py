@@ -3083,6 +3083,12 @@ class Studio(Jobs, QMainWindow):
                             "도구와 권한 → 이미지 생성·수정에서 모델을 선택하고 사용을 켜세요."
                         )
                     )
+                if self.image_action == "run_workflow" and self.image_access.workflows == "off":
+                    raise ToolError(
+                        tr(
+                            "채팅에서 워크플로 실행이 꺼져 있습니다. 도구와 권한 → 채팅에서 이미지 만들기에서 켜세요."
+                        )
+                    )
                 if self.image_action == "run_workflow" and not self.image_access.flows():
                     raise ToolError(
                         tr(

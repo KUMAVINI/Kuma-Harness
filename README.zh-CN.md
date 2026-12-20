@@ -36,13 +36,13 @@ kuma-harness 是一款基于 PySide6 的 Windows 桌面应用，可以用本地�
 
 1. 下载[最新源码 ZIP](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)，或在仓库页面选择 **Code → Download ZIP**。
 2. 解压全部文件，打开 Install.cmd 所在的文件夹。
-3. 双击 **Install.cmd**。无需另外安装 Python，但首次安装需要联网。
+3. 双击 **Install.cmd**。会弹出选择安装文件夹的窗口：默认为 `%LOCALAPPDATA%\kuma-harness`，也可以点 **浏览** 选择其他驱动器。无需另外安装 Python，但首次安装需要联网。
 4. 窗口显示 **Installed** 后，从桌面启动 **kuma-harness**。
 5. 首次使用时，可选择下载模型，也可通过**导入模型**添加本地文件。
 
 需要 Windows 11 x64 和支持 Vulkan 的较新显卡驱动。安装程序使用 curl.exe 和 tar.exe，下载 Python 3.14.5、PySide6、监控库，以及 llama.cpp 和 stable-diffusion.cpp 的 Windows Vulkan 版本，校验 SHA-256 后安装到当前用户目录。不需要管理员权限。安装内容不包含模型权重。
 
-如果找不到快捷方式，请按 **Win + R** 并输入：
+如果找不到快捷方式，请按 **Win + R** 并输入下面的路径。如果安装在其他文件夹，请运行该文件夹中的 kuma-harness.cmd。
 
 ~~~text
 %LOCALAPPDATA%\kuma-harness\kuma-harness.cmd
@@ -387,7 +387,7 @@ Heretic v3 需要包含 --native 的配置、兼容的 strata-vision.exe 和 mmp
 
 ## 更新、个人数据与卸载
 
-更新时请关闭应用，然后运行新 ZIP 中的 Install.cmd。个人文件请另行备份。如果您也从源码运行本应用，单独安装可能会替换同名的桌面快捷方式。
+更新时请关闭应用，然后运行新 ZIP 中的 Install.cmd：上次的安装文件夹已预先选好，直接点安装即可。个人文件请另行备份。如果您也从源码运行本应用，单独安装可能会替换同名的桌面快捷方式。
 
 - Harness 文件夹以明文保存对话（session.json、chats）、模型路径（models.json）和日志。Outputs 保存图像、提示词和文件备份。分享前请检查内容。
 - 模型服务器使用 127.0.0.1:8080，同一台电脑上的其他程序也可以访问。

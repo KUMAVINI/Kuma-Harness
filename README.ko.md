@@ -38,13 +38,13 @@ Windows에서 로컬 언어 모델로 대화하고 코드를 고치며, Krea 2�
 
 1. [최신 소스 ZIP 다운로드](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip)를 누릅니다. 저장소의 **Code → Download ZIP**으로 받아도 됩니다.
 2. ZIP을 **모두 압축 풀기**로 해제하고 Install.cmd가 있는 폴더를 엽니다.
-3. **Install.cmd**를 두 번 클릭합니다. Python을 따로 설치할 필요는 없습니다. 처음에는 인터넷이 필요합니다.
+3. **Install.cmd**를 두 번 클릭합니다. 설치할 폴더를 고르는 창이 뜹니다. 기본은 `%LOCALAPPDATA%\kuma-harness`이고, **찾아보기**로 다른 드라이브를 골라도 됩니다. Python을 따로 설치할 필요는 없습니다. 처음에는 인터넷이 필요합니다.
 4. 창에 **Installed**가 보이면 바탕화면에서 **kuma-harness**를 실행합니다.
 5. 처음에는 **모델 받기**로 모델을 내려받거나 **내 모델 불러오기**로 PC에 있는 모델을 등록하세요.
 
 지원 환경은 Windows 11 x64, Vulkan을 지원하는 최신 그래픽 드라이버입니다. 설치 프로그램은 curl.exe와 tar.exe를 사용합니다. Python 3.14.5, PySide6, 모니터링 라이브러리, llama.cpp 및 stable-diffusion.cpp Windows Vulkan 엔진을 내려받아 SHA-256을 확인한 후 현재 사용자 폴더에 설치합니다. 관리자 권한은 필요하지 않습니다. 모델 가중치는 포함하지 않습니다.
 
-바로가기가 보이지 않으면 **Win + R**을 누른 뒤 아래 경로를 입력합니다.
+바로가기가 보이지 않으면 **Win + R**을 누른 뒤 아래 경로를 입력합니다. 다른 폴더에 설치했다면 그 폴더의 kuma-harness.cmd를 실행하세요.
 
 ~~~text
 %LOCALAPPDATA%\kuma-harness\kuma-harness.cmd
@@ -393,7 +393,7 @@ RTX 5070 12GB와 RAM 32GB 환경에서 Compact는 한 장, Balanced와 Heretic v
 
 ## 업데이트, 개인 데이터, 삭제
 
-앱을 종료하고 새 ZIP의 Install.cmd를 실행하면 기본 설치 위치의 코드와 엔진을 갱신합니다. 사용자 파일은 따로 백업하세요. **기존 개발용 설치를 쓰는 경우** 별도 설치를 실행하면 같은 이름의 바탕화면 바로가기가 새 설치를 가리킬 수 있습니다.
+앱을 종료하고 새 ZIP의 Install.cmd를 실행하면 지난번 설치 폴더가 미리 선택되어, 그대로 설치를 누르면 코드와 엔진을 갱신합니다. 사용자 파일은 따로 백업하세요. **기존 개발용 설치를 쓰는 경우** 별도 설치를 실행하면 같은 이름의 바탕화면 바로가기가 새 설치를 가리킬 수 있습니다.
 
 - 기본 설치의 Harness 폴더에 대화(session.json, chats), 모델 경로(models.json), 실행 로그가 평문으로 저장됩니다. Outputs에는 이미지, 프롬프트와 파일 백업이 저장됩니다. 외부 공유 전 내용을 확인하세요.
 - 앱이 실행한 모델 서버는 127.0.0.1:8080을 사용합니다. 같은 PC의 다른 프로세스도 접근할 수 있습니다.

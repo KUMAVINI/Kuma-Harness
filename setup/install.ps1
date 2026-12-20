@@ -1,10 +1,27 @@
 param(
-    [string]$Destination = (Join-Path $env:LOCALAPPDATA 'kuma-harness'),
-    [switch]$NoShortcut
+    [string]$Destination,
+    [switch]$NoShortcut,
+    [switch]$Quiet  # No window: install where it was installed before, or the default folder.
 )
 $ErrorActionPreference = 'Stop'
 if (-not [Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
+$remembered = 'HKCU:\Software\kuma-harness\Install'
+if (-not $Destination) {
+    $start = Join-Path $env:LOCALAPPDATA 'kuma-harness'
+    $before = (Get-ItemProperty -LiteralPath $remembered -Name Path -ErrorAction SilentlyContinue).Path
+    if ($before -and (Test-Path -LiteralPath (Join-Path $before '.kuma-install'))) { $start = $before }
+    if ($Quiet) {
+        $Destination = $start
+    } else {
+        . (Join-Path $PSScriptRoot 'choose.ps1')
+        $choice = Show-InstallDialog $start (-not $NoShortcut)
+        if (-not $choice) { Write-Host 'Cancelled.'; exit 2 }
+        $Destination = $choice.Path
+        if (-not $choice.Shortcut) { $NoShortcut = $true }
+    }
+}
 $dest = [IO.Path]::GetFullPath($Destination)
+Write-Host ('Installing to ' + $dest)
 $app = Join-Path $dest 'Harness'
 $marker = Join-Path $dest '.kuma-install'
 if ((Test-Path $dest) -and !(Test-Path $marker) -and (Get-ChildItem -LiteralPath $dest -Force | Select-Object -First 1)) {
@@ -62,4 +79,7 @@ if (!$NoShortcut) {
     $shortcut.WorkingDirectory = $app
     $shortcut.Save()
 }
+# The next run of Install.cmd offers this folder again, to update it.
+New-Item -Path $remembered -Force | Out-Null
+Set-ItemProperty -LiteralPath $remembered -Name Path -Value $dest
 Write-Host ("Installed: " + $launcher)

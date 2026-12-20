@@ -36,13 +36,13 @@ Qwen4 Compact built this chair from one request. It was then lit and rendered se
 
 1. Download the [latest source ZIP](https://github.com/ggk1035/Kuma-Harness/archive/refs/heads/main.zip), or use **Code → Download ZIP** on the repository page.
 2. Extract the whole ZIP and open the folder that contains Install.cmd.
-3. Double-click **Install.cmd**. You don't need to install Python, but the first run needs an internet connection.
+3. Double-click **Install.cmd**. A window asks where to install: `%LOCALAPPDATA%\kuma-harness` by default, or use **Browse** to pick another drive. You don't need to install Python, but the first run needs an internet connection.
 4. When the window shows **Installed**, start **kuma-harness** from the desktop.
 5. Select **Get models** to download a model or **Import model** to choose a local file.
 
 You need Windows 11 x64 and a recent graphics driver with Vulkan support. The installer uses curl.exe and tar.exe. It downloads Python 3.14.5, PySide6, monitoring libraries, and the Windows Vulkan builds of llama.cpp and stable-diffusion.cpp, checks their SHA-256 hashes, and installs them for the current user. Administrator rights are not required. Model weights are not included.
 
-If you can't find the shortcut, press **Win + R** and enter:
+If you can't find the shortcut, press **Win + R** and enter the path below. If you installed somewhere else, run kuma-harness.cmd in that folder.
 
 ~~~text
 %LOCALAPPDATA%\kuma-harness\kuma-harness.cmd
@@ -387,7 +387,7 @@ On a PC with an RTX 5070 12 GB and 32 GB of RAM, Compact answered about one plai
 
 ## Updates, personal data and removal
 
-To update, close the app and run Install.cmd from a new ZIP. Back up your own files separately. If you also run the app from source, a separate installation may replace the desktop shortcut of the same name.
+To update, close the app and run Install.cmd from a new ZIP: the last install folder is already chosen, so press Install. Back up your own files separately. If you also run the app from source, a separate installation may replace the desktop shortcut of the same name.
 
 - The Harness folder stores chats (session.json, chats), model paths (models.json) and logs as plain text. Outputs stores images, prompts and file backups. Check their contents before sharing them.
 - The model server listens on 127.0.0.1:8080. Other programs on the same PC can access it.

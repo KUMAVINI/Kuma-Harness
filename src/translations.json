@@ -6763,5 +6763,77 @@
  "요청한 {0}장면 중 {1}장면만 작성되어 영상 생성을 중단했습니다. 대본 연속성 강화 모드를 사용해 보세요.": {
   "en": "Only {1} of the {0} scenes asked for were written, so the video was stopped. Try the stronger script continuity mode.",
   "zh": "请求的 {0} 个场景中只写出了 {1} 个，已停止生成视频。请尝试加强剧本连贯性模式。"
+ },
+ "테마": {
+  "en": "Theme",
+  "zh": "主题"
+ },
+ "쿠마": {
+  "en": "Kuma",
+  "zh": "Kuma"
+ },
+ "기본 · 어두운 바탕과 따뜻한 주황": {
+  "en": "Default · dark with warm orange",
+  "zh": "默认 · 深色底与暖橙色"
+ },
+ "모노크롬 누아르": {
+  "en": "Monochrome Noir",
+  "zh": "单色黑"
+ },
+ "어두운 테마 · 순수한 흑백 미니멀": {
+  "en": "Dark · pure black and white",
+  "zh": "深色 · 纯粹黑白极简"
+ },
+ "모노크롬 페이퍼": {
+  "en": "Monochrome Paper",
+  "zh": "单色纸"
+ },
+ "밝은 테마 · 흑백 종이 질감": {
+  "en": "Light · black and white paper",
+  "zh": "浅色 · 黑白纸张质感"
+ },
+ "딥 에메랄드": {
+  "en": "Deep Emerald",
+  "zh": "深翡翠"
+ },
+ "어두운 테마 · 클래식 에메랄드 그린": {
+  "en": "Dark · classic emerald green",
+  "zh": "深色 · 经典翡翠绿"
+ },
+ "미드나잇 오션": {
+  "en": "Midnight Ocean",
+  "zh": "午夜海洋"
+ },
+ "어두운 테마 · 인디고와 하늘색": {
+  "en": "Dark · indigo and sky blue",
+  "zh": "深色 · 靛蓝与天蓝"
+ },
+ "네뷸라 오로라": {
+  "en": "Nebula Aurora",
+  "zh": "星云极光"
+ },
+ "어두운 테마 · 짙은 보라와 오로라 퍼플": {
+  "en": "Dark · deep violet and aurora purple",
+  "zh": "深色 · 深紫与极光紫"
+ },
+ "MiniMax H3 또는 Wan 2.2 I2V GGUF 모델 추가": {
+  "en": "Add a MiniMax H3 or Wan 2.2 I2V GGUF model",
+  "zh": "添加 MiniMax H3 或 Wan 2.2 I2V GGUF 模型"
+ },
+ "영상 모델 (*.safetensors *.gguf)": {
+  "en": "Video models (*.safetensors *.gguf)",
+  "zh": "视频模型 (*.safetensors *.gguf)"
+ },
+ "이 장면을 재생성 대상으로 선택": {
+  "en": "Choose this scene to make again",
+  "zh": "选择此场景重新生成"
+ },
+ "재생성 범위": {
+  "en": "Range to make again",
+  "zh": "重新生成范围"
+ },
+ "같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 한 장면만 교체하면 다음 장면과의 연결을 확인하세요.": {
+  "en": "Keeps the in-between files for the same inputs and settings on disk. If you replace only one scene, check how it joins the next one.",
+  "zh": "在磁盘上保留相同输入和设置的中间文件。只替换一个场景时，请检查它与下一个场景的衔接。"
  }
 }

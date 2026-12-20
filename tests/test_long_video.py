@@ -67,6 +67,42 @@ assert long_video.carried(39) == 5  # Half a short scene at most.
 assert long_video.new_frames(90, True) == 90 and long_video.new_frames(90, False) == 68
 assert long_video.total_frames(90, 3) == 90 + 68 * 2
 
+
+def test_wan_long():
+    from scene_guides import durations
+    from video import valid_video
+    name = "Test Wan"
+    spec = dict(family="wan22-i2v", files=[dict(dest=x) for x in ("high", "low", "text", "vae")])
+    w = SimpleNamespace(store=SimpleNamespace(root=root), videos=SimpleNamespace(folder=root / "wan"),
+                        stepMark="", check=lambda: None, free_gpu=lambda: None,
+                        bus=SimpleNamespace(event=SimpleNamespace(emit=lambda *args: None)))
+    keep = root / "wan-parts"
+    still = QImage(64, 32, QImage.Format_RGB32)
+    still.fill(QColor("blue"))
+    assert still.save(str(root / "blue.png"))
+    guides = {"slots": {"1": {"path": str(root / "blue.png")}, "3": {"path": str(root / "blue.png")}}}
+    calls = []
+
+    def render(worker, cmd, folder):
+        calls.append(Path(cmd[cmd.index("--init-img") + 1]).name)
+        movie(Path(cmd[cmd.index("-o") + 1]), 9, 32, False)
+
+    with patch.dict(long_video.MODELS, {name: spec}), patch("workflow_video.execute", render):
+        assert durations(dict(model=name, frames=9, guides=guides), 3) == [0.375, 0.333, 0.375]
+        def run(**kw):
+            return long_video.film(w, name, ["one", "two", "three"], (64, 32), 9, 42,
+                                   keep=keep, guides=guides, **kw)
+        assert valid_video(run(), (64, 32), 26, False)
+        assert calls == ["guide.png", "last.png", "guide.png"]
+        (keep / "film.txt").unlink()
+        assert valid_video(run(), (64, 32), 26, False)
+        assert len(calls) == 3
+        assert valid_video(run(redo=2, only_scene=True), (64, 32), 26, False)
+        assert calls[3:] == ["last.png"]
+
+
+test_wan_long()
+
 # Scenes are lines. Numbers and bullets a writer adds are dropped.
 written = "1. A fox wakes up.\n\n- The fox walks to the river.\nScene 3: It drinks.\n장면 4) 해가 진다."
 assert long_video.scenes_in([written]) == [

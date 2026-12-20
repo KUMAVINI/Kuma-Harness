@@ -1378,6 +1378,10 @@ class Studio(Jobs, QMainWindow):
 
     def film(self, model, prompt, size, frames, seed, first=None, audio=True, options=None):
         """Make one video for a workflow. Returns the saved file."""
+        from model_store import is_wan
+        from video import wan_frames
+        if is_wan(model):
+            frames, audio = wan_frames(frames), False
         root, folder = self.store.root, self.videos.folder
         self.free_gpu()
         self.check()
@@ -3794,9 +3798,12 @@ def own_taskbar_icon():
 
 if __name__ == "__main__":
     own_taskbar_icon()
+    import theme
+
+    theme.install()  # The saved colour theme, before any window is made.
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
-    app.setStyleSheet(STYLE)
+    app.setStyleSheet(theme.css(STYLE))
     translate_dialogs(app)
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
 

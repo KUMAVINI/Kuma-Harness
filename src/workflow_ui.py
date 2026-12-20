@@ -45,7 +45,8 @@ from flow_presets import PRESETS, template, media_fields, video_fields
 from image_tools import SHAPES, TURBO
 from interface import Combo, Switch, btn, frame, label
 from lang import tr
-from video import FRAMES, SIZES, frame_image, length_name
+from video import FRAMES, WAN_FRAMES, SIZES, frame_image, length_name, wan_frames
+from model_store import is_wan
 from workflows import (
     FACTORS,
     HIRES,
@@ -107,7 +108,12 @@ def film_length(flow, n):
             count += len(scenes_in([scene_lines(a)]))
         elif a["type"] in ("ask", "novel", "write"):
             return None, 0  # Known only when it runs.
-    return count, total_frames(n["frames"], count) / FPS
+    from scene_guides import cuts
+    from long_video import carried
+    slots = n.get("guides", {}).get("slots", {})
+    extra = sum((1 if is_wan(n["model"]) else carried(n["frames"])) for i in range(2, count + 1)
+                if cuts(slots.get(str(i), {}), n["model"]))
+    return count, (total_frames(n["frames"], count, n["model"]) + extra) / FPS
 
 
 class PromptBox(QPlainTextEdit):
@@ -208,6 +214,7 @@ class Box(QGraphicsItem):
     def __init__(self, canvas, n):
         super().__init__()
         self.canvas, self.n = canvas, n
+        self.refresh_model()
         self.state, self.file, self.picture, self.written = "", "", None, ""
         self.setFlags(
             QGraphicsItem.ItemIsMovable
@@ -217,6 +224,11 @@ class Box(QGraphicsItem):
         self.setCursor(Qt.SizeAllCursor)
         self.setZValue(1)
         self.setPos(n["x"], n["y"])
+
+    def refresh_model(self):
+        if self.n["type"] == "long_video":
+            name = self.n["model"]
+            self.has_model = name in VIDEO_MODELS and not self.canvas.window_.w.store.missing(name)
 
     def height(self):
         lines = len(self.lines())
@@ -257,8 +269,8 @@ class Box(QGraphicsItem):
             from long_video import new_frames
 
             return [
-                n["model"] or tr("모델 선택"),
-                n["size"] + "  ·  " + tr("장면마다 {0}초 추가", f"{new_frames(n['frames'], False) / 24:.1f}"),
+                n["model"] if self.has_model else tr("모델 선택"),
+                n["size"] + "  ·  " + tr("장면마다 {0}초 추가", f"{new_frames(n['frames'], False, n['model']) / 24:.1f}"),
             ] + ([short(n["words"])] if n["words"].strip() else [])
         if n["type"] == "frame":
             if n["at"] == "number":
@@ -817,12 +829,9 @@ class WorkflowPage(QWidget):
 
 
     def video_models(self, n):
-        """10Eros is not offered for download; list it only when it is there
-        or this box already uses it."""
-        from model_store import EROS
+        return [(x, x) for x in VIDEO_MODELS
+                if (n["type"] != "hires_video" or not is_wan(x)) and not self.w.store.missing(x)]
 
-        keep = lambda x: x != EROS or n.get("model") == EROS or not self.w.store.missing(EROS)
-        return [(x, x) for x in VIDEO_MODELS if keep(x)]
     def editors(self):
         return [n for n, e in self.w.image_access.entries().items() if can_change(e)]
 
@@ -869,7 +878,14 @@ class WorkflowPage(QWidget):
         if kind == "long_video":
             n["story_mode"] = "enhanced"
         if kind in ("video", "hires_video", "long_video"):
-            n["model"] = self.w.videos.model.currentText()
+            choices = [name for _, name in self.video_models(n)]
+            current = self.w.videos.model.currentText()
+            n["model"] = current if current in choices else next(iter(choices), "")
+            if is_wan(n["model"]):
+                if kind == "video":
+                    n.update(frames=25, audio=False, options={"steps": self.w.videos.wanSteps.value()})
+                elif kind == "long_video":
+                    n.update(frames=81, steps=0)
         elif "model" in n:
             n["model"] = self.default_model(kind)
         return n
@@ -955,7 +971,20 @@ class WorkflowPage(QWidget):
 
         def changed(i):
             self.mark()
+            if key == "model" and n["type"] == "long_video":
+                n["redo"] = 0
+                if is_wan(n[key]) != is_wan(box.itemData(i)):
+                    lengths = WAN_FRAMES if is_wan(box.itemData(i)) else SCENE_FRAMES
+                    n.update(steps=0, frames=min(lengths, key=lambda x: abs(x - n["frames"])))
+            if key == "model" and n["type"] == "video" and is_wan(n[key]) != is_wan(box.itemData(i)):
+                if is_wan(box.itemData(i)):
+                    n.update(audio=False, frames=wan_frames(n["frames"]), options={"steps": 4})
+                else:
+                    from video_local import aligned
+                    n.update(audio=True, frames=aligned(n["frames"]), options={})
             n[key] = box.itemData(i)
+            if key == "model":
+                self.canvas.boxes[n["id"]].refresh_model()
             if key in ("script_mode", "pace", "camera", "reviews"):
                 for target in self.flow["nodes"]:
                     if target["type"] == "long_video" and n in inputs(self.flow, target, "text"):
@@ -1005,7 +1034,10 @@ class WorkflowPage(QWidget):
         if not path:
             return
         try:
-            (width, height), _, _ = index_video(Path(path))
+            (width, height), _, sound = index_video(Path(path))
+            if is_wan(n["model"]) and sound:
+                self.refresh("Wan은 무음 AVI에만 이어 만들 수 있습니다.")
+                return
         except (OSError, ValueError, struct.error):
             self.refresh(tr("이어 만들 영상을 읽지 못했습니다. 하네스에서 만든 AVI를 고르세요."))
             return
@@ -1105,7 +1137,7 @@ class WorkflowPage(QWidget):
         """Type the length of the film; the number of scenes follows from it."""
         from long_video import FPS, total_frames
 
-        seconds = lambda count: total_frames(target["frames"], count) / FPS
+        seconds = lambda count: total_frames(target["frames"], count, target["model"]) / FPS
         box = QSpinBox()
         box.setRange(int(seconds(2)) + 1, int(seconds(SCENES_MAX)))
         box.setSingleStep(10)
@@ -1246,7 +1278,7 @@ class WorkflowPage(QWidget):
     def source_image(self):
         w = self.w
         if w.videos.source is not None and any(
-            n["type"] == "video"
+            n["type"] in ("video", "long_video")
             and any(
                 a["type"] == "open" and not a["path"]
                 for a in inputs(self.flow, n, "image")
@@ -1292,6 +1324,13 @@ class WorkflowPage(QWidget):
                 attempts = info["attempts"]
                 score = attempts[info["selected"]]["score"]
                 state = tr("확인 권장") if score > 1 else tr("변화 작음")
+                check = attempts[info["selected"]]
+                if "issues" in check:
+                    names = {"face": "외형", "outfit": "의상", "style": "화풍", "background": "배경"}
+                    if check["issues"] is None:
+                        state += " · Vision 판독 실패"
+                    elif check["issues"]:
+                        state += " · " + ", ".join(names[x] for x in check["issues"])
                 if len(attempts) > 1:
                     state += tr(" · 재시도 {0}회", len(attempts) - 1)
                 choices.addItem(tr("{0}번 장면 · {1}", number, state), number)
@@ -1330,7 +1369,7 @@ class WorkflowPage(QWidget):
 
         choices.currentIndexChanged.connect(show_pair)
         show_pair()
-        self.fields.addWidget(btn(tr("이 장면부터 다시 만들도록 설정"), choose, kind="soft"))
+        self.fields.addWidget(btn(tr("이 장면을 재생성 대상으로 선택"), choose, kind="soft"))
 
     def show_fields(self):
         while self.fields.count():
@@ -1484,6 +1523,8 @@ class WorkflowPage(QWidget):
         elif kind == "long_video":
             from long_video import new_frames
 
+            if is_wan(n["model"]):
+                self.hint("Wan 2.2 I2V · 무음 24 FPS · 자동 4스텝\n시작 이미지를 연결하거나 1번 장면에 지정하세요. 이후 장면은 앞 장면의 마지막 이미지에서 이어집니다. 새 기준 이미지를 지정하면 그 장면부터 전환됩니다.")
             joined = inputs(self.flow, n, "video")
             if joined:
                 self.hint(tr("이은 영상의 마지막 장면에서 이어 만들고, 끝나면 그 영상 뒤에 붙입니다. 해상도를 이은 영상과 같게 맞추세요."))
@@ -1496,8 +1537,8 @@ class WorkflowPage(QWidget):
             self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
             self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
             lengths = [
-                (tr("{0} · 장면마다 {1}초 추가", length_name(x), f"{new_frames(x, False) / 24:.1f}"), x)
-                for x in SCENE_FRAMES
+                (tr("{0} · 장면마다 {1}초 추가", length_name(x), f"{new_frames(x, False, n['model']) / 24:.1f}"), x)
+                for x in sorted(set(WAN_FRAMES if is_wan(n["model"]) else SCENE_FRAMES) | {n["frames"]})
             ]
             self.field(tr("한 장면 길이"), self.select(n, "frames", lengths))
             from flow_presets import edit_number
@@ -1522,6 +1563,14 @@ class WorkflowPage(QWidget):
                 if n["story_mode"] == "precise":
                     self.hint(tr("매 장면의 마지막 화면을 보고 다음 동작을 보정합니다. Gemma 4 또는 Qwen4 Vision이 필요하며 모델 교체로 시간이 늘어납니다."))
             checkpoint = getattr(self.canvas.boxes[n["id"]], "checkpoint", "")
+            from scene_guide_ui import edit_guides
+            assigned = sum(bool(s.get("path")) for s in n.get("guides", {}).get("slots", {}).values())
+            guides_button = btn(f"장면별 기준 이미지 · {assigned}장",
+                                lambda: edit_guides(self, n, count, checkpoint), "image", "soft")
+            guides_button.setEnabled(not self.running)
+            self.fields.addWidget(guides_button)
+            if n.get("guides") and n["story_mode"] == "precise" and n["consistent"]:
+                self.hint("Vision이 기준 이미지와 각 장면 끝의 외형·의상·화풍·배경을 비교합니다. 장면 이미지가 우선입니다.")
             self.field(tr("그림체·인물 유지"), self.select(n, "consistent", toggles))
             if n["consistent"]:
                 self.hint(tr("글쓰기 단계에서 외형을 한 번 분석해 모든 장면에 적용합니다. 기준 이미지는 글쓰기와 장편 영상 양쪽에 연결하세요."))
@@ -1530,12 +1579,14 @@ class WorkflowPage(QWidget):
                 self.field(tr("연결부 색감 보정"), self.select(n, "color_match", toggles))
                 choices = [(tr("이전 결과 사용 · 중단 시 이어서"), 0)]
                 limit = max(n["redo"], min(count or SCENES_MAX, SCENES_MAX))
-                choices.extend((tr("{0}번 장면부터 다시 생성", i), i) for i in range(1, limit + 1))
+                choices.extend((tr("{0}번 장면", i), i) for i in range(1, limit + 1))
                 selector = self.select(n, "redo", choices)
+                self.field(tr("재생성 범위"), self.select(n, "only_scene", [
+                    ("선택한 장면부터 끝까지", False), ("선택한 장면만 교체", True)]))
                 self.field(tr("재생성 시작점"), selector)
                 if checkpoint:
                     self.continuity_review(Path(checkpoint), selector)
-                self.hint(tr("같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 선택한 장면과 그 뒤를 다시 만들며 재시도 시 생성 시간이 늘어납니다."))
+                self.hint(tr("같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 한 장면만 교체하면 다음 장면과의 연결을 확인하세요."))
             if checkpoint:
                 self.scene_prompts(Path(checkpoint))
             self.field(
@@ -1544,15 +1595,17 @@ class WorkflowPage(QWidget):
             )
             edit_number(self, n, "seed", tr("시드"), -1, 2147483647)
             self.hint(tr("멈추거나 실패해도 다시 실행하면 다 만든 장면은 건너뛰고 이어서 만듭니다."))
-            self.hint(
-                tr(
-                    "이어진 글의 한 줄이 한 장면입니다. 각 장면은 앞 장면의 마지막 22프레임에서 이어지고, 끝나면 하나의 영상으로 합칩니다. 이미지를 이으면 그 이미지에서 시작합니다."
+            if not is_wan(n["model"]):
+                self.hint(
+                    tr(
+                        "이어진 글의 한 줄이 한 장면입니다. 각 장면은 앞 장면의 마지막 22프레임에서 이어지고, 끝나면 하나의 영상으로 합칩니다. 이미지를 이으면 그 이미지에서 시작합니다."
+                    )
                 )
-            )
         elif kind in ("video", "hires_video"):
             self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
             self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
-            lengths = [(length_name(x), x) for x in sorted(set(FRAMES) | {n["frames"]})]
+            presets = WAN_FRAMES if is_wan(n["model"]) else FRAMES
+            lengths = [(length_name(x), x) for x in sorted(set(presets) | {n["frames"]})]
             self.field(tr("길이"), self.select(n, "frames", lengths))
             sound = Switch(tr("소리 생성"))
             sound.setChecked(n.get("audio", True))
@@ -1563,7 +1616,7 @@ class WorkflowPage(QWidget):
                 self.refresh()
 
             sound.clicked.connect(heard)
-            if kind == "video":
+            if kind == "video" and not is_wan(n["model"]):
                 self.fields.addWidget(sound)
             else:
                 sound.deleteLater()
@@ -1732,7 +1785,7 @@ class WorkflowPage(QWidget):
             self.textTimer.start()
 
     def flush_text(self):
-        """Persist only writing on saved nodes, never a pending graph or name edit."""
+        """Save writing and guide assignments on existing nodes."""
         self.textTimer.stop()
         if self.kept is None or not self.dirty():
             return True
@@ -1743,8 +1796,10 @@ class WorkflowPage(QWidget):
         current = by_id(self.flow)
         for item in saved["nodes"]:
             node_now = current.get(item["id"])
-            for key in ("words", "parts"):
+            for key in ("words", "parts", "guides"):
                 if key in item and node_now and item["type"] == node_now["type"]:
+                    if key == "guides" and item[key] != node_now[key]:
+                        item["redo"] = 0
                     item[key] = copy.deepcopy(node_now[key])
         if saved == self.kept:
             return True
@@ -1936,6 +1991,10 @@ class WorkflowPage(QWidget):
             elif same != self.flow:
                 self.load(same, True)
         self.list_saved()
+        for box in self.canvas.boxes.values():
+            box.refresh_model()
+        self.canvas.viewport().update()
+        self.show_fields()
         self.prompt.setFocus()
 
     # Running
@@ -1953,7 +2012,7 @@ class WorkflowPage(QWidget):
             box = self.canvas.boxes.get(wrong[1])
             if box:
                 box.show_result("wrong")
-                if box.n["type"] in ("clip", "export", "video", "hires_video", "open"):
+                if box.n["type"] in ("clip", "export", "video", "hires_video", "long_video", "open"):
                     self.canvas.scene().clearSelection()
                     box.setSelected(True)
                 self.canvas.ensureVisible(box, 30, 30)

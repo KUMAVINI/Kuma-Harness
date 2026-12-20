@@ -88,6 +88,25 @@ with tempfile.TemporaryDirectory() as tmp:
             root, key, "boat", (320, 192), 22, 123, out, root / "first.png"
         )
         assert {"--init-img", "--llm_vision", "--audio-vae"}.issubset(args)
+    from model_store import add_wan
+    from video_local import modify
+    from video import wan_frames
+    from workflows import node, clean
+
+    wan = "Wan test I2V"
+    with patch.dict(MODELS):
+        add_wan(wan, root/"high.gguf", root/"low.gguf", root/"encoder.gguf", root/"vae.safetensors", save=False)
+        assert wan_frames(22) == 25 and wan_frames(81) == 81
+        args = arguments(root, wan, "boat", (320, 192), 81, 123, out, root/"first.png")
+        assert args[args.index("--high-noise-diffusion-model")+1] == str(root/"high.gguf")
+        assert args[args.index("--diffusion-model")+1] == str(root/"low.gguf")
+        assert "--audio-vae" not in args
+        args = modify(args, root, wan, {"steps": 5}, root, (320, 192))
+        assert args[args.index("--high-noise-steps")+1] == "2"
+        assert args[args.index("--steps")+1] == "3"
+        step = node("video", model=wan, frames=81)
+        restored = clean(dict(name="Wan", nodes=[step], links=[]))["nodes"][0]
+        assert restored["frames"] == 81 and not restored["audio"]
     w = studio.Studio()
     w.input.setPlainText("chat")
     w.mode(1)
@@ -133,6 +152,8 @@ with tempfile.TemporaryDirectory() as tmp:
             show.assert_called_once()
             w.store.dialog.close()
         assert d.process is None
+    if d.model.findText(EROS) < 0:
+        d.model.addItem(EROS)  # Simulate a previously installed model whose files disappeared.
     d.model.setCurrentText(EROS)  # Not offered for download any more.
     with patch.object(w.store, "missing", return_value=MODELS[EROS]["files"]):
         d.refresh()
@@ -209,4 +230,5 @@ with tempfile.TemporaryDirectory() as tmp:
             QTest.qWait(25)
         assert d.process is None and d.play.isEnabled() and saved.is_file()
     w.close()
+    QTest.qWait(600)  # Let the timeline release its AVI handle on Windows.
 print("video OK")

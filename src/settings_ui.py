@@ -268,6 +268,16 @@ class SettingsWindow(QDialog):
             (tr("시작 모델"), tr("앱을 켰을 때 선택되어 있을 대화 모델"), self.start),
             (tr("성능 그래프"), tr("사용 통계에서 그래프를 새로 그리는 간격"), self.period),
         )  # fmt: skip
+        import theme
+        from theme_picker import ThemePicker
+
+        box, inner = frame("settings", 16, 16)
+        inner.addWidget(label(tr("테마"), "cardtitle"))
+        inner.addWidget(label(tr("앱을 다시 시작하면 바뀝니다.")))
+        self.theme = ThemePicker(saved.value("theme", theme.CURRENT))
+        self.theme.picked.connect(lambda _key: self.changed())
+        inner.addWidget(self.theme)
+        v.addWidget(box)
         self.restart = btn(tr("지금 다시 시작"), self.restart_app, kind="primary")
         self.restart.setEnabled(not w.busy)
         self.restart.hide()
@@ -604,7 +614,7 @@ class SettingsWindow(QDialog):
         self.collapse.setChecked(True)
 
     def values(self):
-        return dict(language=self.language.currentData(),default_model=self.start.currentText(),
+        return dict(language=self.language.currentData(),theme=self.theme.value(),default_model=self.start.currentText(),
             interval=self.period.currentData(), budget=self.budget.currentData(),
             overflow=self.overflow.currentData(),log=self.log.isChecked(),
             reply=self.reply.currentData(),think=self.think.currentData(),temperature=round(self.temperature.value(),2),
@@ -669,14 +679,16 @@ class SettingsWindow(QDialog):
                 w.toolsBox.setChecked(values["tools"])
                 w.tools_clicked(values["tools"], from_settings=True)
             w.refresh_tool_label()
-            general={k:delta[k] for k in ("language","default_model","interval","tools") if k in delta}
+            general={k:delta[k] for k in ("language","theme","default_model","interval","tools") if k in delta}
             if general:
                 config=monitor.prefs()
                 for key,value in general.items():
                     if key!="default_model" or value:config.setValue(key,value)
                 config.sync()
                 if config.status()!=QSettings.NoError:raise OSError("Windows")
-                if "language" in general:self.restart.setVisible(self.language.currentData()!=CODE)
+                if "language" in general or "theme" in general:
+                    import theme
+                    self.restart.setVisible(self.language.currentData()!=CODE or self.theme.value()!=theme.CURRENT)
                 if "interval" in general and w.metrics and w.metrics.timer.isActive():w.metrics.set_rate()
             if "output" in delta:
                 storage.save(self.w.store.root, values["output"])

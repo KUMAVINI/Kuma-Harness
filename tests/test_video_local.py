@@ -41,6 +41,8 @@ with tempfile.TemporaryDirectory() as d:
     studio.APP = studio.OUT = base = Path(d).resolve()
     w = studio.Studio()
     page = w.videos
+    if page.model.findText(EROS) < 0:
+        page.model.addItem(EROS)  # Exercise the profile even without the optional weights.
     page.model.setCurrentText(EROS)
     w.store.root = root
     page.prompt.setPlainText("Blue sky")

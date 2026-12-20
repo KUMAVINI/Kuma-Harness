@@ -52,8 +52,10 @@ def icon(name, color="#a9b0c0", size=18):
         <path stroke="#342238" stroke-width=".8" stroke-linecap="round" fill="none" d="M12 16v.9q-1 1.5-2 .4M12 16.9q1 1.5 2 .4"/>"""
     else:
         body = f'<path d="{paths[name]}" fill="none" stroke="{color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>'
+    import theme
+
     svg = QSvgRenderer(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>'.encode()
+        theme.css(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>').encode()
     )
     pix = QPixmap(size * 3, size * 3)
     pix.fill(Qt.transparent)

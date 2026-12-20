@@ -21,7 +21,7 @@ from history_ui import write_json
 from image_tools import CHANGES, SHAPES, TURBO, supports_edit
 from lang import tr
 from library import supports_vision
-from model_store import EROS, H3
+from model_store import EROS, H3, is_wan
 from workflow_video import (
     FORMATS,
     RATES,
@@ -174,7 +174,7 @@ def node(kind, x=0, y=0, **values):
                           script_mode="normal", pace="normal", camera="natural", reviews=1),
             "novel": dict(chapters=12, length=LENGTHS[1], words="", llm="", heat=0.7, lang=""),
             "scene_text": dict(parts=["", "", ""]),
-            "long_video": dict(model=H3, size="512x288", frames=90, words="", seed=-1,
+            "long_video": dict(guides={}, only_scene=False, model=H3, size="512x288", frames=90, words="", seed=-1,
                                consistent=True, retries=1, color_match=True, redo=0, steps=0, story_mode="normal"),
             "export": dict(
                 fmt="mp4",
@@ -358,10 +358,13 @@ def clean(flow):
                         or (isinstance(v, list) and all(isinstance(p, str) for p in v))
                     )
                 }
+            elif key == "guides":
+                from scene_guides import clean as clean_guides
+                new[key] = clean_guides(value, SCENES_MAX)
             elif key == "parts":
                 kept = [x[:PART_MAX] for x in value if isinstance(x, str)] if isinstance(value, list) else []
                 new[key] = kept[:SCENES_MAX] or usual
-            elif key in ("consistent", "color_match"):
+            elif key in ("consistent", "color_match", "only_scene"):
                 new[key] = value if isinstance(value, bool) else usual
             elif key in ("redo", "retries", "steps", "reviews"):
                 new[key] = value if type(value) is int and value in allowed[key] else usual
@@ -380,6 +383,13 @@ def clean(flow):
                 new[key] = value if whole else usual
             elif isinstance(value, str):
                 new[key] = value
+        if new["type"] in ("video", "long_video") and is_wan(new["model"]):
+            from video import wan_frames
+            frames = n.get("frames")
+            if type(frames) is int and 5 <= frames <= 10001:
+                new["frames"] = wan_frames(frames)
+            if new["type"] == "video":
+                new["audio"] = False
         found["nodes"].append(new)
     links = flow.get("links")
     for x in links if isinstance(links, list) else []:
@@ -483,8 +493,8 @@ def incoming(flow, n, prompt, written=None):
     return [x.strip() for x in found if x.strip()]
 
 
-def fits(prior, size):
-    """A film can only be joined after a video of its own size, with sound."""
+def fits(prior, size, wan=False):
+    """A film can only be joined after a video of its own size and audio layout."""
     from video import index_video
 
     try:
@@ -493,16 +503,18 @@ def fits(prior, size):
         raise ValueError(tr("이어 만들 영상을 읽지 못했습니다. 하네스에서 만든 AVI를 고르세요."))
     if tuple(found) != tuple(size):
         raise ValueError(tr("이어 만들 영상은 {0}×{1}입니다. '장편 영상'의 해상도를 같게 맞춰 주세요.", *found))
-    if not sound:
+    if wan and sound:
+        raise ValueError("Wan은 무음 AVI에만 이어 만들 수 있습니다.")
+    if not wan and not sound:
         raise ValueError(tr("이어 만들 영상에 소리가 없습니다. 소리가 있는 영상을 고르세요."))
 
 
-def after(prior, made, check=lambda: None):
+def after(prior, made, check=lambda: None, *, overlap=False):
     """The video joined to a film, then the film: one AVI beside the film."""
     from video import join_videos
 
     dest = made.with_name(f"{made.stem}-continued.avi")
-    join_videos([prior, made], dest, check)
+    join_videos([prior, made], dest, check, skip_first={1} if overlap else ())
     return dest
 
 
@@ -529,7 +541,7 @@ def scene_seconds(flow, n):
     for x in flow["links"]:
         target = by_id(flow).get(x["to"])
         if x["from"] == n["id"] and target and target["type"] == "long_video":
-            return max(1, round(new_frames(target["frames"], False) / 24))
+            return max(1, round(new_frames(target["frames"], False, target["model"]) / 24))
     return 4
 
 
@@ -567,6 +579,8 @@ def problem(w, flow, prompt="", source=True):
             if n["type"] == "write" and n["task"] == "free" and not n["words"].strip():
                 return tr("LLM에게 시킬 일을 적으세요."), at
             continue
+        if n["type"] == "hires_video" and is_wan(n["model"]):
+            return "Wan 2.2 I2V는 첫 이미지를 연결한 영상 생성 단계에서 사용하세요.", at
         if n["type"] == "long_video":
             mode = n.get("story_mode", "normal")
             if mode != "normal":
@@ -580,6 +594,13 @@ def problem(w, flow, prompt="", source=True):
             if w.store.missing(n["model"]):
                 return tr("영상 모델이 없습니다. 모델 관리의 영상에서 받으세요."), at
             before, films_in = inputs(flow, n, "image"), inputs(flow, n, "video")
+            if is_wan(n["model"]):
+                g = n.get("guides") or {}
+                if not (before or films_in or g.get("character") or g.get("style")
+                        or g.get("slots", {}).get("1", {}).get("path")):
+                    return "Wan은 시작 이미지를 연결하거나 1번 장면에 기준 이미지를 지정하세요.", at
+                if n.get("steps") == 1:
+                    return "Wan은 자동 또는 2~200스텝을 선택하세요.", at
             if films_in and before:
                 return tr("시작 이미지와 이어 만들 영상 중 하나만 이어 주세요."), at
             if films_in and films_in[0]["type"] == "clip":
@@ -588,7 +609,7 @@ def problem(w, flow, prompt="", source=True):
                 try:
                     from video_local import file
 
-                    fits(file(films_in[0]["path"]), tuple(map(int, n["size"].split("x"))))
+                    fits(file(films_in[0]["path"]), tuple(map(int, n["size"].split("x"))), is_wan(n["model"]))
                 except ValueError as exc:
                     return str(exc), at
             if before and before[0]["type"] == "open" and not before[0]["path"] and not source:
@@ -636,6 +657,11 @@ def problem(w, flow, prompt="", source=True):
         if n["type"] in ("video", "hires_video"):
             if n["model"] not in VIDEO_MODELS:
                 return "영상 모델을 선택하세요.", at
+            if is_wan(n["model"]):
+                if not before:
+                    return "Wan 2.2 I2V에는 시작 이미지를 연결하세요.", at
+                if set(n["options"]) - {"steps"}:
+                    return "Wan 2.2 I2V용으로 영상 설정을 다시 선택하세요.", at
             missing = w.store.missing(n["model"])
             if n["type"] == "video" and inputs(flow, n, "video"):
                 from model_store import supports_ref2va
@@ -709,6 +735,8 @@ def runs_folder(access, flow):
 def run_folder(access, flow, n, *made_from):
     """The parts of one step for these inputs. Other inputs start over."""
     key = hashlib.sha1(json.dumps(made_from, ensure_ascii=False).encode()).hexdigest()[:12]
+    if flow.get("_draft_for"):
+        flow = dict(flow, id=flow["_draft_for"])
     return runs_folder(access, flow) / f"{n['id'][:12]}-{key}"
 
 
@@ -804,7 +832,8 @@ def steps(w, flow, prompt, source, raw, translate, tell):
             if n["task"] == "scenes" and n.get("script_mode","normal") != "normal":
                 target = next((t for t in todo if t["type"]=="long_video"
                                and n in inputs(flow,t,"text")),None)
-                timing = storyboard.durations(n["count"],target["frames"] if target else None)
+                from scene_guides import durations
+                timing = durations(target, n["count"])
                 key = w.writerKey or (getattr(w,"running",None) or {}).get("key") or w.model.currentData()
                 folder = cache(access,run_folder(access,flow,n,storyboard.WRITER_VERSION,
                     text, instruction, timing, look, key, w.writerHeat, n["script_mode"],n["pace"],n["camera"]))
@@ -837,6 +866,8 @@ def steps(w, flow, prompt, source, raw, translate, tell):
         pictures[n["id"]] = out, None, None
         tell("done", n, out, made)
     w.writerKey = w.writerHeat = None
+    if flow.get("_draft_for"):
+        return [pictures[n["id"]][0] for n in todo if n["type"] in WRITERS]
     for n in todo:
         if n["type"] in ("enlarge", "frame", "export", "long_video", *WRITERS):
             continue
@@ -877,7 +908,7 @@ def steps(w, flow, prompt, source, raw, translate, tell):
             first, prior = None, None
             if inputs(flow, n, "video"):  # Go on from the last frame of this video.
                 prior = Path(pictures[inputs(flow, n, "video")[0]["id"]][0])
-                fits(prior, tuple(map(int, n["size"].split("x"))))
+                fits(prior, tuple(map(int, n["size"].split("x"))), is_wan(n["model"]))
                 first = frame_image(prior, "last")
             elif before:
                 path, data, _ = pictures[before[0]["id"]]
@@ -905,7 +936,8 @@ def steps(w, flow, prompt, source, raw, translate, tell):
             if mode != "normal":
                 default_key = (getattr(w, "running", None) or {}).get("key") or w.model.currentData()
                 key = story_writer(flow, n, default_key)
-                seconds = storyboard.durations(len(lines), n["frames"])
+                from scene_guides import durations
+                seconds = durations(n, len(lines))
                 context = " ".join(x for x in [common, *shared] if x)
                 folder = cache(access, run_folder(access, flow, n, storyboard.VERSION, lines,
                                                  seconds, context, key, look))
@@ -928,11 +960,22 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                         return format_scene(storyboard.refine(w, key, frame, previous, plan[index], seconds[index], direction))
                     options["adjust"] = adjust
             scenes = [format_scene(line) for line in lines]
+            guides = n.get("guides")
+            if guides:
+                from scene_guides import signature
+                shared_signature, slots = signature(guides, len(scenes))
+                extra += ("scene-guides-v1", shared_signature)
+                options["slot_hashes"] = slots
+                options["guides"] = guides
+                if mode == "precise" and n.get("consistent"):
+                    options["audit_key"] = key
+            if options.get("redo") and n.get("only_scene"):
+                options["only_scene"] = True
             custom_steps = n.get("steps", 0)
             if custom_steps and custom_steps != default_steps(n["model"]):
                 extra += ("steps", custom_steps)
             keep = run_folder(access, flow, n, n["model"], scenes, n["size"], n["frames"], n["seed"], look, *extra)
-            if n.get("consistent") or mode != "normal":
+            if guides or n.get("consistent") or mode != "normal":
                 keep = cache(access, keep)
             if custom_steps:
                 options["steps"] = custom_steps
@@ -943,7 +986,8 @@ def steps(w, flow, prompt, source, raw, translate, tell):
                 keep, **options,
             )  # fmt: skip
             if prior is not None:
-                made = after(prior, made, w.check)
+                custom_start = (guides or {}).get("slots", {}).get("1", {}).get("path")
+                made = after(prior, made, w.check, overlap=is_wan(n["model"]) and not custom_start)
             pictures[n["id"]] = made, None, None
             tell("done", n, made, str(keep) if n.get("consistent") or mode != "normal" else "")
             continue

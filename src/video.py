@@ -1,4 +1,4 @@
-"""Local H3 video generation with stable-diffusion.cpp."""
+"""Local H3 and Wan 2.2 I2V generation with stable-diffusion.cpp."""
 
 import struct
 from datetime import datetime
@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from lang import tr
-from model_store import EROS, MODELS, is_turbo
+from model_store import EROS, MODELS, is_turbo, is_wan
 
 FPS = 24  # What the H3 models are made for.
 # H3 decodes 5 + 17n frames, so arbitrary durations round up.
@@ -19,12 +19,19 @@ SIZES = (
 )  # fmt: skip
 
 
+WAN_FRAMES = (9, 25, 49, 73, 81, 97, 121)
+
+
+def wan_frames(count):
+    return 1 + 4 * ((max(5, count) + 2) // 4)
+
+
 def length_name(count):
     return tr("{0}초", f"{count / FPS:.2f}")
 
 
 def clip_name(folder, model, seed):
-    tag = "10Eros" if model == EROS else "H3"
+    tag = "Wan22" if is_wan(model) else "10Eros" if model == EROS else "H3"
     return folder / f"{tag}_{datetime.now():%Y%m%d_%H%M%S_%f}_{seed}.avi"
 
 
@@ -57,6 +64,19 @@ def frame_image(path, at):
 def arguments(
     root, model, prompt, size, frames, seed, output, initial=None, audio=True
 ):
+    if is_wan(model):
+        if initial is None:
+            raise ValueError("Wan 2.2 I2V에는 첫 이미지가 필요합니다.")
+        high, low, encoder, vae = (str(root / f["dest"]) for f in MODELS[model]["files"])
+        return [
+            "-M", "vid_gen", "--diffusion-model", low, "--high-noise-diffusion-model", high,
+            "--t5xxl", encoder, "--vae", vae, "--init-img", str(initial),
+            "-W", str(size[0]), "-H", str(size[1]), "--video-frames", str(wan_frames(frames)),
+            "--fps", str(FPS), "--steps", "2", "--high-noise-steps", "2",
+            "--cfg-scale", "1", "--sampling-method", "euler", "--scheduler", "simple",
+            "--flow-shift", "5", "-p", prompt, "-s", str(seed), "--rng", "cpu",
+            "--mmap", "--offload-to-cpu", "--max-vram", "-1", "--vae-tiling", "-o", str(output),
+        ]
     dit, vae, sound, connector, llm, vision = (
         str(root / f["dest"]) for f in MODELS[model]["files"]
     )
@@ -149,7 +169,7 @@ def valid_video(path, size, frames, audio=False):
         return False
 
 
-def join_videos(sources, dest, check=lambda: None):
+def join_videos(sources, dest, check=lambda: None, *, skip_first=()):
     """One AVI from several of the same size and sound, as sd-cli writes them."""
     found = [index_video(p) for p in sources]
     if len({(size, sound) for size, _, sound in found}) != 1:
@@ -174,14 +194,17 @@ def join_videos(sources, dest, check=lambda: None):
             spots.append(dmlh + 8)
         return [(x, struct.unpack_from("<I", head, x)[0]) for x in spots]
 
-    totals = [sum(c[i][1] for c in map(counts, heads)) for i in range(len(counts(header)))]
+    if skip_first and found[0][2]:
+        raise ValueError("Frame skipping requires silent clips")
+    totals = [sum(c[i][1] for c in map(counts, heads)) - len(skip_first) for i in range(len(counts(header)))]
     for (spot, _), total in zip(counts(header), totals):
         struct.pack_into("<I", header, spot, total)
     with dest.open("wb") as out:
         out.write(header)
         movi = end
         index = bytearray()
-        for path in sources:
+        for i, path in enumerate(sources):
+            skip = i in skip_first
             check()
             with path.open("rb") as src:
                 length = path.stat().st_size
@@ -192,6 +215,9 @@ def join_videos(sources, dest, check=lambda: None):
                         break
                     data = src.read(n)
                     src.seek(n % 2, 1)
+                    if skip and kind == b"00dc":
+                        skip = False
+                        continue
                     if kind not in (b"00dc", b"01wb"):
                         continue
                     index.extend(struct.pack("<4sIII", kind, 16, out.tell() - movi, n))

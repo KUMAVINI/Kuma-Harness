@@ -106,6 +106,13 @@ def template(d, key):
             minute = key == "minute"
             writer = add("write", 1, count=14 if minute else 6)
             select = add("long_video", 2, frames=124 if minute else 90)
+            from model_store import is_wan
+            if is_wan(select["model"]):
+                select["frames"] = 105 if minute else 81
+                if page.source is not None:
+                    wire(add("open", 1, 190), select, "image")
+                else:
+                    tip += " Wan은 장면별 기준 이미지에서 1번 장면에 이미지를 지정하세요."
             wire(ask, writer, "text")
             wire(writer, select, "text")
             output(select, 3)
@@ -146,10 +153,15 @@ def edit_number(d, n, key, title, low, high):
         from long_video import default_steps
 
         box.setSpecialValueText(tr("자동 · {0}스텝", default_steps(n["model"])))
-        box.setToolTip(tr("1~200스텝을 입력하세요. 0은 모델 기본값입니다. 모든 장면과 재시도에 적용됩니다."))
+        from model_store import is_wan
+        box.setToolTip("자동 또는 2~200스텝" if is_wan(n["model"]) else tr("1~200스텝을 입력하세요. 0은 모델 기본값입니다. 모든 장면과 재시도에 적용됩니다."))
 
     def update():
-        value = aligned(box.value()) if key == "frames" else box.value()
+        value = box.value()
+        if key == "frames":
+            from video import wan_frames
+            from model_store import is_wan
+            value = wan_frames(value) if is_wan(n["model"]) else aligned(value)
         box.setValue(value)
         if value != n[key]:
             d.mark()
@@ -166,6 +178,21 @@ def edit_number(d, n, key, title, low, high):
 
 
 def video_fields(d, n):
+    from model_store import is_wan
+    if is_wan(n["model"]):
+        d.hint("Wan 2.2 I2V · 시작 이미지 필수 · 무음 · 24 FPS")
+        edit_number(d, n, "frames", tr("프레임 직접 입력 · 자동 올림"), 5, 10001)
+        edit_number(d, n, "seed", tr("시드"), -1, 2147483647)
+        box = QSpinBox()
+        box.setRange(2, 200)
+        box.setValue(n["options"].get("steps", 4))
+        def update_steps(value):
+            d.mark()
+            n["options"] = {"steps": value}
+            d.refresh()
+        box.valueChanged.connect(update_steps)
+        d.field("High + Low 총 스텝", box)
+        return
     edit_number(d, n, "frames", tr("프레임 직접 입력 · 자동 올림"), 22, 10001)
     edit_number(d, n, "seed", tr("시드"), -1, 2147483647)
     if n["type"] == "hires_video":
@@ -217,7 +244,7 @@ def video_fields(d, n):
             size=f"{size[0]}x{size[1]}",
             seed=page.seed.value(),
             frames=frames,
-            audio=page.audio.isChecked(),
+            audio=page.audio.isChecked() and not is_wan(page.model.currentText()),
             options=opts,
         )
         d.redraw(n["id"])

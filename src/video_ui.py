@@ -1,4 +1,4 @@
-"""Video studio for the local H3 family."""
+"""Local video studio for MiniMax H3 and Wan 2.2 I2V."""
 
 import re
 import secrets
@@ -31,9 +31,9 @@ from PySide6.QtWidgets import (
 
 from interface import Combo, Switch, btn, frame, label
 from lang import tr
-from model_store import EROS, H3, is_turbo
+from model_store import EROS, H3, is_turbo, is_wan
 from video import (
-    FRAMES,
+    FRAMES, WAN_FRAMES,
     SIZES,
     arguments,
     clip_name,
@@ -172,11 +172,13 @@ class VideoPage(QWidget):
         def heading(text, hint=""):
             """A step of the settings, with a line on what it does."""
             settings.addSpacing(6)
-            settings.addWidget(label(text, "section"))
+            title = label(text, "section")
+            settings.addWidget(title)
             if hint:
                 words = label(hint, "muted")
                 words.setWordWrap(True)
                 settings.addWidget(words)
+                return title, words
 
         heading(tr("모델"))
         self.model = Combo()
@@ -189,13 +191,13 @@ class VideoPage(QWidget):
                 self.model.setCurrentText(EROS)
         from model_store import custom_videos
 
-        self.model.addItems(custom_videos())
+        self.model.addItems([name for name in custom_videos() if not w.store.missing(name)])
         pick = QHBoxLayout()
         pick.setSpacing(6)
         pick.addWidget(self.model, 1)
         self.addModel = btn("+", self.add_model, kind="soft")
         self.addModel.setFixedWidth(40)
-        self.addModel.setToolTip(tr("MiniMax H3 기반 영상 모델 파일(.safetensors)을 추가합니다."))
+        self.addModel.setToolTip(tr("MiniMax H3 또는 Wan 2.2 I2V GGUF 모델 추가"))
         pick.addWidget(self.addModel)
         settings.addLayout(pick)
 
@@ -243,7 +245,7 @@ class VideoPage(QWidget):
         self.audio.setChecked(True)
         settings.addWidget(self.audio)
 
-        heading(
+        self.firstTitle, self.firstHint = heading(
             tr("시작 이미지 · 선택"),
             tr("넣으면 이 이미지에서 영상이 시작됩니다. 없으면 설명만으로 만듭니다."),
         )
@@ -310,8 +312,18 @@ class VideoPage(QWidget):
         self.detail.setWordWrap(True)
         self.detail.setToolTip(tr("단계 수 · 샘플러 · 스케줄러"))
         mv.addWidget(self.detail)
-        mv.addWidget(btn(tr("세부 설정 · 대기열"), lambda: Advanced(self).exec(), "settings", "soft"))
-        mv.addWidget(btn(tr("엔진 도구 · DGL"), self.workbench, "terminal", "flat"))
+        self.advancedButton = btn(tr("세부 설정 · 대기열"), lambda: Advanced(self).exec(), "settings", "soft")
+        mv.addWidget(self.advancedButton)
+        self.wanSteps = QSpinBox()
+        self.wanSteps.setRange(2, 200)
+        self.wanSteps.setPrefix("총 생성 스텝  ")
+        self.wanSteps.setValue(4)
+        self.wanSteps.editingFinished.connect(self.save_wan_steps)
+        self.wanSteps.hide()
+        mv.addWidget(self.wanSteps)
+        self.wanActive = False
+        self.workbenchButton = btn(tr("엔진 도구 · DGL"), self.workbench, "terminal", "flat")
+        mv.addWidget(self.workbenchButton)
         self.more.hide()
         settings.addWidget(self.more)
         self.export_button = btn(
@@ -663,6 +675,38 @@ class VideoPage(QWidget):
         self.profiles.get(self.model.currentText(), {}).pop("ref-image", None)
         self.summary()
 
+    def save_wan_steps(self):
+        from video_local import save_profile
+        model = self.model.currentText()
+        if is_wan(model):
+            settings = {"steps": self.wanSteps.value()}
+            self.profiles[model] = settings
+            self.summary()
+            try:
+                save_profile(self.profile_path, model, settings)
+            except OSError as error:
+                self.info.setText(str(error))
+
+    def configure_family(self):
+        wan = is_wan(self.model.currentText())
+        if wan != self.wanActive:
+            self.wanActive = wan
+            self.duration.clear()
+            for frames in WAN_FRAMES if wan else FRAMES:
+                self.duration.addItem(length_name(frames), frames)
+            self.duration.setCurrentIndex(1 if wan else 0)
+            self.audio.setVisible(not wan)
+            self.refButton.setVisible(not wan)
+            self.refVideoButton.setVisible(not wan)
+            self.advancedButton.setVisible(not wan)
+            self.workbenchButton.setVisible(not wan)
+            self.wanSteps.setVisible(wan)
+            self.firstTitle.setText("시작 이미지 · 필수" if wan else tr("시작 이미지 · 선택"))
+            self.firstHint.setText("Wan 2.2 I2V · 첫 이미지에서 시작하는 무음 영상입니다." if wan else
+                                   tr("넣으면 이 이미지에서 영상이 시작됩니다. 없으면 설명만으로 만듭니다."))
+        if wan:
+            self.wanSteps.setValue(self.options().get("steps", 4))
+
     def summary(self):
         o = self.options()
         count = len(o.get("ref-image", []))
@@ -673,6 +717,10 @@ class VideoPage(QWidget):
         self.dropRefVideos.setVisible(bool(clips))
         n = o.get("frames", 0)
         self.duration.setEnabled(not n)
+        if self.wanActive:
+            steps = self.wanSteps.value()
+            self.detail.setText(f"High {steps//2} + Low {steps-steps//2} · Euler / Simple · CFG 1")
+            return
         steps = o.get("steps", 8 if is_turbo(self.model.currentText()) else 20)
         parts = [
             tr("{0}단계", steps),
@@ -707,6 +755,7 @@ class VideoPage(QWidget):
         return files
 
     def refresh(self):
+        self.configure_family()
         self.summary()
         if self.process is not None:
             return
@@ -820,14 +869,61 @@ class VideoPage(QWidget):
         from model_store import inspect_h3
 
         path, _ = QFileDialog.getOpenFileName(
-            self, tr("영상 모델 추가"), "", tr("영상 모델 (*.safetensors)")
+            self, tr("영상 모델 추가"), "", tr("영상 모델 (*.safetensors *.gguf)")
         )
         if not path:
             return
         try:
-            self.register_h3(path, inspect_h3(path), self)
+            if Path(path).suffix.lower() == ".gguf":
+                from library import inspect_model
+                info = inspect_model(Path(path), self.w.store.root)
+                if info["kind"] != "video":
+                    raise ValueError("영상용 GGUF 파일을 선택하세요.")
+            else:
+                info = inspect_h3(path)
+            self.register_video(path, info, self)
         except (OSError, ValueError, struct.error) as e:
             QMessageBox.warning(self, tr("영상 모델 추가"), str(e) or tr("MiniMax H3 영상 모델 파일이 아닙니다."))
+
+    def register_video(self, path, info, parent):
+        if info.get("family") == "wan":
+            from model_store import MODELS, add_wan
+            from PySide6.QtWidgets import QInputDialog
+
+            selected = Path(path).resolve()
+            for name, entry in MODELS.items():
+                if is_wan(name) and any(Path(f["dest"]) == selected for f in entry["files"][:2]):
+                    if not self.w.store.missing(name):
+                        self.model.setCurrentText(name)
+                        return True
+            high, low = (None, selected) if "low" in selected.stem.lower() else (selected, None)
+            folder = self.w.store.root / "Image"
+            def pick(title, base, pattern):
+                return QFileDialog.getOpenFileName(parent, title, str(base), pattern)[0]
+
+            if high is None:
+                high = pick("Wan 2.2 I2V · High 선택", selected.parent, "GGUF (*.gguf)")
+            else:
+                low = pick("Wan 2.2 I2V · Low 선택", selected.parent, "GGUF (*.gguf)")
+            if not high or not low:
+                return False
+            encoder = pick("UMT5-XXL 선택", folder / "wan22", "Model (*.gguf *.safetensors)")
+            if not encoder:
+                return False
+            vae = pick("Wan 2.1 VAE 선택", folder / "krea2", "VAE (*.safetensors)")
+            if not vae:
+                return False
+            name, ok = QInputDialog.getText(parent, "Wan 2.2 I2V", tr("표시 이름"), text=selected.stem[:60])
+            if not ok or not name.strip():
+                return False
+            name = name.strip()
+            if self.w.model.findText(name) >= 0 or self.w.artModel.findText(name) >= 0:
+                raise ValueError(tr("같은 이름의 모델이 있습니다. 다른 이름을 쓰세요."))
+            add_wan(name, high, low, encoder, vae)
+            self.model.addItem(name)
+            self.model.setCurrentText(name)
+            return True
+        return self.register_h3(path, info, parent)
 
     def register_h3(self, path, info, parent):
         """One registration path for the model manager and Video Studio."""
@@ -914,6 +1010,9 @@ class VideoPage(QWidget):
         store = self.w.store
         if self.process is not None:
             return
+        if self.missing() and is_wan(model):
+            self.info.setText("Wan 파일 확인 · " + ", ".join(Path(f["dest"]).name for f in self.missing()))
+            return
         if self.missing():
             from model_store import offered
 
@@ -937,7 +1036,11 @@ class VideoPage(QWidget):
         if self.w.busy or self.w.waiting:
             self.info.setText(tr("현재 작업이 끝나면 영상을 만들 수 있습니다."))
             return
-        self.settings = self.options().copy()
+        if is_wan(model) and self.source is None:
+            self.info.setText("Wan 2.2 I2V · 먼저 시작 이미지를 선택하세요.")
+            return
+        self.settings = {"steps": self.wanSteps.value()} if is_wan(model) else self.options().copy()
+        self.with_audio = not is_wan(model) and self.audio.isChecked()
         try:
             self.queue = plan(prompt, self.settings)
             if self.settings.get("join") and len(self.queue) > 1:
@@ -1011,7 +1114,7 @@ class VideoPage(QWidget):
             self.number,
             self.output,
             initial,
-            self.audio.isChecked(),
+            self.with_audio,
         )
         try:
             args = modify(
@@ -1106,7 +1209,7 @@ class VideoPage(QWidget):
             and code == 0
             and status == QProcess.NormalExit
             and native != self.dimensions
-            and valid_video(self.output, native, self.frames, self.audio.isChecked())
+            and valid_video(self.output, native, self.frames, self.with_audio)
         ):
             self.info.setText(tr("영상 크기를 맞추는 중"))
             self.cropped = self.output.with_name("cropped.avi")
@@ -1150,7 +1253,7 @@ class VideoPage(QWidget):
                 code == 0
                 and status == QProcess.NormalExit
                 and valid_video(
-                    self.output, self.dimensions, self.frames, self.audio.isChecked()
+                    self.output, self.dimensions, self.frames, self.with_audio
                 )
             ):
                 dest = clip_name(self.folder, self.model.currentText(), self.number)

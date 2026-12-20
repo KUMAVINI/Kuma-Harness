@@ -1,4 +1,5 @@
-"""Long videos from short scenes. Each scene after the first starts from the
+"""Long videos from short scenes. Wan uses the last image for continuation.
+Each H3 scene after the first starts from the
 last 22 frames of the one before, picture and sound, so the cut does not show.
 
 This is the shared-latent overlap of the engine's minimax-h3-av-continuation
@@ -15,7 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from lang import tr
-from model_store import MODELS, is_turbo, supports_ref2va
+from model_store import MODELS, is_turbo, is_wan, supports_ref2va
 from video import (
     clip_name,
     crop_video,
@@ -182,6 +183,8 @@ fn main(prompt) {
 
 
 def default_steps(model):
+    if is_wan(model):
+        return 4
     return 8 if is_turbo(model) else 20
 
 
@@ -191,13 +194,13 @@ def carried(frames, requested=OVERLAP):
     return max(0, 5 + 17 * ((limit - 5) // 17))
 
 
-def new_frames(frames, first):
+def new_frames(frames, first, model=None):
     """Frames a scene adds to the film."""
-    return frames if first else frames - carried(frames)
+    return frames if first else frames - (1 if is_wan(model) else carried(frames))
 
 
-def total_frames(frames, scenes):
-    return frames + (scenes - 1) * new_frames(frames, False) if scenes else 0
+def total_frames(frames, scenes, model=None):
+    return frames + (scenes - 1) * new_frames(frames, False, model) if scenes else 0
 
 
 def scenes_in(texts):
@@ -212,13 +215,33 @@ def scenes_in(texts):
 
 
 def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: None, keep=None, *,
-         retries=None, color_match=False, redo=0, steps=0, adjust=None):
+         retries=None, color_match=False, redo=0, steps=0, adjust=None, guides=None, only_scene=False, audit_key=None, slot_hashes=None):
     """Make the scenes one after another and join them. Runs on the work thread.
 
     With a keep folder every finished scene stays there, so running again with the
     same scenes goes on from the first scene that is not done yet."""
     from workflow_video import execute
     from continuity import assess, match_color
+    from scene_guides import cuts
+    from vision import read_image
+
+    guides = guides or {}
+    common = [guides[k] for k in ("character", "style") if guides.get(k)]
+    wan = is_wan(model)
+    skip = set()
+    if wan:
+        from video import arguments, wan_frames
+        from video_local import modify
+        frames = wan_frames(frames)
+        if steps == 1:
+            raise ValueError("Wan은 최소 2스텝이 필요합니다.")
+        for i in range(len(scenes)):
+            slot = guides.get("slots", {}).get(str(i+1), {})
+            if i and not cuts(slot, model):
+                skip.add(i)
+            elif not (slot.get("path") or common or (not i and first is not None)):
+                raise ValueError(f"Wan 장면 {i+1}에 시작 이미지를 지정하세요.")
+    strength = guides.get("strength", 100)
 
     root, folder = w.store.root, w.videos.folder
     native = engine_size(size)
@@ -233,6 +256,9 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
         take = keep / "revision.txt"
         if take.exists():
             revision = int(take.read_text("utf8"))
+        if slot_hashes is not None:
+            from scene_guides import update_slots
+            update_slots(keep, slot_hashes, redo, only_scene, len(scenes))
         if redo:
             # The scene before the redone ones must exist, with or without a joined film:
             # a run may have made every scene and stopped before joining them.
@@ -240,7 +266,9 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                 raise ValueError(tr("같은 입력과 설정으로 먼저 전체 영상을 만드세요."))
             # Invalidate dependent checkpoints before clearing the completion marker.
             # The previous exported film remains untouched.
-            for index in range(redo - 1, len(scenes)):
+            if only_scene and not all((keep / str(j) / "done").is_file() for j in range(len(scenes)) if j != redo-1):
+                raise ValueError("한 장면만 교체하려면 같은 설정으로 전체 장면을 먼저 완성하세요.")
+            for index in range(redo - 1, redo if only_scene else len(scenes)):
                 (keep / str(index) / "done").unlink(missing_ok=True)
             if redo == 1 and first is None:
                 (keep / "anchor.png").unlink(missing_ok=True)
@@ -259,22 +287,26 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
     with place as temp:
         temp, made, previous, look = Path(temp), [], None, None
         anchor = temp / "anchor.png"  # The film's first picture, for every scene.
+        if first is None and common:
+            first = read_image(common[0], 2048)
         if first is not None:
             look = temp / "first.png"
             if not fill_frame(first, native).save(str(look), "PNG"):
                 raise RuntimeError(tr("첫 이미지를 저장할 수 없습니다."))
-            shutil.copyfile(look, anchor)
+            if not guides.get("slots", {}).get("1", {}).get("path"):
+                shutil.copyfile(look, anchor)
         for i, text in enumerate(scenes):
             w.check()
             part = temp / str(i)
-            done = [part / x for x in ("done", "scene.npy", "last.png")]
+            done = [part / x for x in (("done", "last.png") if wan else ("done", "scene.npy", "last.png"))]
             if keep and all(x.is_file() for x in done):  # Made in an earlier run.
                 out = part / "cropped.avi"
                 if not out.is_file() and native == size:
                     out = part / "scene.avi"
                 if out.is_file():
                     made.append(out)
-                    previous, look = part / "scene.npy", part / "last.png"
+                    look = part / "last.png"
+                    previous = look if wan else part / "scene.npy"
                     if not anchor.is_file():
                         frame_image(part / "scene.avi", "first").save(str(anchor), "PNG")
                     continue
@@ -282,6 +314,11 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
             w.bus.event.emit(
                 "stage", w.stepMark + tr("장편 영상 · 장면 {0}/{1}", i + 1, len(scenes))
             )
+            slot = guides.get("slots", {}).get(str(i + 1), {})
+            scene_path = slot.get("path")
+            cut = bool(i and cuts(slot, model))
+            if cut:
+                previous = look = None
             if adjust and previous:
                 previous_text = previous.parent / "prompt.txt"
                 prior = previous_text.read_text("utf8") if previous_text.exists() else scenes[i - 1]
@@ -290,6 +327,22 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
             if part.exists():  # Stopped half way.
                 shutil.rmtree(part)
             part.mkdir()
+            refs = list(dict.fromkeys(common))
+            if scene_path and previous:
+                if scene_path not in refs:
+                    refs.append(scene_path)
+            elif scene_path or (cut and common):
+                source_path = scene_path or common[0]
+                look = part / "guide.png"
+                if not fill_frame(read_image(source_path, 2048), native).save(str(look), "PNG"):
+                    raise RuntimeError("장면 기준 이미지를 저장할 수 없습니다.")
+                if source_path in refs:
+                    refs.remove(source_path)
+                if i == 0:
+                    shutil.copyfile(look, anchor)
+            if not common and previous and anchor.is_file() and guides:
+                refs.insert(0, str(anchor))
+            ref_args = dict(references=refs, strength=strength) if refs and supports_ref2va(model) else {}
             (part / "prompt.txt").write_text(text, "utf8")
             out, latent = part / "scene.avi", part / "scene.npy"
             w.errorLog = folder / "long-video.log"
@@ -304,33 +357,45 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                         "장면 {0} · 화면 변화가 커서 다시 생성 중 ({1}/{2})", i + 1, attempt, retries))
                 scene_seed = (seed + i + revision + attempt * 104729) % 2147483648
                 candidate = trial / "scene.avi"
-                args = scene_args(
-                    root, model, text, native, frames, scene_seed,
-                    candidate, trial / "scene.npy", previous, look, folder=trial, steps=steps,
-                    anchor=anchor if anchor.is_file() else None,
-                    anchor_seed=seed if retries is not None else None,
-                )
+                if wan:
+                    args = arguments(root, model, text, native, frames, scene_seed, candidate, look, False)
+                    args = modify(args, root, model, dict(steps=steps or 4), trial, native)
+                else:
+                    args = scene_args(
+                        root, model, text, native, frames, scene_seed,
+                        candidate, trial / "scene.npy", previous, look, folder=trial, steps=steps,
+                        anchor=anchor if anchor.is_file() else None,
+                        anchor_seed=seed if retries is not None else None, **ref_args,
+                    )
                 execute(w, [str(root / "Image/sd-cli.exe")] + args, root / "Image")
-                length = new_frames(frames, i == 0)
-                if not valid_video(candidate, native, length, True):
+                length = frames if wan else new_frames(frames, previous is None)
+                if not valid_video(candidate, native, length, not wan):
                     if best is not None:
                         break
                     raise RuntimeError(
                         tr("장면 {0}을 만들지 못했습니다. 해상도나 길이를 줄여 보세요.", i + 1)
                     )
-                if retries is None or not previous:
+                compare = scene_path or guides.get("character") or guides.get("style")
+                if retries is None or not (previous or (audit_key and compare)):
                     break
-                metrics = assess(candidate, look, anchor, length)
+                metrics = assess(candidate, look, anchor, length) if previous else {"score": 0}
+                if audit_key and compare:
+                    from scene_guides import audit
+                    issues = audit(w, audit_key, i, compare, candidate, text)
+                    metrics["issues"] = issues
+                    if issues:
+                        metrics["score"] += 1 + len(issues) / 4
                 checks.append(dict(seed=scene_seed, **metrics))
                 if best is None or metrics["score"] < checks[best]["score"]:
                     best = attempt
                     if attempt:
-                        for name in ("scene.avi", "scene.npy"):
-                            (trial / name).replace(part / name)
-                        scene_args(
-                            root, model, text, native, frames, scene_seed, out, latent,
-                            previous, look, folder=part, anchor=anchor, anchor_seed=seed, steps=steps,
-                        )
+                        (trial / "scene.avi").replace(out)
+                        if not wan:
+                            (trial / "scene.npy").replace(latent)
+                            scene_args(
+                                root, model, text, native, frames, scene_seed, out, latent,
+                                previous, look, folder=part, anchor=anchor if anchor.is_file() else None, anchor_seed=seed, steps=steps, **ref_args,
+                            )
                 if attempt:
                     shutil.rmtree(trial)
                 if metrics["score"] <= 1:
@@ -338,7 +403,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
             if checks:
                 (part / "quality.json").write_text(
                     json.dumps(dict(selected=best, attempts=checks), indent=2), "utf8")
-            transform = match_color(made[-1], out) if color_match and made else None
+            transform = match_color(made[-1], out) if color_match and made and not cut else None
             look = part / "last.png"
             if not frame_image(out, "last").save(str(look), "PNG"):
                 raise RuntimeError(tr("이미지 변환 실패"))
@@ -351,9 +416,9 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                 out = cropped
             (part / "done").write_text("", "utf8")
             made.append(out)
-            previous = latent
+            previous = look if wan else latent
         dest = clip_name(folder, model, seed)
-        join_videos(made, dest, w.check)
+        join_videos(made, dest, w.check, skip_first=skip)
         if keep:
             (keep / "film.txt").write_text(str(dest), "utf8")
         return dest
@@ -390,7 +455,7 @@ def script(previous=None, first_frame=None, anchor=None):
     return HEAD + START.replace("FIRST", PICTURE).replace(free, HELD).replace(noise, "add_noise(predict, held,")
 
 
-def scene_args(root, model, prompt, size, frames, seed, out, latent, previous=None, first_frame=None, steps=None, folder=None, anchor=None, anchor_seed=None):  # fmt: skip
+def scene_args(root, model, prompt, size, frames, seed, out, latent, previous=None, first_frame=None, steps=None, folder=None, anchor=None, anchor_seed=None, references=(), strength=100):  # fmt: skip
     """sd-cli arguments for one scene. The script is written into folder."""
     paths = [(root / f["dest"]).as_posix() for f in MODELS[model]["files"]]
     values = dict(
@@ -411,10 +476,13 @@ def scene_args(root, model, prompt, size, frames, seed, out, latent, previous=No
         values["previous_path"] = Path(previous).as_posix()
     if first_frame:
         values["first_frame_path"] = Path(first_frame).as_posix()
-    anchor = anchor if previous and supports_ref2va(model) else None  # Needs a Ref2VA model.
+    anchor = anchor if previous and not references and supports_ref2va(model) else None  # Needs a Ref2VA model.
     if anchor:
         values["anchor_path"] = Path(anchor).as_posix()
     text = script(previous, first_frame, anchor)
+    if references and supports_ref2va(model):
+        from scene_guides import reference_script
+        text = reference_script(text, references, strength, seed if anchor_seed is None else anchor_seed)
     if anchor and anchor_seed is not None:
         # Only the reference encoder uses a fixed seed. Motion still has fresh noise.
         text = text.replace(ANCHORED, ANCHORED.replace("seed = seed", f"seed = {anchor_seed}"))

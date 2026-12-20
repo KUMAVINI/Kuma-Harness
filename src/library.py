@@ -196,7 +196,10 @@ def inspect_model(p, root):
     p = p.resolve(strict=True)
     ext = p.suffix.lower()
     record = {"path": str(p), "kind": "", "id": uuid.uuid4().hex}
-    if ext == ".gguf" and gguf_architecture(p).startswith("qwen_image"):
+    architecture = gguf_architecture(p).lower() if ext == ".gguf" else ""
+    if architecture == "wan":
+        return dict(record, kind="video", family="wan", name=p.stem)
+    if architecture.startswith("qwen_image"):
         folder = root / "Image/qwen-image"
         if not all((folder / f).is_file() for f in QWEN_IMAGE.values()):
             raise ValueError(
@@ -787,7 +790,7 @@ def library_panel(w, dlg):
         try:
             e = inspect_model(Path(path), catalog.root)
             if e["kind"] == "video":
-                if w.videos.register_h3(e["path"], e, dlg):
+                if w.videos.register_video(e["path"], e, dlg):
                     reload_items()
                     w.status.setText(w.videos.info.text())
                 return

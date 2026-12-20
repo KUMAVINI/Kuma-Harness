@@ -87,6 +87,15 @@ def modify(args, root, model, o, target, size):
     def add(key, value):
         args.extend(["--" + key, str(value)])
 
+    from model_store import is_wan
+    if is_wan(model):
+        steps = int(o.get("steps", 4))
+        if not 2 <= steps <= 200:
+            raise ValueError("Wan 생성 단계는 2~200 사이로 선택하세요.")
+        replace("high-noise-steps", steps // 2)
+        replace("steps", steps - steps // 2)
+        return args
+
     if o.get("checkpoint"):
         replace("diffusion-model", file(o["checkpoint"]))
     for k in ("steps", "cfg-scale", "rng", "max-vram"):

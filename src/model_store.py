@@ -544,6 +544,36 @@ def add_video(path, name, turbo, save=True, *, ref2va=None):
             raise
 
 
+def is_wan(name):
+    return MODELS.get(name, {}).get("family") == "wan22-i2v"
+
+
+def add_wan(name, high, low, encoder, vae, *, save=True):
+    """Keep both experts and shared components as user-owned file references."""
+    paths = [Path(p) for p in (high, low, encoder, vae)]
+    if name in MODELS or not name.strip():
+        raise ValueError("이미 등록된 모델 이름입니다.")
+    if any(not p.is_absolute() for p in paths) or len(set(paths)) != 4:
+        raise ValueError("High, Low, UMT5, VAE 파일을 각각 선택하세요.")
+    if save:
+        from library import gguf_architecture
+        if any(not p.is_file() for p in paths):
+            raise ValueError("Wan 2.2 구성 파일이 빠졌습니다.")
+        if any(gguf_architecture(p) != "wan" for p in paths[:2]):
+            raise ValueError("Wan High와 Low GGUF를 확인하세요.")
+    files = [dict(url="", dest=str(p), size=p.stat().st_size if p.is_file() else -1, sha256=None)
+             for p in paths]
+    MODELS[name] = dict(kind="video", family="wan22-i2v", custom=True, listed=False,
+                        turbo=False, ref2va=False, files=files,
+                        about="Wan 2.2 I2V · High + Low · UMT5-XXL · Wan 2.1 VAE")
+    if save:
+        try:
+            save_videos()
+        except OSError:
+            del MODELS[name]
+            raise
+
+
 def remove_video(name):
     if MODELS.get(name, {}).get("custom"):
         del MODELS[name]
@@ -555,10 +585,14 @@ def custom_videos():
 
 
 def save_videos():
-    kept = [
-        dict(name=x, path=MODELS[x]["files"][0]["dest"], turbo=MODELS[x]["turbo"], ref2va=supports_ref2va(x))
-        for x in custom_videos()
-    ]
+    kept = []
+    for name in custom_videos():
+        model = MODELS[name]
+        if is_wan(name):
+            kept.append(dict(name=name, family=model["family"], paths=[f["dest"] for f in model["files"]]))
+        else:
+            kept.append(dict(name=name, path=model["files"][0]["dest"], turbo=model["turbo"],
+                             ref2va=supports_ref2va(name)))
     tmp = VIDEO_LIST.with_suffix(".tmp")
     tmp.write_text(json.dumps(kept, ensure_ascii=False, indent=1), "utf8")
     tmp.replace(VIDEO_LIST)
@@ -571,8 +605,13 @@ def load_videos():
         return
     for x in kept if isinstance(kept, list) else []:
         try:
+            if isinstance(x, dict) and x.get("family") == "wan22-i2v":
+                paths = x.get("paths")
+                if isinstance(paths, list) and len(paths) == 4:
+                    add_wan(str(x["name"]), *paths, save=False)
+                continue
             name, path, turbo = str(x["name"]), str(x["path"]), bool(x["turbo"])
-        except (KeyError, TypeError):
+        except (KeyError, TypeError, ValueError, OSError):
             continue
         if name and name not in MODELS:
             add_video(path, name, turbo, save=False, ref2va=x.get("ref2va"))

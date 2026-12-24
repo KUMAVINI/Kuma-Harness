@@ -49,7 +49,13 @@ foreach ($pkg in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'downloads.j
     if ((Get-FileHash -LiteralPath $archive).Hash -ne $pkg.sha256) { throw 'SHA-256 mismatch. Installation stopped.' }
     $target = Join-Path $dest $pkg.dest
     New-Item -ItemType Directory -Force -Path $target | Out-Null
-    & tar.exe -xf $archive -C $target
+    if ($pkg.file) {
+        # Only this file is needed, without the folders it is in.
+        $depth = $pkg.file.Split('/').Count - 1
+        & tar.exe -xf $archive -C $target --strip-components $depth $pkg.file
+    } else {
+        & tar.exe -xf $archive -C $target
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Extraction failed.' }
 }
 @('python314.zip','.','Lib\site-packages','..\Harness','import site') | Set-Content -LiteralPath (Join-Path $dest 'python\python314._pth') -Encoding ascii
@@ -66,8 +72,10 @@ $code = Join-Path $app 'src'
 New-Item -ItemType Directory -Force -Path $code | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $source 'src') -File | Copy-Item -Destination $code -Force
 $python = Join-Path $dest 'python\python.exe'
-& $python -X utf8 -c 'import studio; a=studio.QApplication([]); w=studio.Studio(); w.close()' -platform offscreen
+& $python -X utf8 -c 'import studio, edit_canvas; a=studio.QApplication([]); w=studio.Studio(); w.close()' -platform offscreen
 if ($LASTEXITCODE -ne 0) { throw 'Application check failed. Check Visual C++ Redistributable x64.' }
+& (Join-Path $dest 'Image\ffmpeg.exe') -hide_banner -loglevel error -version | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'FFmpeg check failed. Rerun Install.cmd to retry.' }
 $launcher = Join-Path $dest 'kuma-harness.cmd'
 @('@echo off','cd /d "%~dp0"','start "" "%~dp0python\pythonw.exe" -X utf8 "%~dp0Harness\studio.py"') | Set-Content -LiteralPath $launcher -Encoding ascii
 if (!$NoShortcut) {

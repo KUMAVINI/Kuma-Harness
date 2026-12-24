@@ -8,6 +8,7 @@ from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
 from PySide6.QtWidgets import QAbstractScrollArea, QWidget
 
 from edit_sequence import COLORS, HZ, LANES, duration, end, gain, title
+from lang import tr
 
 
 def stamp(t, fps):
@@ -82,7 +83,7 @@ class Monitor(QWidget):
                     p.setVideoSink(p.sink)
                     p.sink.videoFrameChanged.connect(self.update, Qt.QueuedConnection)
                 p.errorOccurred.connect(
-                    lambda err, msg: e.note.setText("미리보기 오류 · " + msg)
+                    lambda err, msg: e.note.setText(tr("미리보기 오류 · ") + msg)
                 )
                 p.setSource(QUrl.fromLocalFile(c["path"]))
             p = self.live[k]
@@ -111,7 +112,7 @@ class Monitor(QWidget):
             p.drawText(
                 box,
                 Qt.AlignCenter,
-                "미디어를 타임라인으로 끌어오세요\n또는 더블클릭으로 추가",
+                tr("미디어를 타임라인으로 끌어오세요\n또는 더블클릭으로 추가"),
             )
         for c in sorted(self.e.clips, key=lambda v: -v["lane"]):
             img = self.images.get(c["id"])
@@ -149,7 +150,7 @@ class Tracks(QAbstractScrollArea):
         self.setMouseTracking(True)
         self.setAcceptDrops(True)
         self.setToolTip(
-            "눈금 클릭 · 재생 위치 이동     클립 양 끝 · 길이 조절     가운데 · 이동     Ctrl + 휠 · 확대"
+            tr("눈금 클릭 · 재생 위치 이동     클립 양 끝 · 길이 조절     가운데 · 이동     Ctrl + 휠 · 확대")
         )
 
     def scrollContentsBy(self, *args):
@@ -221,7 +222,7 @@ class Tracks(QAbstractScrollArea):
             p.drawText(
                 self.gutter + 16,
                 self.ruler + self.rh // 2 + 4,
-                "영상을 생성하거나 왼쪽 미디어를 끌어 놓으세요.",
+                tr("영상을 생성하거나 왼쪽 미디어를 끌어 놓으세요."),
             )
         p.setRenderHint(QPainter.Antialiasing)
         for c in e.clips:
@@ -281,9 +282,9 @@ class Tracks(QAbstractScrollArea):
         p.setClipping(False)
         p.fillRect(0, 0, self.gutter, height, QColor("#20242e"))
         p.setPen(QColor("#a6b2c4"))
-        p.drawText(12, 20, "트랙" if len(self.lanes) == 1 else "트랙  /  켜기")
+        p.drawText(12, 20, tr("트랙") if len(self.lanes) == 1 else tr("트랙  /  켜기"))
         for n, i in enumerate(self.lanes):
-            name = LANES[i] if len(self.lanes) > 1 else "영상"
+            name = LANES[i] if len(self.lanes) > 1 else tr("영상")
             y = self.ruler + self.rh * n
             p.fillRect(0, y, self.gutter, 1, QColor("#343b48"))
             p.setPen(QColor("#717989" if e.muted[i] else COLORS[i]))

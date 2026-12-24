@@ -3,16 +3,19 @@
 from pathlib import Path
 
 import psutil
-from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtCore import QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
+    QApplication,
     QDialog,
     QDoubleSpinBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
-    QListWidget, QMessageBox,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -41,6 +44,19 @@ from memory import (
 )
 
 TOOL_PAGES = ("files", "images", "programs")
+MOVED = {"memory": "replies", "lora": "model"}  # Pages that are now part of another.
+
+
+class Whole(QSpinBox):
+    """Scrolling the page over a number never changes it."""
+
+    def wheelEvent(self, event):
+        event.ignore()
+
+
+class Decimal(QDoubleSpinBox):
+    def wheelEvent(self, event):
+        event.ignore()
 
 
 def breakable(path):
@@ -55,15 +71,17 @@ class SettingsWindow(QDialog):
         self.filling = True
         self.setWindowTitle(tr("kuma-harness · 설정"))
         room = w.screen().availableGeometry()
-        self.resize(min(940, room.width() - 60), min(680, room.height() - 80))
+        self.resize(min(980, room.width() - 60), min(780, room.height() - 80))
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         rail, side = frame("rail", 14, 10)
-        rail.setFixedWidth(186)
+        rail.setFixedWidth(214)
         side.addWidget(label(tr("설정"), "title"))
         self.nav = QListWidget()
         self.nav.setSpacing(2)
+        self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.nav.setAccessibleName(tr("설정"))
         side.addWidget(self.nav)
         outer.addWidget(rail)
         body = QVBoxLayout()
@@ -86,20 +104,19 @@ class SettingsWindow(QDialog):
         self.tools = McpDialog(w, embedded=True)
         self.keys = []
         self.webShow = None
-        for key, name, build in (
-            ("general", tr("일반"), self.general),
-            ("replies", tr("답변"), self.replies),
-            ("memory", tr("기억"), self.memory),
-            ("lora", tr("LoRA"), self.lora),
-            ("tools", tr("도구와 권한"), None),
-            ("storage", tr("저장 위치"), self.storage),
-            ("web", tr("웹페이지"), self.web),
-            ("system", tr("PC 상태"), self.system),
+        for key, name, glyph, build in (
+            ("general", tr("일반"), "settings", self.general),
+            ("replies", tr("답변과 기억"), "chat", self.replies),
+            ("model", tr("대화 모델"), "cpu", self.model),
+            ("tools", tr("도구와 권한"), "plug", None),
+            ("storage", tr("저장 위치"), "folder", self.storage),
+            ("web", tr("웹페이지"), "phone", self.web),
+            ("system", tr("PC 상태"), "chart", self.system),
         ):
             if key == "web" and not hasattr(w, "phone"):
                 continue
             self.keys.append(key)
-            self.nav.addItem(name)
+            self.nav.addItem(QListWidgetItem(icon(glyph), name))
             if build:
                 setattr(self, key + "Page", self.page(name, build))
         self.toolsPage = QWidget()
@@ -148,7 +165,9 @@ class SettingsWindow(QDialog):
         self.nav.currentRowChanged.connect(self.go)
         for button in self.findChildren(QPushButton):
             button.setAutoDefault(False)
-        self.nav.setCurrentRow(self.keys.index(page))
+        self.nav.setCurrentRow(self.keys.index(MOVED.get(page, page)))
+        if page == "memory":  # From the chat's memory button, once the page has its size.
+            QTimer.singleShot(0, self, lambda: self.repliesPage.verticalScrollBar().setValue(self.memoryTitle.y()))
 
     # Layout
 
@@ -188,6 +207,24 @@ class SettingsWindow(QDialog):
             inner.addLayout(row)
         v.addWidget(box)
         return inner
+
+    def fold(self, v, title):
+        """Settings few need, closed until the line above them is pressed."""
+        body, inside = frame("", 0, 0)
+        body.hide()
+        head = btn("▸  " + title, lambda: None, kind="soft")
+        head.setStyleSheet("QPushButton{text-align:left}")
+        head.setCheckable(True)
+        head.setAccessibleName(title)
+
+        def show(on):
+            head.setText(("▾  " if on else "▸  ") + title)
+            body.setVisible(on)
+
+        head.toggled.connect(show)
+        v.addWidget(head)
+        v.addWidget(body)
+        return head, inside
 
     def choice(self, *rows):
         box = Combo()
@@ -268,6 +305,19 @@ class SettingsWindow(QDialog):
             (tr("시작 모델"), tr("앱을 켰을 때 선택되어 있을 대화 모델"), self.start),
             (tr("성능 그래프"), tr("사용 통계에서 그래프를 새로 그리는 간격"), self.period),
         )  # fmt: skip
+        import updates
+
+        self.updates = Switch("")
+        self.updates.setChecked(updates.enabled())
+        self.updates.setAccessibleName(tr("새 버전 알림"))
+        self.updates.toggled.connect(self.changed)
+        self.updateNote = label(tr("지금 버전 {0} · 하루 한 번 GitHub에서 확인합니다. 자동으로 설치하지 않습니다.", updates.VERSION))
+        inner = self.card(v, (tr("새 버전 알림"), self.updateNote, self.updates))
+        row = QHBoxLayout()
+        row.addStretch()
+        self.updateNow = btn(tr("지금 확인"), self.check_update, "arrow", "soft")
+        row.addWidget(self.updateNow)
+        inner.addLayout(row)
         import theme
         from theme_picker import ThemePicker
 
@@ -284,6 +334,21 @@ class SettingsWindow(QDialog):
         v.addWidget(self.restart, 0, Qt.AlignRight)
         for box in (self.language, self.start, self.period):
             box.currentIndexChanged.connect(self.changed)
+
+    def check_update(self):
+        import updates
+
+        def done(tag, error):
+            self.updateNow.setEnabled(True)
+            self.updateNote.setText(
+                tr("확인하지 못했습니다. 인터넷 연결을 확인하세요.") if error
+                else tr("새 버전 {0}이 나왔습니다. 왼쪽 아래 버튼으로 받는 페이지를 엽니다.", tag) if updates.newer(tag)
+                else tr("지금 버전 {0}이 최신입니다.", updates.VERSION)
+            )
+
+        self.updateNow.setEnabled(False)
+        self.updateNote.setText(tr("확인하는 중…"))
+        updates.check(self.w, done)
 
     def restart_app(self):
         if self.dirty() and not self.apply_changes():return
@@ -307,20 +372,22 @@ class SettingsWindow(QDialog):
         self.think.setToolTip(
             tr("자동은 도구 사용과 파일 편집 시 생각하기를 켭니다. Gemma 4는 켜기와 끄기만 지원하며, Qwen4는 강도도 조절할 수 있습니다.")
         )
-        self.temperature = self.number(QDoubleSpinBox(), 0, 2, 0.1)
-        self.top_p = self.number(QDoubleSpinBox(), 0, 1, 0.05)
+        self.temperature = self.number(Decimal(), 0, 2, 0.1)
+        self.top_p = self.number(Decimal(), 0, 1, 0.05)
         self.top_p.setSpecialValueText(tr("자동"))
-        self.rounds = self.number(QSpinBox(), 1, 200, 1)
+        self.rounds = self.number(Whole(), 1, 200, 1)
         self.antirepeat = Switch("")
         self.antirepeat.setAccessibleName(tr("반복 억제"))
         self.collapse = Switch("")
         self.collapse.setAccessibleName(tr("반복 붕괴 감지"))
         v.addWidget(label(tr("답변 지침"), "cardtitle"))
-        self.instructions = self.writing(84)
+        self.instructions = self.writing(72)
         self.instructions.setPlaceholderText(
             tr("예) 존댓말로 짧게 답해 줘. 파이썬 코드에는 타입 힌트를 넣어 줘.")
         )
+        self.instructions.setAccessibleName(tr("답변 지침"))
         v.addWidget(self.instructions)
+        v.addWidget(label(tr("답변"), "cardtitle"))
         self.card(
             v,
             (
@@ -333,6 +400,10 @@ class SettingsWindow(QDialog):
                 tr("답변이 중간에 끊기면 늘리세요."),
                 self.reply,
             ),
+        )  # fmt: skip
+        self.replyFold, more = self.fold(v, tr("답변 세부 설정"))
+        self.card(
+            more,
             (
                 tr("답변 다양성"),
                 tr("낮을수록 답변이 일정해집니다."),
@@ -359,11 +430,9 @@ class SettingsWindow(QDialog):
                 self.rounds,
             ),
         )  # fmt: skip
-        v.addWidget(
-            btn(tr("처음 값으로 되돌리기"), self.reset_replies, "undo", "tiny"),
-            0,
-            Qt.AlignLeft,
-        )
+        back = btn(tr("답변 설정을 처음 값으로"), self.reset_replies, "undo", "tiny")
+        back.setToolTip(tr("답변 지침과 기억 설정은 그대로 둡니다."))
+        v.addWidget(back, 0, Qt.AlignLeft)
         self.temperature.setToolTip("Temperature")
         self.top_p.setToolTip("Top P")
         self.reply.currentIndexChanged.connect(self.changed)
@@ -373,43 +442,37 @@ class SettingsWindow(QDialog):
         self.antirepeat.toggled.connect(self.changed)
         self.collapse.toggled.connect(self.changed)
         self.instructions.textChanged.connect(self.changed)
+        self.memoryTitle = label(tr("기억"), "cardtitle")
+        v.addWidget(self.memoryTitle)
+        self.memory(v)
 
     def lora(self, v):
-        catalog = self.w.catalog
-        self.loraDraft = {}
-        self.loraModel = self.choice()
-        for key, entry in catalog.items.items():
-            if entry["kind"] == "gguf":
-                self.loraModel.addItem(entry["name"], key)
-                self.loraDraft[key] = (entry.get("llm_lora", ""), entry.get("llm_lora_scale", 1.0))
-        if not self.loraDraft:
-            v.addWidget(label(tr("모델 관리에서 llama.cpp용 GGUF 대화 모델을 먼저 추가하세요.")))
-            return
-        self.loraModel.setCurrentIndex(max(0, self.loraModel.findData(self.key)))
+        """The LoRA of the model picked above. Only GGUF models take one."""
+        self.loraDraft = {
+            key: (entry.get("llm_lora", ""), entry.get("llm_lora_scale", 1.0))
+            for key, entry in self.w.catalog.items.items() if entry["kind"] == "gguf"
+        }  # fmt: skip
+        self.loraBox, inside = frame("", 0, 12)
         self.loraFile = self.choice()
-        self.loraStrength = QDoubleSpinBox()
-        self.loraStrength.setRange(0.05, 2.0)
-        self.loraStrength.setSingleStep(0.05)
+        self.loraStrength = self.number(Decimal(), 0.05, 2.0, 0.05)
         self.loraStrength.setKeyboardTracking(False)
         self.loraPath = label("")
         self.loraPath.setTextFormat(Qt.PlainText)
         self.loraPath.setWordWrap(True)
         self.loraPath.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.card(v,
-            (tr("대화 모델"), tr("모델마다 따로 저장됩니다. 이 모델을 쓰는 대화와 워크플로우에 적용됩니다."), self.loraModel),
+        inside.addWidget(label("LoRA", "cardtitle"))
+        layout = self.card(inside,
             (tr("LoRA 선택"), tr("원래 모델로 돌아가려면 사용 안 함을 선택하세요."), self.loraFile),
-            (tr("적용 강도"), tr("기본값은 1.00입니다. 문체가 너무 강하면 값을 낮춰 보세요."), self.loraStrength))
-        layout = self.card(v, (tr("어댑터 파일"), tr("학습에 사용한 기본 모델과 일치하는 GGUF LoRA를 선택하세요."),
-                               btn(tr("파일 찾아보기"), self.browse_lora)))
+            (tr("적용 강도"), tr("기본값은 1.00입니다. 문체가 너무 강하면 값을 낮춰 보세요."), self.loraStrength),
+            (tr("어댑터 파일"), tr("학습에 사용한 기본 모델과 일치하는 GGUF LoRA를 선택하세요."),
+             btn(tr("파일 찾아보기"), self.browse_lora, "folder", "soft")))
         layout.addWidget(self.loraPath)
-        v.addWidget(label(tr("저장 후 해당 모델로 다음 답변을 생성할 때 다시 불러옵니다.")))
-        self.loraModel.currentIndexChanged.connect(self.show_lora)
+        v.addWidget(self.loraBox)
         self.loraFile.currentIndexChanged.connect(self.change_lora)
         self.loraStrength.valueChanged.connect(self.change_lora)
-        self.show_lora()
 
     def show_lora(self):
-        key = self.loraModel.currentData()
+        key = self.memModel.currentData()
         entry = self.w.catalog.items[key]
         path, scale = self.loraDraft[key]
         box = self.loraFile
@@ -429,13 +492,13 @@ class SettingsWindow(QDialog):
 
     def change_lora(self):
         path = self.loraFile.currentData() or ""
-        self.loraDraft[self.loraModel.currentData()] = (path, self.loraStrength.value())
+        self.loraDraft[self.memModel.currentData()] = (path, self.loraStrength.value())
         self.loraStrength.setEnabled(bool(path))
         self.loraPath.setText(path or tr("선택된 어댑터가 없습니다."))
         self.changed()
 
     def browse_lora(self):
-        key = self.loraModel.currentData()
+        key = self.memModel.currentData()
         old, scale = self.loraDraft[key]
         path, _ = QFileDialog.getOpenFileName(self, tr("LoRA 파일 선택"),
             str(Path(old).parent if old else self.w.catalog.root), "GGUF LoRA (*.gguf)")
@@ -443,7 +506,8 @@ class SettingsWindow(QDialog):
             self.loraDraft[key] = (str(Path(path)), scale)
             self.show_lora()
 
-    def memory(self, v):
+    def model(self, v):
+        """How each chat model is loaded: its size, engine, cache and LoRA."""
         w = self.w
         catalog, root = w.catalog, w.catalog.root
         self.key = w.model.currentData()
@@ -488,10 +552,18 @@ class SettingsWindow(QDialog):
             (tr("KV 캐시"), tr("저장하면 다음 답변부터 이 모델에 적용됩니다."), self.basaltCache),
         ).parentWidget()
         self.strataCard = self.card(v, (tr("실행 엔진"), tr("이 모델은 Strata 프로필로 실행됩니다. CUDA와 Vulkan 선택은 llama.cpp용 GGUF 모델에서만 가능합니다."), label("Strata · CUDA"))).parentWidget()
+        self.lora(v)
+        note = label(tr("바꾼 내용은 저장한 뒤 다음 답변부터 적용됩니다. 그때 모델을 다시 불러옵니다."))
+        note.setWordWrap(True)
+        v.addWidget(note)
         self.show_model()
         self.memModel.currentIndexChanged.connect(self.show_model)
         for control in (self.context, self.backend, self.kv_cache, self.basaltCache):
             control.currentIndexChanged.connect(self.change_model)
+
+    def memory(self, v):
+        """How much of the talk the model still reads, in any chat."""
+        w = self.w
         self.budget = self.choice(
             (tr("자동 (최대 {0})", short(AUTO)), 0),
             *((tr("{0} 토큰", short(n)), n) for n in BUDGETS),
@@ -545,7 +617,7 @@ class SettingsWindow(QDialog):
         return self.w.catalog.items.get(key, {}).get("kind") == "gguf"
 
     def show_model(self):
-        """Fill the size, engine and cache for the model picked on the memory page."""
+        """Fill the size, engine and cache for the model picked on the model page."""
         key = self.memModel.currentData()
         draft = self.modelDraft.get(key)
         own = bool(key) and self.own_model(key)
@@ -574,6 +646,9 @@ class SettingsWindow(QDialog):
         basalt = self.w.catalog.items.get(key, {}).get("kind") == "basalt"
         self.basaltCard.setVisible(basalt)
         self.strataCard.setVisible(bool(draft) and not own and not basalt)
+        self.loraBox.setVisible(key in self.loraDraft)
+        if key in self.loraDraft:
+            self.show_lora()
 
     def change_model(self):
         key = self.memModel.currentData()
@@ -622,7 +697,7 @@ class SettingsWindow(QDialog):
             antirepeat=self.antirepeat.isChecked(),collapse=self.collapse.isChecked(),
             instructions=self.instructions.toPlainText()[:MAX_INSTRUCTIONS],
             summary=self.summary.toPlainText().strip(),drop=self.dropping,
-            tools=self.chatTools.isChecked(),
+            tools=self.chatTools.isChecked(), updates=self.updates.isChecked(),
             models={key: dict(draft) for key, draft in self.modelDraft.items()},
             loras=dict(self.loraDraft), output=self.outputPath)
 
@@ -664,8 +739,8 @@ class SettingsWindow(QDialog):
                     backend, _ = gguf_options(w.catalog.root, entry)
                     lora_args(w.catalog.root / ("llama-cuda" if backend == "cuda" else "llama"), entry)
                 except (ValueError, OSError) as error:
-                    self.loraModel.setCurrentIndex(self.loraModel.findData(key))
-                    self.nav.setCurrentRow(self.keys.index("lora"))
+                    self.memModel.setCurrentIndex(self.memModel.findData(key))
+                    self.nav.setCurrentRow(self.keys.index("model"))
                     self.note.setText(str(error))
                     return False
                 updates[key] = entry
@@ -680,6 +755,7 @@ class SettingsWindow(QDialog):
                 w.tools_clicked(values["tools"], from_settings=True)
             w.refresh_tool_label()
             general={k:delta[k] for k in ("language","theme","default_model","interval","tools") if k in delta}
+            if "updates" in delta:general["update/check"]=values["updates"]
             if general:
                 config=monitor.prefs()
                 for key,value in general.items():
@@ -689,6 +765,7 @@ class SettingsWindow(QDialog):
                 if "language" in general or "theme" in general:
                     import theme
                     self.restart.setVisible(self.language.currentData()!=CODE or self.theme.value()!=theme.CURRENT)
+                if "updates" in delta and not values["updates"]:w.updateButton.hide()
                 if "interval" in general and w.metrics and w.metrics.timer.isActive():w.metrics.set_rate()
             if "output" in delta:
                 storage.save(self.w.store.root, values["output"])
@@ -779,6 +856,11 @@ class SettingsWindow(QDialog):
         models.setToolTip(str(root))  # The shown path has break points; copying it would carry them.
         models.setMinimumWidth(1)
         self.card(v, (tr("모델 폴더"), models, btn(tr("폴더 열기"), lambda: self.open_folder(root), "folder", "soft")))
+        from leftovers import Leftovers
+
+        box, inner = frame("settings", 16, 10)
+        self.leftovers = Leftovers(self, inner)
+        v.addWidget(box)
         self.show_output()
 
     @staticmethod
@@ -866,6 +948,27 @@ class SettingsWindow(QDialog):
             )
             text.setWordWrap(True)
             v.addWidget(text)
+        from crashlog import CrashLog
+
+        self.crashes = getattr(self.w, "crashes", None) or CrashLog(self.w.saved.parent)
+        box, inner = frame("settings", 16, 10)
+        inner.addWidget(label(tr("오류 기록"), "cardtitle"))
+        hint = label(tr("앱이 갑자기 꺼지거나 오류가 나면 원인을 이 PC에만 적어 둡니다. 문제를 알릴 때 복사해 붙이세요. 복사할 때 Windows 사용자 이름은 가립니다."))
+        hint.setWordWrap(True)
+        inner.addWidget(hint)
+        row = QHBoxLayout()
+        self.crashOpen = btn(tr("기록 열기"), lambda: self.open_folder(self.crashes.path), "folder", "soft")
+        self.crashCopy = btn(tr("기록 복사"), self.copy_crashes, "copy", "soft")
+        for button in (self.crashOpen, self.crashCopy):
+            button.setEnabled(self.crashes.path.is_file())
+            row.addWidget(button)
+        row.addStretch()
+        inner.addLayout(row)
+        v.addWidget(box)
+
+    def copy_crashes(self):
+        QApplication.clipboard().setText(self.crashes.text())
+        self.note.setText(tr("오류 기록을 복사했습니다. 붙이기 전에 내용을 확인하세요."))
 
     # Web page
 

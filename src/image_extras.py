@@ -740,7 +740,7 @@ class Extras:
             )
         big = QImage(str(out))
         if pid and (big.width(), big.height()) != (width, height):
-            raise RuntimeError("NVIDIA PiD 출력 크기가 잘못되었습니다.")
+            raise RuntimeError(tr("NVIDIA PiD 출력 크기가 잘못되었습니다."))
         if big.width() != width:  # The models always enlarge four times.
             big = big.scaled(
                 width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation

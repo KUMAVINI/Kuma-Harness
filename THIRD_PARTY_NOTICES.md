@@ -11,17 +11,22 @@ Exact versions, addresses and SHA-256 hashes are in [downloads.json](downloads.j
 | Component | Version | License |
 |---|---|---|
 | [Python](https://www.python.org/) | 3.14.5 | [PSF License](https://docs.python.org/3/license.html) |
-| [PySide6 Essentials and Shiboken6](https://doc.qt.io/qtforpython-6/) (Qt for Python) | 6.12.1 | LGPL-3.0-only, GPL-2.0-only or GPL-3.0-only; used here under [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) |
+| [PySide6 Essentials, PySide6 Addons and Shiboken6](https://doc.qt.io/qtforpython-6/) (Qt for Python) | 6.12.1 | LGPL-3.0-only, GPL-2.0-only or GPL-3.0-only; used here under [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) |
 | [psutil](https://github.com/giampaolo/psutil) | 7.2.2 | BSD-3-Clause |
 | [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/) | 13.620.70 | BSD |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | b13171 | MIT, Copyright (c) 2023-2026 The ggml authors |
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) | master-1237-98f6b26 | MIT, Copyright (c) 2023 leejet |
+| [FFmpeg](https://ffmpeg.org/), [essentials build by Gyan Doshi](https://www.gyan.dev/ffmpeg/builds/) | 9.1 | [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html) |
 
-These packages can include further components with their own notices, such as Qt modules and the LLVM OpenMP runtime.
+These packages can include further components with their own notices, such as Qt modules, the FFmpeg libraries used by Qt Multimedia (LGPL-2.1-or-later) and the LLVM OpenMP runtime.
+
+### FFmpeg
+
+The installer downloads the unmodified FFmpeg build from [its publisher](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) and places `ffmpeg.exe` in the `Image` folder. The app starts it as a separate program and does not link to it. This repository and its release files do not contain FFmpeg. The publisher names the [source code of this build](https://github.com/FFmpeg/FFmpeg/commit/74e4393595) and the [libraries it includes](https://www.gyan.dev/ffmpeg/builds/#libraries). Video formats such as H.264 can be covered by patents in some countries; the software licenses do not cover patent fees.
 
 ### Qt and the LGPL
 
-The app uses Qt through the separate, unmodified PySide6 libraries. They are installed as ordinary files in `python\Lib\site-packages`, so you can replace them with a compatible version of your own. Qt source code is available from [download.qt.io](https://download.qt.io/official_releases/) and the Qt for Python source from [code.qt.io](https://code.qt.io/cgit/pyside/pyside-setup.git/).
+The app uses Qt through the separate, unmodified PySide6 libraries. The PySide6 Addons package also contains modules that are only available under the GPL or a commercial license, such as Qt Charts and Qt Data Visualization; the app does not use them. The libraries are installed as ordinary files in `python\Lib\site-packages`, so you can replace them with a compatible version of your own. Qt source code is available from [download.qt.io](https://download.qt.io/official_releases/) and the Qt for Python source from [code.qt.io](https://code.qt.io/cgit/pyside/pyside-setup.git/).
 
 ## Downloaded only if you set up Blender
 

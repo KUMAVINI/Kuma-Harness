@@ -226,13 +226,13 @@ class ImageServer:
 
     def flows(self):
         """Saved workflows that can run now, by name."""
-        from workflows import films, needs_upscaler, problem
+        from workflows import films, needs_upscaler, only_pictures, problem
 
         w = self.window
         return {
             f["name"]: f
             for f in (list(w.workflows.items) if w else ())
-            if not films(f)  # Videos take too long for one reply.
+            if not films(f) and only_pictures(f)  # Videos take too long for one reply.
             and not problem(w, f, "x")
             and not (
                 needs_upscaler(f)

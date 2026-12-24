@@ -244,7 +244,12 @@ d.canvas.scene().clearSelection()
 d.canvas.boxes[film_node["id"]].setSelected(True)
 d.show_fields()
 shown = [x.text() for x in d.panel.findChildren(QLabel) if x.isVisibleTo(d.panel)]
-assert "장면 14개 · 완성 길이 약 1:00" in shown, shown
+# About a minute, with whichever video model this PC starts with.
+from workflow_ui import clock, film_length
+
+count, seconds = film_length(d.flow, film_node)
+assert count == 14 and 57 <= seconds <= 63, seconds
+assert f"장면 14개 · 완성 길이 약 {clock(seconds)}" in shown, shown
 assert any("이어서 만듭니다" in x for x in shown)
 open_workflows(page, "novel")
 assert [n["type"] for n in d.flow["nodes"]] == ["ask", "novel"]

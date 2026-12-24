@@ -6360,9 +6360,9 @@
   "en": "The text fell into repeating the same words and was stopped. Lower the LoRA strength or try another model.",
   "zh": "文本陷入重复同样的话，已停止。请降低 LoRA 强度或换用其他模型。"
  },
- "[같은 말이 반복되어 여기서 멈췄습니다. 설정 › 답변에서 반복 억제를 켜거나 LoRA 강도를 낮춰 보세요.]": {
-  "en": "[Stopped here because the same words kept repeating. Turn on the repetition guard in Settings › Replies, or lower the LoRA strength.]",
-  "zh": "[同样的话不断重复，已在此停止。请在设置 › 回答中开启抑制重复，或降低 LoRA 强度。]"
+ "[같은 말이 반복되어 여기서 멈췄습니다. 설정 › 답변과 기억에서 반복 억제를 켜거나 LoRA 강도를 낮춰 보세요.]": {
+  "en": "[Stopped here because the same words kept repeating. Turn on the repetition guard in Settings › Replies and memory, or lower the LoRA strength.]",
+  "zh": "[同样的话不断重复，已在此停止。请在设置 › 回复与记忆中开启抑制重复，或降低 LoRA 强度。]"
  },
  "모델, 장 수, 길이는 여기서 바꿀 수 있고, 다른 설정은 PC에서 고칩니다.": {
   "en": "You can change models, chapters and length here; change other settings on the PC.",
@@ -6855,5 +6855,2221 @@
  "채팅에서 워크플로 실행이 꺼져 있습니다. 도구와 권한 → 채팅에서 이미지 만들기에서 켜세요.": {
   "en": "Running workflows from chat is off. Turn it on in Tools and permissions → Images in chat.",
   "zh": "从聊天运行工作流已关闭。请在 工具与权限 → 在对话中生成图像 中开启。"
+ },
+ "High + Low 총 스텝": {
+  "en": "High + Low total steps",
+  "zh": "High + Low 总步数"
+ },
+ "자동 또는 2~200스텝": {
+  "en": "Automatic, or 2 to 200 steps",
+  "zh": "自动，或 2~200 步"
+ },
+ "Wan은 장면별 기준 이미지에서 1번 장면에 이미지를 지정하세요.": {
+  "en": "For Wan, set a picture for scene 1 under Scene reference pictures.",
+  "zh": "使用 Wan 时，请在“各场景参考图”中为场景 1 指定图片。"
+ },
+ "Wan은 최소 2스텝이 필요합니다.": {
+  "en": "Wan needs at least 2 steps.",
+  "zh": "Wan 至少需要 2 步。"
+ },
+ "한 장면만 교체하려면 같은 설정으로 전체 장면을 먼저 완성하세요.": {
+  "en": "To replace a single scene, first finish every scene with the same settings.",
+  "zh": "要只替换一个场景，请先用相同设置完成全部场景。"
+ },
+ "Wan 장면 {0}에 시작 이미지를 지정하세요.": {
+  "en": "Set a starting picture for Wan scene {0}.",
+  "zh": "请为 Wan 场景 {0} 指定起始图片。"
+ },
+ "장면 기준 이미지를 저장할 수 없습니다.": {
+  "en": "The scene reference picture could not be saved.",
+  "zh": "无法保存场景参考图。"
+ },
+ "장면 설명 미리 작성": {
+  "en": "Write scene descriptions first",
+  "zh": "预先编写场景描述"
+ },
+ "장면별 기준 이미지": {
+  "en": "Scene reference pictures",
+  "zh": "各场景参考图"
+ },
+ "장면별 기준 이미지 · {0}장": {
+  "en": "Scene reference pictures · {0}",
+  "zh": "各场景参考图 · {0} 张"
+ },
+ "새 구도로 시작": {
+  "en": "Start with a new composition",
+  "zh": "以新构图开始"
+ },
+ "장면 시작 방식": {
+  "en": "How the scene starts",
+  "zh": "场景开始方式"
+ },
+ "기준 이미지 생성용 설명": {
+  "en": "Description for making the reference picture",
+  "zh": "用于生成参考图的描述"
+ },
+ "장면의 인물, 배경, 구도를 적으세요.": {
+  "en": "Describe the people, the background and the framing.",
+  "zh": "请填写场景的人物、背景和构图。"
+ },
+ "이 장면 생성": {
+  "en": "Make this scene",
+  "zh": "生成此场景"
+ },
+ "빈 장면 일괄 생성": {
+  "en": "Make all empty scenes",
+  "zh": "批量生成空场景"
+ },
+ "여러 파일을 선택하면 파일명 순으로 배치합니다. 생성된 이미지를 확인한 뒤 적용하세요.": {
+  "en": "Several files are placed in order of file name. Check the pictures, then apply.",
+  "zh": "选择多个文件时按文件名顺序排列。请确认生成的图片后再应用。"
+ },
+ "＋ 장면 슬롯": {
+  "en": "＋ Scene",
+  "zh": "＋ 场景"
+ },
+ "이미지 없음": {
+  "en": "No picture",
+  "zh": "无图片"
+ },
+ "공통 이미지": {
+  "en": "Shared picture",
+  "zh": "共用图片"
+ },
+ "장면 이미지": {
+  "en": "Scene pictures",
+  "zh": "场景图片"
+ },
+ "글쓰기 모델로 장면 설명을 준비하고 있습니다.": {
+  "en": "The writing model is preparing the scene descriptions.",
+  "zh": "正在用写作模型准备场景描述。"
+ },
+ "기준 이미지 {0}장 생성 중 · 취소하려면 중지를 누르세요.": {
+  "en": "Making {0} reference pictures · press Stop to cancel.",
+  "zh": "正在生成 {0} 张参考图 · 按“停止”取消。"
+ },
+ "인물": {
+  "en": "Character",
+  "zh": "人物"
+ },
+ "화풍": {
+  "en": "Style",
+  "zh": "画风"
+ },
+ "{0} 참조 해제": {
+  "en": "Remove {0} reference",
+  "zh": "取消{0}参考"
+ },
+ "참조 이미지의 잠재 표현에 섞는 노이즈를 조절합니다. 첫 프레임은 고정됩니다.": {
+  "en": "Sets how much noise is mixed into the reference pictures. The first frame stays fixed.",
+  "zh": "调整混入参考图潜在表示的噪声。首帧保持固定。"
+ },
+ "Ref2VA · 이어 찍기는 직전 움직임과 장면 이미지를 함께 참조합니다. 새 구도는 해당 이미지에서 시작합니다.": {
+  "en": "Ref2VA · Continuing follows both the last movement and the scene picture. A new composition starts from that picture.",
+  "zh": "Ref2VA · 续拍会同时参考前一段动作和场景图片。新构图则从该图片开始。"
+ },
+ "이 모델은 장면 이미지가 있으면 새 구도로 시작합니다. 공통 이미지는 첫 장면과 이미지 편집에 사용합니다.": {
+  "en": "With this model a scene picture starts a new composition. Shared pictures are used for the first scene and for image editing.",
+  "zh": "此模型在有场景图片时以新构图开始。共用图片用于首个场景和图像编辑。"
+ },
+ "이전 동작 이어 찍기": {
+  "en": "Continue the last movement",
+  "zh": "延续上一动作"
+ },
+ "선택 장면부터 파일 넣기": {
+  "en": "Add files from the selected scene on",
+  "zh": "从所选场景开始放入文件"
+ },
+ "이미지 해제": {
+  "en": "Remove picture",
+  "zh": "移除图片"
+ },
+ "연결된 글쓰기에서 장면 설명 먼저 생성": {
+  "en": "Write the scene descriptions with the joined writer first",
+  "zh": "先用已连接的写作步骤生成场景描述"
+ },
+ "{0} 이미지 선택": {
+  "en": "Choose {0} picture",
+  "zh": "选择{0}图片"
+ },
+ "최대 {0}장면까지 배치할 수 있습니다.": {
+  "en": "Up to {0} scenes can be set.",
+  "zh": "最多可放置 {0} 个场景。"
+ },
+ "진행 중인 작업이 끝난 뒤 생성하세요.": {
+  "en": "Try again when the current work is done.",
+  "zh": "请在当前任务结束后再生成。"
+ },
+ "이미지 모델을 선택하고 진행 중인 작업이 끝난 뒤 생성하세요.": {
+  "en": "Choose an image model and try again when the current work is done.",
+  "zh": "请选择图像模型，并在当前任务结束后再生成。"
+ },
+ "공통 이미지를 반영하려면 이미지 편집 모델을 선택하세요.": {
+  "en": "Choose an image editing model to use the shared pictures.",
+  "zh": "要使用共用图片，请选择图像编辑模型。"
+ },
+ "장면 기준 이미지": {
+  "en": "Scene reference pictures",
+  "zh": "场景参考图"
+ },
+ "생성할 장면에 설명을 입력하세요. 일괄 생성은 설명이 있는 빈 슬롯만 채웁니다.": {
+  "en": "Describe the scene first. Making all fills only empty scenes that have a description.",
+  "zh": "请先填写场景描述。批量生成只填充有描述的空位。"
+ },
+ "남은 이미지 {0}장": {
+  "en": "{0} pictures left",
+  "zh": "剩余 {0} 张图片"
+ },
+ "참조 강도": {
+  "en": "Reference strength",
+  "zh": "参考强度"
+ },
+ "파일을 찾을 수 없습니다": {
+  "en": "File not found",
+  "zh": "找不到文件"
+ },
+ "기준 이미지 없음": {
+  "en": "No reference picture",
+  "zh": "无参考图"
+ },
+ "생성 완료 · 남은 빈 슬롯은 일괄 생성을 다시 눌러 채울 수 있습니다.": {
+  "en": "Done · press Make all empty scenes again to fill the rest.",
+  "zh": "生成完成 · 可再次点击批量生成来填充剩余空位。"
+ },
+ "장면 기준 이미지를 열 수 없습니다 · {0}": {
+  "en": "The scene reference picture could not be opened · {0}",
+  "zh": "无法打开场景参考图 · {0}"
+ },
+ "다른 장면의 이미지도 변경됐습니다. 재생성 범위를 ‘선택한 장면부터 끝까지’로 바꾸세요.": {
+  "en": "Pictures of other scenes changed too. Set what to remake to ‘From the chosen scene to the end’.",
+  "zh": "其他场景的图片也已更改。请将重新生成范围改为“从所选场景到结尾”。"
+ },
+ "{0}번 장면 · 외형과 배경 검사": {
+  "en": "Scene {0} · checking look and background",
+  "zh": "场景 {0} · 检查外貌与背景"
+ },
+ "실행할 때마다 적는 글": {
+  "en": "What you type for each run",
+  "zh": "每次运行时填写的文字"
+ },
+ "늘 똑같이 붙는 글": {
+  "en": "Words added every time",
+  "zh": "每次都附加的文字"
+ },
+ "장면을 직접 나눠 적기": {
+  "en": "Write each scene yourself",
+  "zh": "自己逐个编写场景"
+ },
+ "LLM이 장면이나 프롬프트 작성": {
+  "en": "The LLM writes scenes or prompts",
+  "zh": "由 LLM 编写场景或提示词"
+ },
+ "LLM이 여러 장의 소설 작성": {
+  "en": "The LLM writes a novel in chapters",
+  "zh": "由 LLM 编写多章小说"
+ },
+ "가진 이미지로 시작": {
+  "en": "Start from a picture you have",
+  "zh": "从已有图片开始"
+ },
+ "글로 새 이미지 생성": {
+  "en": "Make a new picture from words",
+  "zh": "用文字生成新图片"
+ },
+ "이미지를 글로 고치기": {
+  "en": "Change a picture with words",
+  "zh": "用文字修改图片"
+ },
+ "이미지를 크고 선명하게": {
+  "en": "Make a picture larger and sharper",
+  "zh": "让图片更大更清晰"
+ },
+ "가진 AVI 영상 불러오기": {
+  "en": "Open an AVI you have",
+  "zh": "打开已有的 AVI 视频"
+ },
+ "짧은 영상 하나 생성": {
+  "en": "Make one short video",
+  "zh": "生成一段短视频"
+ },
+ "장면 여러 개를 이은 긴 영상": {
+  "en": "A long video of joined scenes",
+  "zh": "由多个场景连成的长视频"
+ },
+ "영상에서 한 장면을 이미지로": {
+  "en": "Take one frame of a video as a picture",
+  "zh": "从视频中取一帧作为图片"
+ },
+ "영상을 만들며 두 배로 확대": {
+  "en": "Make a video at twice the size",
+  "zh": "生成视频并放大两倍"
+ },
+ "MP4·GIF 저장, 합치기, FPS 변환": {
+  "en": "Save MP4 or GIF, join, change FPS",
+  "zh": "保存 MP4/GIF、合并、转换 FPS"
+ },
+ "글": {
+  "en": "Text",
+  "zh": "文字"
+ },
+ "마무리": {
+  "en": "Finish",
+  "zh": "收尾"
+ },
+ "실행 중 · {0}/{1}단계 · {2}": {
+  "en": "Running · step {0} of {1} · {2}",
+  "zh": "运行中 · 第 {0}/{1} 步 · {2}"
+ },
+ "비어 있습니다. 위에서 템플릿을 고르거나 '단계 추가'를 누르세요.": {
+  "en": "Nothing here yet. Choose a template above or press Add step.",
+  "zh": "这里是空的。请在上方选择模板或点击“添加步骤”。"
+ },
+ "복제": {
+  "en": "Duplicate",
+  "zh": "复制"
+ },
+ "이 워크플로를 새 이름으로 하나 더 만듭니다.": {
+  "en": "Makes another copy of this workflow under a new name.",
+  "zh": "以新名称再创建一份此工作流。"
+ },
+ "이 워크플로를 목록에서 지웁니다.": {
+  "en": "Removes this workflow from the list.",
+  "zh": "从列表中删除此工作流。"
+ },
+ "템플릿": {
+  "en": "Templates",
+  "zh": "模板"
+ },
+ "다시 실행 · Ctrl+Y": {
+  "en": "Redo · Ctrl+Y",
+  "zh": "重做 · Ctrl+Y"
+ },
+ "다시 실행": {
+  "en": "Redo",
+  "zh": "重做"
+ },
+ "진행 정도": {
+  "en": "Progress",
+  "zh": "进度"
+ },
+ "저장 · Ctrl+S": {
+  "en": "Save · Ctrl+S",
+  "zh": "保存 · Ctrl+S"
+ },
+ "실행 · Ctrl+Enter": {
+  "en": "Run · Ctrl+Enter",
+  "zh": "运行 · Ctrl+Enter"
+ },
+ "복제했습니다. 이름을 정하고 저장하세요.": {
+  "en": "Duplicated. Give it a name and save.",
+  "zh": "已复制。请命名并保存。"
+ },
+ "열기": {
+  "en": "Open",
+  "zh": "打开"
+ },
+ "작게 보기 · Ctrl+-": {
+  "en": "Zoom out · Ctrl+-",
+  "zh": "缩小 · Ctrl+-"
+ },
+ "크게 보기 · Ctrl++": {
+  "en": "Zoom in · Ctrl++",
+  "zh": "放大 · Ctrl++"
+ },
+ "모든 상자를 화면에 맞춥니다 · Ctrl+0": {
+  "en": "Fit every box in view · Ctrl+0",
+  "zh": "让所有方框适应画面 · Ctrl+0"
+ },
+ "줄 맞추기": {
+  "en": "Tidy up",
+  "zh": "整理排列"
+ },
+ "상자를 실행 순서대로 가지런히 놓습니다.": {
+  "en": "Lays the boxes out in the order they run.",
+  "zh": "按运行顺序整齐排列方框。"
+ },
+ "앞 상자 {0}개": {
+  "en": "{0} before it",
+  "zh": "前置 {0} 个"
+ },
+ "'{0}' 연결 지우기": {
+  "en": "Remove the line from '{0}'",
+  "zh": "删除与“{0}”的连接"
+ },
+ "앞 상자 잇기": {
+  "en": "Join a box before it",
+  "zh": "连接前置方框"
+ },
+ "다음 단계": {
+  "en": "Next step",
+  "zh": "下一步"
+ },
+ "오른쪽 점을 누르면 다음 단계를 고릅니다. 끌어서 다른 상자에 놓으면 이어집니다.": {
+  "en": "Click the dot on the right to choose the next step, or drag it to another box to join them.",
+  "zh": "点击右侧圆点可选择下一步，拖到其他方框上即可连接。"
+ },
+ "마우스 오른쪽 버튼을 누르면 복제, 연결, 지우기가 나옵니다.": {
+  "en": "Right-click to duplicate, join or delete.",
+  "zh": "点击鼠标右键可复制、连接或删除。"
+ },
+ "상자 복제": {
+  "en": "Duplicate box",
+  "zh": "复制方框"
+ },
+ "결과가 이동되었거나 삭제되었습니다.": {
+  "en": "The result was moved or deleted.",
+  "zh": "结果已被移动或删除。"
+ },
+ "이 워크플로는 이미 대기 중입니다.": {
+  "en": "This workflow is already waiting to run.",
+  "zh": "此工作流已在等待运行。"
+ },
+ "확인 필요": {
+  "en": "Check",
+  "zh": "需检查"
+ },
+ "{0} 나감 · 끌어서 잇거나, 눌러서 다음 단계를 고르세요": {
+  "en": "{0} out · drag to join, or click to choose the next step",
+  "zh": "输出{0} · 拖动连接，或点击选择下一步"
+ },
+ "{0} 들어옴 · 끌면 연결이 빠집니다": {
+  "en": "{0} in · drag to unplug",
+  "zh": "输入{0} · 拖动可断开连接"
+ },
+ "'{0}'에 잇기": {
+  "en": "Join to '{0}'",
+  "zh": "连接到“{0}”"
+ },
+ "키보드": {
+  "en": "Keyboard",
+  "zh": "键盘"
+ },
+ "이을 수 있는 상자가 없습니다.": {
+  "en": "No box can be joined here.",
+  "zh": "没有可连接的方框。"
+ },
+ "결과 폴더 열기": {
+  "en": "Open result folder",
+  "zh": "打开结果文件夹"
+ },
+ "연결 지우기": {
+  "en": "Remove line",
+  "zh": "删除连接"
+ },
+ "외형": {
+  "en": "look",
+  "zh": "外貌"
+ },
+ "의상": {
+  "en": "clothes",
+  "zh": "服装"
+ },
+ "배경": {
+  "en": "background",
+  "zh": "背景"
+ },
+ "Tab  다음 상자": {
+  "en": "Tab  next box",
+  "zh": "Tab  下一个方框"
+ },
+ "Enter  설정으로 이동": {
+  "en": "Enter  go to its settings",
+  "zh": "Enter  转到设置"
+ },
+ "화살표  상자 옮기기": {
+  "en": "Arrows  move the box",
+  "zh": "方向键  移动方框"
+ },
+ "Ctrl+D  복제": {
+  "en": "Ctrl+D  duplicate",
+  "zh": "Ctrl+D  复制"
+ },
+ "Delete  지우기": {
+  "en": "Delete  remove",
+  "zh": "Delete  删除"
+ },
+ "Ctrl+Z / Ctrl+Y  되돌리기 / 다시 실행": {
+  "en": "Ctrl+Z / Ctrl+Y  undo / redo",
+  "zh": "Ctrl+Z / Ctrl+Y  撤销 / 重做"
+ },
+ "Ctrl+S  저장": {
+  "en": "Ctrl+S  save",
+  "zh": "Ctrl+S  保存"
+ },
+ "Ctrl+Enter  실행": {
+  "en": "Ctrl+Enter  run",
+  "zh": "Ctrl+Enter  运行"
+ },
+ "Vision 판독 실패": {
+  "en": "Vision could not read it",
+  "zh": "Vision 识别失败"
+ },
+ "영상 스튜디오에서 선택한 첫 이미지를 사용합니다.": {
+  "en": "Uses the first picture chosen in Video Studio.",
+  "zh": "使用在视频工作室中选择的首图。"
+ },
+ "안 함": {
+  "en": "None",
+  "zh": "不使用"
+ },
+ "일부 장면 다시 만들기": {
+  "en": "Remake some scenes",
+  "zh": "重新生成部分场景"
+ },
+ "세부 설정": {
+  "en": "Details",
+  "zh": "详细设置"
+ },
+ "스텝 수 · 시드": {
+  "en": "steps · seed",
+  "zh": "步数 · 种子"
+ },
+ "프레임 · 시드": {
+  "en": "frames · seed",
+  "zh": "帧数 · 种子"
+ },
+ "Wan 2.2 I2V · 무음 24 FPS · 자동 4스텝": {
+  "en": "Wan 2.2 I2V · silent, 24 FPS · 4 steps by default",
+  "zh": "Wan 2.2 I2V · 无声 24 FPS · 自动 4 步"
+ },
+ "Vision이 기준 이미지와 각 장면 끝의 외형·의상·화풍·배경을 비교합니다. 장면 이미지가 우선입니다.": {
+  "en": "Vision compares the look, clothes, style and background at the end of each scene with the reference pictures. Scene pictures come first.",
+  "zh": "Vision 会将各场景结尾的外貌、服装、画风和背景与参考图比较。场景图片优先。"
+ },
+ "'그림체·인물 유지'를 켜면 다 만든 영상에서 원하는 장면만 다시 만들 수 있습니다.": {
+  "en": "Turn on keeping style and characters to remake only the scenes you want in a finished video.",
+  "zh": "开启“保持画风与人物”后，可以只重新生成成片中想要的场景。"
+ },
+ "실제로 보낸 프롬프트": {
+  "en": "Prompts actually sent",
+  "zh": "实际发送的提示词"
+ },
+ "시작 이미지를 연결하거나 1번 장면에 지정하세요. 이후 장면은 앞 장면의 마지막 이미지에서 이어집니다. 새 기준 이미지를 지정하면 그 장면부터 전환됩니다.": {
+  "en": "Join a starting picture or set one for scene 1. Each later scene goes on from the last picture of the one before. A new reference picture switches from that scene on.",
+  "zh": "请连接起始图片或为场景 1 指定图片。之后的场景从前一场景的最后画面延续。指定新的参考图后，从该场景开始切换。"
+ },
+ "Wan 2.2 I2V · 시작 이미지 필수 · 무음 · 24 FPS": {
+  "en": "Wan 2.2 I2V · needs a starting picture · silent · 24 FPS",
+  "zh": "Wan 2.2 I2V · 需要起始图片 · 无声 · 24 FPS"
+ },
+ "선택한 장면부터 끝까지": {
+  "en": "From the chosen scene to the end",
+  "zh": "从所选场景到结尾"
+ },
+ "선택한 장면만 교체": {
+  "en": "Only the chosen scene",
+  "zh": "仅替换所选场景"
+ },
+ "내보낸 파일이 비어 있습니다.": {
+  "en": "The exported file is empty.",
+  "zh": "导出的文件为空。"
+ },
+ "끝 이미지와 함께 쓸 첫 이미지를 연결하세요.": {
+  "en": "Join a first picture to go with the last one.",
+  "zh": "请连接与尾图配合使用的首图。"
+ },
+ "다중 참조 설정을 비우거나 시작 이미지를 분리하세요.": {
+  "en": "Clear the reference settings or unplug the starting picture.",
+  "zh": "请清空多重参考设置，或断开起始图片。"
+ },
+ "소리가 없는 영상입니다. 다른 영상을 선택하세요.": {
+  "en": "This video has no sound. Choose another.",
+  "zh": "该视频没有声音。请选择其他视频。"
+ },
+ "현재 엔진에 H3 2단계 확대 예제가 없습니다.": {
+  "en": "This engine has no H3 two-step upscaling recipe.",
+  "zh": "当前引擎没有 H3 两步放大示例。"
+ },
+ "RIFE 모델이 없습니다.": {
+  "en": "The RIFE model is missing.",
+  "zh": "缺少 RIFE 模型。"
+ },
+ "영상 처리 실패": {
+  "en": "Video processing failed",
+  "zh": "视频处理失败"
+ },
+ "영상 내보내기 · {0}": {
+  "en": "Exporting video · {0}",
+  "zh": "导出视频 · {0}"
+ },
+ "2단계 확대 중": {
+  "en": "Upscaling in two steps",
+  "zh": "正在两步放大"
+ },
+ "확대 영상의 크기, 길이 또는 소리를 확인할 수 없습니다.": {
+  "en": "The size, length or sound of the upscaled video could not be confirmed.",
+  "zh": "无法确认放大视频的尺寸、长度或声音。"
+ },
+ "Wan은 무음 AVI에만 이어 만들 수 있습니다.": {
+  "en": "Wan can only go on from an AVI without sound.",
+  "zh": "Wan 只能接在无声 AVI 之后续作。"
+ },
+ "Wan 2.2 I2V는 첫 이미지를 연결한 영상 생성 단계에서 사용하세요.": {
+  "en": "Use Wan 2.2 I2V in a Video step with a first picture joined.",
+  "zh": "请在已连接首图的视频步骤中使用 Wan 2.2 I2V。"
+ },
+ "영상 파일을 찾을 수 없습니다.": {
+  "en": "The video file was not found.",
+  "zh": "找不到视频文件。"
+ },
+ "공통 기준 이미지를 찾을 수 없습니다. 다시 고르세요.": {
+  "en": "A shared reference picture was not found. Choose it again.",
+  "zh": "找不到共用参考图。请重新选择。"
+ },
+ "{0}번 장면의 기준 이미지를 찾을 수 없습니다. 다시 고르세요.": {
+  "en": "The reference picture of scene {0} was not found. Choose it again.",
+  "zh": "找不到场景 {0} 的参考图。请重新选择。"
+ },
+ "영상 모델을 선택하세요.": {
+  "en": "Choose a video model.",
+  "zh": "请选择视频模型。"
+ },
+ "Wan은 시작 이미지를 연결하거나 1번 장면에 기준 이미지를 지정하세요.": {
+  "en": "For Wan, join a starting picture or set a reference picture for scene 1.",
+  "zh": "使用 Wan 时，请连接起始图片或为场景 1 指定参考图。"
+ },
+ "Wan은 자동 또는 2~200스텝을 선택하세요.": {
+  "en": "For Wan, choose automatic or 2 to 200 steps.",
+  "zh": "使用 Wan 时，请选择自动或 2~200 步。"
+ },
+ "Wan 2.2 I2V에는 시작 이미지를 연결하세요.": {
+  "en": "Join a starting picture for Wan 2.2 I2V.",
+  "zh": "请为 Wan 2.2 I2V 连接起始图片。"
+ },
+ "Wan 2.2 I2V용으로 영상 설정을 다시 선택하세요.": {
+  "en": "Choose the video settings again for Wan 2.2 I2V.",
+  "zh": "请重新选择适用于 Wan 2.2 I2V 的视频设置。"
+ },
+ "답변과 기억": {
+  "en": "Replies and memory",
+  "zh": "回复与记忆"
+ },
+ "답변 세부 설정": {
+  "en": "More reply settings",
+  "zh": "回复详细设置"
+ },
+ "답변 설정을 처음 값으로": {
+  "en": "Reset reply settings",
+  "zh": "恢复默认回复设置"
+ },
+ "답변 지침과 기억 설정은 그대로 둡니다.": {
+  "en": "Your instructions and memory settings stay as they are.",
+  "zh": "回复指引和记忆设置保持不变。"
+ },
+ "바꾼 내용은 저장한 뒤 다음 답변부터 적용됩니다. 그때 모델을 다시 불러옵니다.": {
+  "en": "Changes apply from the next reply after saving. The model is loaded again then.",
+  "zh": "保存后从下一次回答起生效，届时会重新加载模型。"
+ },
+ "지난번에 앱이 정상적으로 닫히지 않았습니다. 설정 › PC 상태에서 오류 기록을 볼 수 있습니다.": {
+  "en": "The app did not close normally last time. See the error log in Settings › This PC.",
+  "zh": "上次应用未正常关闭。可在设置 › 电脑状态中查看错误记录。"
+ },
+ "눈금 클릭 · 재생 위치 이동     클립 양 끝 · 길이 조절     가운데 · 이동     Ctrl + 휠 · 확대": {
+  "en": "Click the ruler to move the playhead     Drag clip ends to trim     Drag the middle to move     Ctrl + wheel to zoom",
+  "zh": "点击标尺移动播放位置     拖动片段两端调整长度     拖动中间移动     Ctrl + 滚轮缩放"
+ },
+ "미디어를 타임라인으로 끌어오세요\n또는 더블클릭으로 추가": {
+  "en": "Drag media onto the timeline\nor double-click to add",
+  "zh": "将媒体拖到时间线\n或双击添加"
+ },
+ "영상을 생성하거나 왼쪽 미디어를 끌어 놓으세요.": {
+  "en": "Make a video, or drag media here from the left.",
+  "zh": "请生成视频，或从左侧拖入媒体。"
+ },
+ "트랙": {
+  "en": "Track",
+  "zh": "轨道"
+ },
+ "트랙  /  켜기": {
+  "en": "Track  /  On",
+  "zh": "轨道  /  开启"
+ },
+ "미리보기 오류 ·": {
+  "en": "Preview error ·",
+  "zh": "预览错误 ·"
+ },
+ "T1   자막": {
+  "en": "T1   Captions",
+  "zh": "T1   字幕"
+ },
+ "V2   오버레이": {
+  "en": "V2   Overlay",
+  "zh": "V2   叠加"
+ },
+ "V1   영상": {
+  "en": "V1   Video",
+  "zh": "V1   视频"
+ },
+ "A1   오디오": {
+  "en": "A1   Audio",
+  "zh": "A1   音频"
+ },
+ "로컬 영상, 사진 또는 오디오를 선택하세요.": {
+  "en": "Choose a local video, photo or audio file.",
+  "zh": "请选择本地视频、图片或音频。"
+ },
+ "미디어를 읽을 수 없습니다.": {
+  "en": "The media can't be read.",
+  "zh": "无法读取媒体。"
+ },
+ "길이가 없는 파일입니다.": {
+  "en": "The file has no length.",
+  "zh": "该文件没有时长。"
+ },
+ "활성 트랙이 없습니다.": {
+  "en": "No track is turned on.",
+  "zh": "没有启用的轨道。"
+ },
+ "클립 ID 오류": {
+  "en": "Clip ID error",
+  "zh": "片段 ID 错误"
+ },
+ "원본 해상도 오류": {
+  "en": "Source size error",
+  "zh": "源分辨率错误"
+ },
+ "트랙 종류 오류": {
+  "en": "Track type error",
+  "zh": "轨道类型错误"
+ },
+ "원본 범위를 벗어났습니다.": {
+  "en": "Outside the source range.",
+  "zh": "超出源文件范围。"
+ },
+ "같은 트랙의 클립이 겹칩니다. 빈 공간이나 다른 영상 트랙으로 옮기세요.": {
+  "en": "Clips on the same track overlap. Move it to an empty spot or another video track.",
+  "zh": "同一轨道上的片段重叠。请移到空白处或其他视频轨道。"
+ },
+ "자막 형식 오류": {
+  "en": "Caption format error",
+  "zh": "字幕格式错误"
+ },
+ "클립 속성 범위 오류": {
+  "en": "A clip setting is out of range",
+  "zh": "片段属性超出范围"
+ },
+ "자막 저장 실패": {
+  "en": "Couldn't save the captions",
+  "zh": "字幕保存失败"
+ },
+ "지침": {
+  "en": "Guide",
+  "zh": "指引"
+ },
+ "지침 관리…": {
+  "en": "Manage guides…",
+  "zh": "管理指引…"
+ },
+ "대화 지침": {
+  "en": "Chat guides",
+  "zh": "对话指引"
+ },
+ "코딩용, 글쓰기용처럼 저장해 두고 대화마다 골라 씁니다. 다음 답변부터 적용됩니다.": {
+  "en": "Save guides such as one for coding and one for writing, and pick one per chat. Applies from the next reply.",
+  "zh": "保存编程用、写作用等指引，并为每个对话选择。从下一次回复起生效。"
+ },
+ "예시  코딩": {
+  "en": "Example  Coding",
+  "zh": "示例  编程"
+ },
+ "예시  코드는 전체를 보여 주고, 바꾼 이유를 한 줄로 적어 줘.": {
+  "en": "Example  Show complete code and explain each change in one line.",
+  "zh": "示例  显示完整代码，并用一行说明修改原因。"
+ },
+ "지침 내용": {
+  "en": "Guide text",
+  "zh": "指引内容"
+ },
+ "이 지침 삭제": {
+  "en": "Delete this guide",
+  "zh": "删除此指引"
+ },
+ "새 지침": {
+  "en": "New guide",
+  "zh": "新指引"
+ },
+ "이 대화의 지침: {0}": {
+  "en": "Guide for this chat: {0}",
+  "zh": "此对话的指引：{0}"
+ },
+ "이 대화에만 쓸 지침을 고릅니다. 설정의 답변 지침에 더해집니다.": {
+  "en": "Pick a guide for this chat only. It is added to the instructions in Settings.",
+  "zh": "选择仅用于此对话的指引，会附加到设置中的回复指引。"
+ },
+ "추가 지침 없음": {
+  "en": "No extra guide",
+  "zh": "无附加指引"
+ },
+ "이름 없음": {
+  "en": "No name",
+  "zh": "未命名"
+ },
+ "저장하지 않은 변경 사항이 있습니다. 버리고 닫을까요?": {
+  "en": "You have unsaved changes. Discard them and close?",
+  "zh": "有未保存的更改。要放弃并关闭吗？"
+ },
+ "지침은 {0}자까지 쓸 수 있습니다.": {
+  "en": "A guide can have up to {0} characters.",
+  "zh": "指引最多 {0} 个字符。"
+ },
+ "NVIDIA PiD 출력 크기가 잘못되었습니다.": {
+  "en": "The NVIDIA PiD output has the wrong size.",
+  "zh": "NVIDIA PiD 输出尺寸不正确。"
+ },
+ "모두 보기": {
+  "en": "See all",
+  "zh": "查看全部"
+ },
+ "보관함 · 검색, 즐겨찾기, 비교 · Ctrl+G": {
+  "en": "Library · search, favorites, compare · Ctrl+G",
+  "zh": "媒体库 · 搜索、收藏、比较 · Ctrl+G"
+ },
+ "멈춘 곳부터 이어 하거나 장면만 다시 만들 때 씁니다. 지워도 완성된 영상과 이미지는 남습니다.": {
+  "en": "Used to continue where a run stopped or to redo a single scene. Finished videos and images stay when you delete these.",
+  "zh": "用于从中断处继续或只重做某个场景。删除后，已完成的视频和图像仍会保留。"
+ },
+ "워크플로 중간 파일": {
+  "en": "Workflow working files",
+  "zh": "工作流中间文件"
+ },
+ "선택한 파일 지우기": {
+  "en": "Delete selected files",
+  "zh": "删除所选文件"
+ },
+ "용량을 확인하는 중…": {
+  "en": "Checking sizes…",
+  "zh": "正在检查大小…"
+ },
+ "지운 워크플로": {
+  "en": "Deleted workflow",
+  "zh": "已删除的工作流"
+ },
+ "{0} 선택": {
+  "en": "{0} selected",
+  "zh": "已选择 {0}"
+ },
+ "작업이 끝난 뒤 지울 수 있습니다.": {
+  "en": "You can delete these when the current work ends.",
+  "zh": "当前任务结束后才能删除。"
+ },
+ "중간 파일 지우기": {
+  "en": "Delete working files",
+  "zh": "删除中间文件"
+ },
+ "{0}개 워크플로의 중간 파일 {1}를 완전히 지웁니다. 되돌릴 수 없고, 다음에는 처음부터 다시 만듭니다. 지울까요?": {
+  "en": "This permanently deletes the working files of {0} workflow(s), {1}. It can't be undone, and the next run starts from the beginning. Delete them?",
+  "zh": "将永久删除 {0} 个工作流的中间文件（{1}）。此操作无法撤销，下次会从头开始生成。要删除吗？"
+ },
+ "다른 프로그램에서 쓰고 있어 지우지 못한 파일이 있습니다.": {
+  "en": "Some files are in use by another program and could not be deleted.",
+  "zh": "部分文件正被其他程序使用，无法删除。"
+ },
+ "모두 {0}": {
+  "en": "{0} in total",
+  "zh": "共 {0}"
+ },
+ "남아 있는 중간 파일이 없습니다.": {
+  "en": "There are no working files.",
+  "zh": "没有剩余的中间文件。"
+ },
+ "이미지 생성 · 편집": {
+  "en": "Make and edit images",
+  "zh": "图像生成 · 编辑"
+ },
+ "영상 생성": {
+  "en": "Make videos",
+  "zh": "视频生成"
+ },
+ "모델 변환 · 양자화": {
+  "en": "Convert and quantize models",
+  "zh": "模型转换 · 量化"
+ },
+ "ESRGAN 확대": {
+  "en": "ESRGAN upscaling",
+  "zh": "ESRGAN 放大"
+ },
+ "메타데이터": {
+  "en": "Metadata",
+  "zh": "元数据"
+ },
+ "원격 연산 및 공유 경로는 사용할 수 없습니다.": {
+  "en": "Remote computing and network paths can't be used.",
+  "zh": "不能使用远程计算和共享路径。"
+ },
+ "예제 설정": {
+  "en": "Example settings",
+  "zh": "示例设置"
+ },
+ "입력값": {
+  "en": "Inputs",
+  "zh": "输入值"
+ },
+ "파일을 선택하거나 입력값을 바꾼 뒤 적용하세요. 출력 파일 이름의 %05d는 엔진이 연속 번호로 바꿉니다.": {
+  "en": "Choose files or change the inputs, then apply. The engine replaces %05d in output names with a running number.",
+  "zh": "选择文件或更改输入值后应用。输出文件名中的 %05d 会被引擎替换为连续编号。"
+ },
+ "로컬 파일 선택": {
+  "en": "Choose a local file",
+  "zh": "选择本地文件"
+ },
+ "이 PC 전용 API · 웹 UI": {
+  "en": "API for this PC only · Web UI",
+  "zh": "仅限本机的 API · 网页界面"
+ },
+ "수동 실행": {
+  "en": "Manual start",
+  "zh": "手动运行"
+ },
+ "선택 기능입니다. 인터넷 없이 127.0.0.1에서만 실행합니다. 실행 중에는 같은 PC의 프로그램이 키로 접속할 수 있습니다. 중지하면 대기열도 사라집니다.": {
+  "en": "Optional. Runs only on 127.0.0.1, without the internet. While it runs, programs on this PC can connect with the key. Stopping it also clears the queue.",
+  "zh": "可选功能。仅在 127.0.0.1 上运行，不使用互联网。运行期间，本机程序可用密钥连接。停止后队列也会清空。"
+ },
+ "로컬 포트": {
+  "en": "Local port",
+  "zh": "本地端口"
+ },
+ "최대 대기 작업": {
+  "en": "Most waiting jobs",
+  "zh": "最大等待任务数"
+ },
+ "완료 기록 유지 · 초": {
+  "en": "Keep finished jobs · s",
+  "zh": "完成记录保留 · 秒"
+ },
+ "유휴 모델 유지 · 초": {
+  "en": "Keep idle model · s",
+  "zh": "空闲模型保留 · 秒"
+ },
+ "로컬 엔진 도구": {
+  "en": "Local engine tools",
+  "zh": "本地引擎工具"
+ },
+ "DGL 작업": {
+  "en": "DGL jobs",
+  "zh": "DGL 任务"
+ },
+ "두 장면 연속 생성": {
+  "en": "Two connected scenes",
+  "zh": "连续生成两个场景"
+ },
+ "2단계 잠재 공간 확대": {
+  "en": "Two-pass latent upscale",
+  "zh": "两阶段潜空间放大"
+ },
+ "3D 모델 확대 · 가중치 필요": {
+  "en": "3D model upscale · weights needed",
+  "zh": "3D 模型放大 · 需要权重"
+ },
+ "시작 · 종료 이미지": {
+  "en": "Start and end images",
+  "zh": "起始 · 结束图像"
+ },
+ "이미지 · 음성 가이드": {
+  "en": "Image and voice guides",
+  "zh": "图像 · 语音引导"
+ },
+ "참조 영상 생성": {
+  "en": "Video from references",
+  "zh": "参考视频生成"
+ },
+ "텍스트 영상": {
+  "en": "Text to video",
+  "zh": "文本生成视频"
+ },
+ "fn main 입력 · 예시 prompt=blue sky": {
+  "en": "Inputs for fn main · example prompt=blue sky",
+  "zh": "fn main 输入 · 示例 prompt=blue sky"
+ },
+ "이미지 · 영상 · 모델 도구": {
+  "en": "Image, video and model tools",
+  "zh": "图像 · 视频 · 模型工具"
+ },
+ "옵션 · 함수 검색": {
+  "en": "Search options and functions",
+  "zh": "搜索选项 · 函数"
+ },
+ "예시  audio, upscale, lora, tiling, cache": {
+  "en": "Example  audio, upscale, lora, tiling, cache",
+  "zh": "示例  audio, upscale, lora, tiling, cache"
+ },
+ "스크립트 열기": {
+  "en": "Open script",
+  "zh": "打开脚本"
+ },
+ "스크립트 저장": {
+  "en": "Save script",
+  "zh": "保存脚本"
+ },
+ "로컬 옵션을 확인하세요 · {0}": {
+  "en": "Check this local option · {0}",
+  "zh": "请检查本地选项 · {0}"
+ },
+ "옵션 값을 확인하세요.": {
+  "en": "Check the option values.",
+  "zh": "请检查选项值。"
+ },
+ "스크립트에 적용": {
+  "en": "Apply to script",
+  "zh": "应用到脚本"
+ },
+ "이 PC에서만 시작": {
+  "en": "Start on this PC only",
+  "zh": "仅在本机启动"
+ },
+ "기본 실행은 서버와 자동 다운로드를 사용하지 않습니다. 신뢰하는 로컬 스크립트만 실행하세요. 작업마다 새 결과 폴더가 생깁니다.": {
+  "en": "Runs without a server or automatic downloads. Run only local scripts you trust. Each job gets a new results folder.",
+  "zh": "默认运行不使用服务器和自动下载。请只运行可信的本地脚本。每个任务都会创建新的结果文件夹。"
+ },
+ "H3 예제에는 현재 설정과 4B 인코더 경로를 반영합니다. 모델에 따라 수정이 필요합니다. 연속 생성은 prompt_a와 prompt_b, 2단계 확대는 hires_target 크기를 확인하세요.": {
+  "en": "H3 examples use your current settings and the 4B encoder path. Some models need changes. For connected scenes check prompt_a and prompt_b, and for two-pass upscaling the hires_target size.",
+  "zh": "H3 示例会使用当前设置和 4B 编码器路径。部分模型需要修改。连续生成请检查 prompt_a 和 prompt_b，两阶段放大请检查 hires_target 尺寸。"
+ },
+ "예제 불러오기": {
+  "en": "Load example",
+  "zh": "加载示例"
+ },
+ "다른 이름으로 저장": {
+  "en": "Save as",
+  "zh": "另存为"
+ },
+ "편집한 내용은 실행 폴더에 함께 저장됩니다. 예제를 다시 불러오면 편집 내용은 교체됩니다.": {
+  "en": "Your edits are saved in the run folder. Loading the example again replaces them.",
+  "zh": "编辑内容会一并保存到运行文件夹。重新加载示例会替换编辑内容。"
+ },
+ "예제 설정 · 모델 · 입력값": {
+  "en": "Example settings · model · inputs",
+  "zh": "示例设置 · 模型 · 输入值"
+ },
+ "모델 없이 문법 검사": {
+  "en": "Check syntax without a model",
+  "zh": "不加载模型检查语法"
+ },
+ "DGL 실행": {
+  "en": "Run DGL",
+  "zh": "运行 DGL"
+ },
+ "옵션을 한 줄에 하나씩 넣으세요. 값이 없는 스위치는 이름만 적습니다. 경로는 따옴표 없이 입력합니다. output을 생략하면 새 작업 폴더에 저장합니다.": {
+  "en": "Put one option on each line. For switches without a value, write only the name. Write paths without quotes. Without output, results go to a new job folder.",
+  "zh": "每行填写一个选项。没有值的开关只写名称。路径不加引号。省略 output 时会保存到新的任务文件夹。"
+ },
+ "옵션 추가": {
+  "en": "Add option",
+  "zh": "添加选项"
+ },
+ "파일 선택 후 추가": {
+  "en": "Choose file and add",
+  "zh": "选择文件并添加"
+ },
+ "현재 영상 설정 가져오기": {
+  "en": "Use current video settings",
+  "zh": "导入当前视频设置"
+ },
+ "로컬 명령 실행": {
+  "en": "Run local command",
+  "zh": "运行本地命令"
+ },
+ "내장 예제 {0}개  ·  {1}": {
+  "en": "{0} built-in examples  ·  {1}",
+  "zh": "内置示例 {0} 个  ·  {1}"
+ },
+ "로컬 API · 선택": {
+  "en": "Local API · optional",
+  "zh": "本地 API · 可选"
+ },
+ "sd-server.exe 없음": {
+  "en": "sd-server.exe not found",
+  "zh": "找不到 sd-server.exe"
+ },
+ "이 PC 전용 API": {
+  "en": "API for this PC only",
+  "zh": "仅限本机的 API"
+ },
+ "로컬 API": {
+  "en": "Local API",
+  "zh": "本地 API"
+ },
+ "sd-cli.exe가 없습니다.": {
+  "en": "sd-cli.exe not found.",
+  "zh": "找不到 sd-cli.exe。"
+ },
+ "로컬 엔진": {
+  "en": "Local engine",
+  "zh": "本地引擎"
+ },
+ "다음 장면": {
+  "en": "Next scene",
+  "zh": "下一个场景"
+ },
+ "2차 생성 단계": {
+  "en": "Second pass steps",
+  "zh": "第二阶段步数"
+ },
+ "확대 너비": {
+  "en": "Upscaled width",
+  "zh": "放大宽度"
+ },
+ "확대 높이": {
+  "en": "Upscaled height",
+  "zh": "放大高度"
+ },
+ "겹치는 프레임": {
+  "en": "Overlapping frames",
+  "zh": "重叠帧数"
+ },
+ "너비": {
+  "en": "Width",
+  "zh": "宽度"
+ },
+ "높이": {
+  "en": "Height",
+  "zh": "高度"
+ },
+ "프레임 수": {
+  "en": "Frames",
+  "zh": "帧数"
+ },
+ "단계": {
+  "en": "Steps",
+  "zh": "步数"
+ },
+ "시작 이미지": {
+  "en": "Start image",
+  "zh": "起始图像"
+ },
+ "종료 이미지": {
+  "en": "End image",
+  "zh": "结束图像"
+ },
+ "선택": {
+  "en": "Choose",
+  "zh": "选择"
+ },
+ "입력값 확인": {
+  "en": "Check inputs",
+  "zh": "检查输入值"
+ },
+ "키 표시 전환": {
+  "en": "Show or hide key",
+  "zh": "显示或隐藏密钥"
+ },
+ "로컬 웹 UI 열기": {
+  "en": "Open local web UI",
+  "zh": "打开本地网页界面"
+ },
+ "파일 저장": {
+  "en": "Save file",
+  "zh": "保存文件"
+ },
+ "·  이 세션의 API 키": {
+  "en": "·  API key for this session",
+  "zh": "·  本次会话的 API 密钥"
+ },
+ "이미 있는 출력 파일을 바꿀 수 없습니다.": {
+  "en": "An existing output file can't be replaced.",
+  "zh": "不能替换已有的输出文件。"
+ },
+ "스크립트에서 파일 경로를 수정하세요.": {
+  "en": "Change the file paths in the script.",
+  "zh": "请在脚本中修改文件路径。"
+ },
+ "이미지 비교": {
+  "en": "Compare images",
+  "zh": "比较图像"
+ },
+ "보관함": {
+  "en": "Library",
+  "zh": "媒体库"
+ },
+ "설명, 모델, 시드, 파일 이름 검색    ·    Ctrl + F": {
+  "en": "Search description, model, seed or file name    ·    Ctrl + F",
+  "zh": "搜索描述、模型、种子或文件名    ·    Ctrl + F"
+ },
+ "보관함 검색": {
+  "en": "Search library",
+  "zh": "搜索媒体库"
+ },
+ "즐겨찾기": {
+  "en": "Favorites",
+  "zh": "收藏"
+ },
+ "설명 복사": {
+  "en": "Copy description",
+  "zh": "复制描述"
+ },
+ "이 설정으로 만들기": {
+  "en": "Make with these settings",
+  "zh": "用此设置生成"
+ },
+ "두 이미지 비교": {
+  "en": "Compare two images",
+  "zh": "比较两张图像"
+ },
+ "휴지통으로 이동": {
+  "en": "Move to Recycle Bin",
+  "zh": "移到回收站"
+ },
+ "Ctrl 또는 Shift로 여러 개를 고릅니다. 이미지 두 장을 고르면 비교할 수 있습니다.": {
+  "en": "Use Ctrl or Shift to select several. Select two images to compare them.",
+  "zh": "用 Ctrl 或 Shift 选择多个。选择两张图像即可比较。"
+ },
+ "불러오는 중…": {
+  "en": "Loading…",
+  "zh": "正在加载…"
+ },
+ "모든 모델": {
+  "en": "All models",
+  "zh": "所有模型"
+ },
+ "설명을 복사했습니다.": {
+  "en": "Description copied.",
+  "zh": "已复制描述。"
+ },
+ "다른 항목은 주황색으로 표시합니다.": {
+  "en": "Differences are shown in orange.",
+  "zh": "不同的项目以橙色显示。"
+ },
+ "이미지와 영상": {
+  "en": "Images and videos",
+  "zh": "图像和视频"
+ },
+ "종류": {
+  "en": "Kind",
+  "zh": "类型"
+ },
+ "기간": {
+  "en": "Period",
+  "zh": "时间段"
+ },
+ "저장된 설명이 없습니다.": {
+  "en": "No description was saved.",
+  "zh": "没有保存的描述。"
+ },
+ "즐겨찾기 해제": {
+  "en": "Remove from favorites",
+  "zh": "取消收藏"
+ },
+ "{0}개를 Windows 휴지통으로 옮길까요?": {
+  "en": "Move {0} item(s) to the Windows Recycle Bin?",
+  "zh": "要将 {0} 个项目移到 Windows 回收站吗？"
+ },
+ "{0}개를 휴지통으로 옮겼습니다.": {
+  "en": "Moved {0} item(s) to the Recycle Bin.",
+  "zh": "已将 {0} 个项目移到回收站。"
+ },
+ "{0}개는 옮기지 못했습니다. 다른 프로그램에서 열려 있는지 확인하세요.": {
+  "en": "{0} item(s) could not be moved. Check whether another program has them open.",
+  "zh": "有 {0} 个项目无法移动。请检查是否被其他程序打开。"
+ },
+ "{0}개 선택": {
+  "en": "{0} selected",
+  "zh": "已选择 {0} 个"
+ },
+ "시드 {0}": {
+  "en": "Seed {0}",
+  "zh": "种子 {0}"
+ },
+ "왼쪽에서 고르세요": {
+  "en": "Pick something on the left",
+  "zh": "请在左侧选择"
+ },
+ "조건에 맞는 결과가 없습니다": {
+  "en": "Nothing matches",
+  "zh": "没有符合条件的结果"
+ },
+ "NVIDIA PiD 설치 파일을 찾을 수 없습니다.": {
+  "en": "NVIDIA PiD files were not found.",
+  "zh": "找不到 NVIDIA PiD 安装文件。"
+ },
+ "SeedVR2에 필요한 CUDA GPU를 찾지 못했습니다.": {
+  "en": "No CUDA GPU for SeedVR2 was found.",
+  "zh": "未找到 SeedVR2 所需的 CUDA GPU。"
+ },
+ "SeedVR2 원본 영상을 읽을 수 없습니다.": {
+  "en": "SeedVR2 can't read the source video.",
+  "zh": "SeedVR2 无法读取源视频。"
+ },
+ "SeedVR2 프레임 누락 {0}/{1}": {
+  "en": "SeedVR2 missed frames {0}/{1}",
+  "zh": "SeedVR2 缺少帧 {0}/{1}"
+ },
+ "SeedVR2 영상 인코딩 실패": {
+  "en": "SeedVR2 couldn't encode the video",
+  "zh": "SeedVR2 视频编码失败"
+ },
+ "SeedVR2 설치 파일이 없습니다.": {
+  "en": "SeedVR2 files are missing.",
+  "zh": "缺少 SeedVR2 安装文件。"
+ },
+ "SeedVR2 중지": {
+  "en": "SeedVR2 stopped",
+  "zh": "SeedVR2 已停止"
+ },
+ "새 버전 알림": {
+  "en": "New version notice",
+  "zh": "新版本提醒"
+ },
+ "지금 버전 {0} · 하루 한 번 GitHub에서 확인합니다. 자동으로 설치하지 않습니다.": {
+  "en": "This is version {0} · Checks GitHub once a day. Never installs by itself.",
+  "zh": "当前版本 {0} · 每天在 GitHub 上检查一次，不会自动安装。"
+ },
+ "지금 확인": {
+  "en": "Check now",
+  "zh": "立即检查"
+ },
+ "확인하는 중…": {
+  "en": "Checking…",
+  "zh": "正在检查…"
+ },
+ "앱이 갑자기 꺼지거나 오류가 나면 원인을 이 PC에만 적어 둡니다. 문제를 알릴 때 복사해 붙이세요. 복사할 때 Windows 사용자 이름은 가립니다.": {
+  "en": "When the app closes by itself or an error happens, the cause is written on this PC only. Copy and paste it when you report a problem. Your Windows user name is hidden in the copy.",
+  "zh": "应用突然关闭或出错时，原因只记录在本机。报告问题时可复制粘贴。复制时会隐藏 Windows 用户名。"
+ },
+ "기록 열기": {
+  "en": "Open log",
+  "zh": "打开记录"
+ },
+ "기록 복사": {
+  "en": "Copy log",
+  "zh": "复制记录"
+ },
+ "오류 기록을 복사했습니다. 붙이기 전에 내용을 확인하세요.": {
+  "en": "Error log copied. Read it before you paste it anywhere.",
+  "zh": "已复制错误记录。粘贴前请先确认内容。"
+ },
+ "오류 기록": {
+  "en": "Error log",
+  "zh": "错误记录"
+ },
+ "확인하지 못했습니다. 인터넷 연결을 확인하세요.": {
+  "en": "Couldn't check. Check your internet connection.",
+  "zh": "无法检查。请确认网络连接。"
+ },
+ "새 버전 {0}이 나왔습니다. 왼쪽 아래 버튼으로 받는 페이지를 엽니다.": {
+  "en": "Version {0} is out. The button at the bottom left opens the download page.",
+  "zh": "新版本 {0} 已发布。点击左下方按钮打开下载页面。"
+ },
+ "지금 버전 {0}이 최신입니다.": {
+  "en": "This version, {0}, is the latest.",
+  "zh": "当前版本 {0} 已是最新。"
+ },
+ "편집으로 돌아가기": {
+  "en": "Back to editor",
+  "zh": "返回编辑"
+ },
+ "사진 → 영상": {
+  "en": "Photo → video",
+  "zh": "图片 → 视频"
+ },
+ "이어 만들기": {
+  "en": "Continue a video",
+  "zh": "接续生成"
+ },
+ "작업 시작": {
+  "en": "Quick start",
+  "zh": "开始"
+ },
+ "그림 생성과 사진 편집": {
+  "en": "Make and edit pictures",
+  "zh": "生成图像与编辑照片"
+ },
+ "글이나 사진으로 시작": {
+  "en": "Start with text or an image",
+  "zh": "从文字或图片开始"
+ },
+ "반복 작업을 한 번에": {
+  "en": "Run repeated steps at once",
+  "zh": "一次完成重复步骤"
+ },
+ "새 버전 {0}": {
+  "en": "New version {0}",
+  "zh": "新版本 {0}"
+ },
+ "지금 버전 {0} · 누르면 받는 페이지를 엽니다.": {
+  "en": "This is version {0} · Click to open the download page.",
+  "zh": "当前版本 {0} · 点击打开下载页面。"
+ },
+ "일반 2×": {
+  "en": "Standard 2×",
+  "zh": "普通 2×"
+ },
+ "일반 4×": {
+  "en": "Standard 4×",
+  "zh": "普通 4×"
+ },
+ "AI 실사 2×": {
+  "en": "AI photo 2×",
+  "zh": "AI 写实 2×"
+ },
+ "AI 실사 4×": {
+  "en": "AI photo 4×",
+  "zh": "AI 写实 4×"
+ },
+ "AI 애니 2×": {
+  "en": "AI anime 2×",
+  "zh": "AI 动漫 2×"
+ },
+ "AI 애니 4×": {
+  "en": "AI anime 4×",
+  "zh": "AI 动漫 4×"
+ },
+ "MP4 내보내기": {
+  "en": "Export MP4",
+  "zh": "导出 MP4"
+ },
+ "출력": {
+  "en": "Output",
+  "zh": "输出"
+ },
+ "이름으로 검색": {
+  "en": "Search by name",
+  "zh": "按名称搜索"
+ },
+ "생성 화면": {
+  "en": "Generator",
+  "zh": "生成画面"
+ },
+ "편집본": {
+  "en": "Edit",
+  "zh": "编辑版"
+ },
+ "＋ 컷 추가": {
+  "en": "＋ Add to cut",
+  "zh": "＋ 添加片段"
+ },
+ "재생 / 일시정지  Space": {
+  "en": "Play / pause  Space",
+  "zh": "播放 / 暂停  Space"
+ },
+ "클립을 선택하세요": {
+  "en": "Select a clip",
+  "zh": "请选择片段"
+ },
+ "자막": {
+  "en": "Caption",
+  "zh": "字幕"
+ },
+ "스냅": {
+  "en": "Snap",
+  "zh": "吸附"
+ },
+ "클립 경계에 자동 맞춤": {
+  "en": "Snap to clip edges",
+  "zh": "自动对齐片段边界"
+ },
+ "실행 취소  Ctrl+Z": {
+  "en": "Undo  Ctrl+Z",
+  "zh": "撤销  Ctrl+Z"
+ },
+ "다시 실행  Ctrl+Y": {
+  "en": "Redo  Ctrl+Y",
+  "zh": "重做  Ctrl+Y"
+ },
+ "상세 편집": {
+  "en": "Detailed edit",
+  "zh": "详细编辑"
+ },
+ "기준 {0} × {1}  /  MP4 출력 {2} × {3}": {
+  "en": "Base {0} × {1}  /  MP4 output {2} × {3}",
+  "zh": "基准 {0} × {1}  /  MP4 输出 {2} × {3}"
+ },
+ "MP4 내보내기 · 기준 화면의 가로와 세로를 확대합니다.": {
+  "en": "MP4 export · Enlarges the width and height of the base picture.",
+  "zh": "MP4 导出 · 放大基准画面的宽和高。"
+ },
+ "프로젝트 저장": {
+  "en": "Save project",
+  "zh": "保存项目"
+ },
+ "컷에 추가": {
+  "en": "Add to cut",
+  "zh": "添加到剪辑"
+ },
+ "미디어 가져오기": {
+  "en": "Import media",
+  "zh": "导入媒体"
+ },
+ "자막 추가": {
+  "en": "Add caption",
+  "zh": "添加字幕"
+ },
+ "재생 위치에 표시할 문구": {
+  "en": "Text to show at the playhead",
+  "zh": "在播放位置显示的文字"
+ },
+ "MP4 렌더링 중 · 내보내기를 시작한 시점의 편집본을 사용합니다.": {
+  "en": "Rendering MP4 · Uses the edit as it was when the export started.",
+  "zh": "正在渲染 MP4 · 使用开始导出时的编辑内容。"
+ },
+ "새 프로젝트": {
+  "en": "New project",
+  "zh": "新建项目"
+ },
+ "기존 컷 가져오기": {
+  "en": "Import earlier cuts",
+  "zh": "导入已有剪辑"
+ },
+ "원본 영상 도구": {
+  "en": "Source video tools",
+  "zh": "源视频工具"
+ },
+ "선택한 미디어 추가": {
+  "en": "Add selected media",
+  "zh": "添加所选媒体"
+ },
+ "클립 속성": {
+  "en": "Clip settings",
+  "zh": "片段属性"
+ },
+ "시작": {
+  "en": "Start",
+  "zh": "开始"
+ },
+ "가로 위치": {
+  "en": "Horizontal position",
+  "zh": "水平位置"
+ },
+ "세로 위치": {
+  "en": "Vertical position",
+  "zh": "垂直位置"
+ },
+ "불투명도": {
+  "en": "Opacity",
+  "zh": "不透明度"
+ },
+ "음량": {
+  "en": "Volume",
+  "zh": "音量"
+ },
+ "페이드 인": {
+  "en": "Fade in",
+  "zh": "淡入"
+ },
+ "페이드 아웃": {
+  "en": "Fade out",
+  "zh": "淡出"
+ },
+ "＋ 자막": {
+  "en": "＋ Caption",
+  "zh": "＋ 字幕"
+ },
+ "먼저 영상을 생성하거나 왼쪽 미디어를 선택하세요.": {
+  "en": "Make a video first, or select media on the left.",
+  "zh": "请先生成视频，或在左侧选择媒体。"
+ },
+ "기본 화면": {
+  "en": "Basic view",
+  "zh": "基本画面"
+ },
+ "자동 저장됨   ·   클립 양끝을 끌어 길이 조절   ·   S 분할   ·   Ctrl+Z 실행 취소": {
+  "en": "Saved automatically   ·   Drag clip ends to trim   ·   S split   ·   Ctrl+Z undo",
+  "zh": "已自动保存   ·   拖动片段两端调整长度   ·   S 分割   ·   Ctrl+Z 撤销"
+ },
+ "휴지통으로 삭제": {
+  "en": "Move to Recycle Bin",
+  "zh": "删除到回收站"
+ },
+ "왼쪽에서 미디어를 먼저 고르세요.": {
+  "en": "Pick media on the left first.",
+  "zh": "请先在左侧选择媒体。"
+ },
+ "생성 화면의 타임라인이 비어 있습니다.": {
+  "en": "The timeline in the generator is empty.",
+  "zh": "生成画面的时间线为空。"
+ },
+ "소스를 불러온 후 다시 눌러 주세요.": {
+  "en": "Load the source, then press again.",
+  "zh": "请加载素材后再按一次。"
+ },
+ "클립을 선택하고 위쪽 눈금을 눌러 분할 위치를 정하세요.": {
+  "en": "Select a clip, then click the ruler above to set where to split.",
+  "zh": "选择片段后，点击上方标尺设定分割位置。"
+ },
+ "타임라인에 클립을 추가하세요.": {
+  "en": "Add clips to the timeline.",
+  "zh": "请向时间线添加片段。"
+ },
+ "원본과 다른 이름을 선택하세요.": {
+  "en": "Choose a name different from the source.",
+  "zh": "请选择与源文件不同的名称。"
+ },
+ "미디어": {
+  "en": "Media",
+  "zh": "媒体"
+ },
+ "＋ 가져오기": {
+  "en": "＋ Import",
+  "zh": "＋ 导入"
+ },
+ "처음으로": {
+  "en": "To the start",
+  "zh": "回到开头"
+ },
+ "이전 프레임": {
+  "en": "Previous frame",
+  "zh": "上一帧"
+ },
+ "다음 프레임": {
+  "en": "Next frame",
+  "zh": "下一帧"
+ },
+ "컷 편집": {
+  "en": "Cut editor",
+  "zh": "剪辑"
+ },
+ "분할": {
+  "en": "Split",
+  "zh": "分割"
+ },
+ "Delete 삭제 · Shift+Delete 빈틈 닫기": {
+  "en": "Delete removes · Shift+Delete closes the gap",
+  "zh": "Delete 删除 · Shift+Delete 填补空隙"
+ },
+ "맞춤": {
+  "en": "Fit",
+  "zh": "适应"
+ },
+ "편집-": {
+  "en": "edit-",
+  "zh": "剪辑-"
+ },
+ "SeedVR2 · 3B FP8 CUDA  /  AI 실사·애니 · Real-ESRGAN  /  일반 · Lanczos": {
+  "en": "SeedVR2 · 3B FP8 CUDA  /  AI photo and anime · Real-ESRGAN  /  Standard · Lanczos",
+  "zh": "SeedVR2 · 3B FP8 CUDA  /  AI 写实·动漫 · Real-ESRGAN  /  普通 · Lanczos"
+ },
+ "열기 실패": {
+  "en": "Couldn't open",
+  "zh": "打开失败"
+ },
+ "편집.kumaedit": {
+  "en": "edit.kumaedit",
+  "zh": "剪辑.kumaedit"
+ },
+ "상세 편집 •": {
+  "en": "Detailed edit •",
+  "zh": "详细编辑 •"
+ },
+ "미디어 (": {
+  "en": "Media (",
+  "zh": "媒体 ("
+ },
+ "출력이 8K를 초과합니다. 기준 해상도나 배율을 낮춰 주세요.": {
+  "en": "The output is larger than 8K. Lower the base size or the scale.",
+  "zh": "输出超过 8K。请降低基准分辨率或倍数。"
+ },
+ "Real-ESRGAN · 프레임 확대 중": {
+  "en": "Real-ESRGAN · enlarging frames",
+  "zh": "Real-ESRGAN · 正在放大帧"
+ },
+ "내보내기를 중지했습니다.": {
+  "en": "Export stopped.",
+  "zh": "已停止导出。"
+ },
+ "진행 중인 내보내기를 중지하고 닫을까요?": {
+  "en": "Stop the export and close?",
+  "zh": "要停止正在进行的导出并关闭吗？"
+ },
+ "저장하지 않고 닫을까요?": {
+  "en": "Close without saving?",
+  "zh": "要不保存就关闭吗？"
+ },
+ "프로젝트 형식 오류": {
+  "en": "Project format error",
+  "zh": "项目格式错误"
+ },
+ "저장 실패 ·": {
+  "en": "Couldn't save ·",
+  "zh": "保存失败 ·"
+ },
+ "현재 프레임을 정리하고 중지합니다.": {
+  "en": "Finishing the current frame, then stopping.",
+  "zh": "处理完当前帧后停止。"
+ },
+ "내보내기 실패": {
+  "en": "Export failed",
+  "zh": "导出失败"
+ },
+ "파일 정보 오류": {
+  "en": "File information error",
+  "zh": "文件信息错误"
+ },
+ "모델 관리에서 Real-ESRGAN과 이미지 엔진을 설치하세요.": {
+  "en": "Install Real-ESRGAN and the image engine in Manage models.",
+  "zh": "请在模型管理中安装 Real-ESRGAN 和图像引擎。"
+ },
+ "내보내기 실패 ·": {
+  "en": "Export failed ·",
+  "zh": "导出失败 ·"
+ },
+ "내보내기 완료 ·": {
+  "en": "Export finished ·",
+  "zh": "导出完成 ·"
+ },
+ "♫ 오디오": {
+  "en": "♫ Audio",
+  "zh": "♫ 音频"
+ },
+ "Image 폴더에 로컬 ffmpeg.exe가 필요합니다.": {
+  "en": "A local ffmpeg.exe is needed in the Image folder.",
+  "zh": "Image 文件夹中需要本地 ffmpeg.exe。"
+ },
+ "로컬 파일만 선택하세요.": {
+  "en": "Choose local files only.",
+  "zh": "请只选择本地文件。"
+ },
+ "파일을 찾을 수 없습니다 · {0}": {
+  "en": "File not found · {0}",
+  "zh": "找不到文件 · {0}"
+ },
+ "한 번에 최대 100개 작업을 넣을 수 있습니다.": {
+  "en": "You can queue up to 100 jobs at once.",
+  "zh": "一次最多可加入 100 个任务。"
+ },
+ "Wan 생성 단계는 2~200 사이로 선택하세요.": {
+  "en": "Choose 2 to 200 steps for Wan.",
+  "zh": "Wan 生成步数请选择 2~200。"
+ },
+ "시간 겹침은 시간 타일보다 작아야 합니다.": {
+  "en": "The time overlap must be smaller than the time tile.",
+  "zh": "时间重叠必须小于时间分块。"
+ },
+ "TAE 미리보기용 모델을 지정하세요.": {
+  "en": "Choose a model for the TAE preview.",
+  "zh": "请指定 TAE 预览用模型。"
+ },
+ "같은 폴더에 있는 LoRA를 선택하세요.": {
+  "en": "Choose LoRA files from the same folder.",
+  "zh": "请选择同一文件夹中的 LoRA。"
+ },
+ "LoRA 파일 이름을 확인하세요.": {
+  "en": "Check the LoRA file name.",
+  "zh": "请检查 LoRA 文件名。"
+ },
+ "마지막 이미지를 쓰려면 첫 이미지도 지정하세요.": {
+  "en": "To use a last image, choose a first image too.",
+  "zh": "要使用最后一张图像，也请指定第一张图像。"
+ },
+ "마지막 이미지 저장 실패": {
+  "en": "Couldn't save the last image",
+  "zh": "最后一张图像保存失败"
+ },
+ "참조 모드와 첫·끝 프레임 모드를 따로 사용하세요.": {
+  "en": "References and first or last frames can't be used together.",
+  "zh": "参考模式与首尾帧模式不能同时使用。"
+ },
+ "참조 모드용 Ref2VA 모델 파일을 선택하세요.": {
+  "en": "Choose a Ref2VA model file for references.",
+  "zh": "请选择参考模式用的 Ref2VA 模型文件。"
+ },
+ "교체할 소리마다 참조 영상이 필요합니다.": {
+  "en": "Each replacement sound needs its reference video.",
+  "zh": "每个替换声音都需要对应的参考视频。"
+ },
+ "참조 영상을 읽을 수 없습니다 · {0}": {
+  "en": "The reference video can't be read · {0}",
+  "zh": "无法读取参考视频 · {0}"
+ },
+ "RIFE는 한 번에 한 영상만 변환합니다.": {
+  "en": "RIFE converts one video at a time.",
+  "zh": "RIFE 一次只能转换一个视频。"
+ },
+ "Image/rife/rife-v4.6 모델 폴더가 필요합니다.": {
+  "en": "The model folder Image/rife/rife-v4.6 is needed.",
+  "zh": "需要 Image/rife/rife-v4.6 模型文件夹。"
+ },
+ "내보내기 중지 또는 실패 · 원본은 유지됩니다.": {
+  "en": "Export stopped or failed · The source is unchanged.",
+  "zh": "导出已停止或失败 · 源文件保持不变。"
+ },
+ "선택 안 함": {
+  "en": "None selected",
+  "zh": "未选择"
+ },
+ "생성": {
+  "en": "Generate",
+  "zh": "生成"
+ },
+ "0은 엔진 기본값입니다. CFG 1에서는 네거티브 프롬프트의 효과가 없을 수 있습니다. 지원 여부는 체크포인트마다 다릅니다.": {
+  "en": "0 uses the engine default. At CFG 1 the negative prompt may have no effect. Support differs by checkpoint.",
+  "zh": "0 表示引擎默认值。CFG 为 1 时，负面提示词可能无效。支持情况因检查点而异。"
+ },
+ "생성 단계": {
+  "en": "Steps",
+  "zh": "生成步数"
+ },
+ "CFG 강도": {
+  "en": "CFG strength",
+  "zh": "CFG 强度"
+ },
+ "제외할 내용": {
+  "en": "What to avoid",
+  "zh": "要排除的内容"
+ },
+ "쉼표로 구분 · 예시 1,0.5,0": {
+  "en": "Separate with commas · example 1,0.5,0",
+  "zh": "用逗号分隔 · 示例 1,0.5,0"
+ },
+ "난수 방식": {
+  "en": "Random numbers",
+  "zh": "随机数方式"
+ },
+ "샘플러 난수": {
+  "en": "Sampler random numbers",
+  "zh": "采样器随机数"
+ },
+ "AVI 압축 품질": {
+  "en": "AVI quality",
+  "zh": "AVI 压缩质量"
+ },
+ "길이 · 대기열": {
+  "en": "Length · queue",
+  "zh": "长度 · 队列"
+ },
+ "영상은 24 FPS로 생성합니다. 직접 입력하면 5 + 17n 프레임으로 올림합니다. 긴 영상은 메모리 부족으로 실패할 수 있습니다.": {
+  "en": "Videos are made at 24 FPS. A typed length is rounded up to 5 + 17n frames. Long videos can fail for lack of memory.",
+  "zh": "视频以 24 FPS 生成。直接输入时会向上取整为 5 + 17n 帧。较长的视频可能因内存不足而失败。"
+ },
+ "직접 입력 · 0은 기본 목록": {
+  "en": "Type a length · 0 uses the list",
+  "zh": "直接输入 · 0 使用默认列表"
+ },
+ "장면별 반복 횟수": {
+  "en": "Repeats per scene",
+  "zh": "每个场景重复次数"
+ },
+ "기본 프롬프트 다음에 실행합니다. 지정한 시드는 작업마다 1씩 증가합니다.": {
+  "en": "Runs after the main description. A fixed seed goes up by 1 for each job.",
+  "zh": "在主提示词之后运行。指定的种子每个任务加 1。"
+ },
+ "마지막 프레임으로 다음 장면 시작": {
+  "en": "Start the next scene from the last frame",
+  "zh": "用最后一帧开始下一个场景"
+ },
+ "완료 후 MP4로 합치기": {
+  "en": "Join into MP4 when done",
+  "zh": "完成后合并为 MP4"
+ },
+ "참조 · LoRA": {
+  "en": "References · LoRA",
+  "zh": "参考 · LoRA"
+ },
+ "첫 이미지는 메인 화면에서 선택하세요. 시작·종료 프레임과 다중 참조는 별도 모드입니다. 참조는 Ref2VA 가중치가 필요하며 10Eros 하이브리드 호환성은 실험적입니다.": {
+  "en": "Choose the first image on the main screen. First and last frames and multiple references are separate modes. References need Ref2VA weights, and 10Eros hybrid support is experimental.",
+  "zh": "第一张图像请在主画面选择。首尾帧与多参考是不同的模式。参考需要 Ref2VA 权重，10Eros 混合兼容性为实验性。"
+ },
+ "마지막 이미지": {
+  "en": "Last image",
+  "zh": "最后一张图像"
+ },
+ "대체 H3 모델": {
+  "en": "Other H3 model",
+  "zh": "替代 H3 模型"
+ },
+ "참조 이미지": {
+  "en": "Reference images",
+  "zh": "参考图像"
+ },
+ "영상별 대체 소리": {
+  "en": "Replacement sound per video",
+  "zh": "各视频的替换声音"
+ },
+ "별도 참조 음성": {
+  "en": "Separate reference voice",
+  "zh": "单独的参考语音"
+ },
+ "H3용 LoRA 여러 개": {
+  "en": "LoRAs for H3",
+  "zh": "H3 用 LoRA（可多个）"
+ },
+ "LoRA 공통 강도": {
+  "en": "Strength of all LoRAs",
+  "zh": "LoRA 共同强度"
+ },
+ "LoRA 방식": {
+  "en": "LoRA method",
+  "zh": "LoRA 方式"
+ },
+ "메모리": {
+  "en": "Memory",
+  "zh": "内存"
+ },
+ "현재 장치에 맞춰 기본값으로 시작하세요. VRAM -1은 기존 하네스 설정입니다. GPU 전용 최적화는 백엔드에 따라 지원되지 않을 수 있습니다.": {
+  "en": "Start with the defaults for this device. VRAM -1 keeps the app's own setting. Some GPU options may not work with every backend.",
+  "zh": "请先使用适合当前设备的默认值。VRAM -1 表示沿用应用原有设置。部分 GPU 优化可能因后端而不受支持。"
+ },
+ "VRAM 예산 · GiB": {
+  "en": "VRAM budget · GiB",
+  "zh": "显存预算 · GiB"
+ },
+ "RAM 예산 · GiB": {
+  "en": "RAM budget · GiB",
+  "zh": "内存预算 · GiB"
+ },
+ "CPU 스레드 · 0 자동": {
+  "en": "CPU threads · 0 automatic",
+  "zh": "CPU 线程 · 0 自动"
+ },
+ "연산 장치": {
+  "en": "Compute device",
+  "zh": "计算设备"
+ },
+ "가중치 위치": {
+  "en": "Where weights are kept",
+  "zh": "权重位置"
+ },
+ "자동 배치": {
+  "en": "Automatic placement",
+  "zh": "自动分配"
+ },
+ "어텐션": {
+  "en": "Attention",
+  "zh": "注意力"
+ },
+ "선형 연산": {
+  "en": "Linear layers",
+  "zh": "线性运算"
+ },
+ "타일 · 캐시": {
+  "en": "Tiles · cache",
+  "zh": "分块 · 缓存"
+ },
+ "VAE 타일은 메모리 사용을 줄입니다. 시간 타일 및 캐시는 지원하는 모델에서만 적용됩니다.": {
+  "en": "VAE tiles use less memory. Time tiles and cache work only with models that support them.",
+  "zh": "VAE 分块可减少内存占用。时间分块和缓存仅适用于支持的模型。"
+ },
+ "공간 타일": {
+  "en": "Space tiles",
+  "zh": "空间分块"
+ },
+ "타일 한 변 · px": {
+  "en": "Tile side · px",
+  "zh": "分块边长 · px"
+ },
+ "공간 겹침": {
+  "en": "Space overlap",
+  "zh": "空间重叠"
+ },
+ "시간 타일": {
+  "en": "Time tiles",
+  "zh": "时间分块"
+ },
+ "시간 타일 크기": {
+  "en": "Time tile size",
+  "zh": "时间分块大小"
+ },
+ "시간 겹침": {
+  "en": "Time overlap",
+  "zh": "时间重叠"
+ },
+ "캐시": {
+  "en": "Cache",
+  "zh": "缓存"
+ },
+ "미리보기": {
+  "en": "Preview",
+  "zh": "预览"
+ },
+ "생성 중 엔진이 중간 AVI를 출력할 때 표시합니다. VAE는 추가 메모리를 사용합니다. 미리보기를 지원하지 않으면 자동으로 장면이 표시되지 않습니다.": {
+  "en": "Shown when the engine writes an AVI while it works. VAE uses extra memory. Without preview support, no scene appears.",
+  "zh": "引擎在生成过程中输出中间 AVI 时显示。VAE 会占用额外内存。不支持预览时不会显示画面。"
+ },
+ "미리보기 방식": {
+  "en": "Preview method",
+  "zh": "预览方式"
+ },
+ "TAE 모델": {
+  "en": "TAE model",
+  "zh": "TAE 模型"
+ },
+ "갱신 간격 · 단계": {
+  "en": "Refresh every · steps",
+  "zh": "刷新间隔 · 步"
+ },
+ "노이즈 포함": {
+  "en": "Include noise",
+  "zh": "包含噪声"
+ },
+ "로컬 내보내기": {
+  "en": "Local export",
+  "zh": "本地导出"
+ },
+ "영상 내보내기": {
+  "en": "Export video",
+  "zh": "导出视频"
+ },
+ "변환 · 보간": {
+  "en": "Convert · smooth",
+  "zh": "转换 · 插帧"
+ },
+ "최근 영상에서 선택한 원본을 유지합니다. 여러 영상을 선택하면 아래에 표시된 순서로 합칩니다. 같은 해상도와 오디오 구성을 사용하세요.": {
+  "en": "Keeps the source chosen in recent videos. Several videos are joined in the order shown below. Use the same size and sound layout.",
+  "zh": "保留在最近视频中选择的源文件。选择多个视频时，按下方显示的顺序合并。请使用相同的分辨率和音频配置。"
+ },
+ "대신 사용할 AVI": {
+  "en": "AVI to use instead",
+  "zh": "改用的 AVI"
+ },
+ "프레임 처리": {
+  "en": "Frame method",
+  "zh": "帧处理"
+ },
+ "해상도 키우기 (배)": {
+  "en": "Enlarge (times)",
+  "zh": "放大分辨率（倍）"
+ },
+ "MP4 / WebM CRF · 낮을수록 고품질": {
+  "en": "MP4 / WebM CRF · lower is better quality",
+  "zh": "MP4 / WebM CRF · 越低质量越高"
+ },
+ "교체 오디오": {
+  "en": "Replacement audio",
+  "zh": "替换音频"
+ },
+ "음소거": {
+  "en": "Mute",
+  "zh": "静音"
+ },
+ "찾기": {
+  "en": "Browse",
+  "zh": "查找"
+ },
+ "비우기": {
+  "en": "Clear",
+  "zh": "清空"
+ },
+ "영상 고급 설정  ·": {
+  "en": "Advanced video settings  ·",
+  "zh": "视频高级设置  ·"
+ },
+ "이미지 CFG": {
+  "en": "Image CFG",
+  "zh": "图像 CFG"
+ },
+ "이미지 강도": {
+  "en": "Image strength",
+  "zh": "图像强度"
+ },
+ "중지하면 대기 중인 작업도 취소됩니다. 완료된 원본은 남습니다. 잠재 데이터로 두 장면을 연결하려면 엔진 도구의 av-continuation을 사용하세요.": {
+  "en": "Stopping also cancels waiting jobs. Finished originals stay. To connect two scenes by latent data, use av-continuation in the engine tools.",
+  "zh": "停止时也会取消等待中的任务，已完成的原始文件会保留。要用潜在数据连接两个场景，请使用引擎工具中的 av-continuation。"
+ },
+ "메모리 매핑": {
+  "en": "Memory mapping",
+  "zh": "内存映射"
+ },
+ "CPU로 가중치 이동": {
+  "en": "Move weights to CPU",
+  "zh": "将权重移到 CPU"
+ },
+ "미리 읽기 끄기": {
+  "en": "Turn off prefetch",
+  "zh": "关闭预读"
+ },
+ "분할 연산 끄기": {
+  "en": "Turn off segmented compute",
+  "zh": "关闭分段计算"
+ },
+ "즉시 로딩": {
+  "en": "Load at once",
+  "zh": "立即加载"
+ },
+ "캐시 인자": {
+  "en": "Cache arguments",
+  "zh": "缓存参数"
+ },
+ "샘플러 인자": {
+  "en": "Sampler arguments",
+  "zh": "采样器参数"
+ },
+ "모델 인자": {
+  "en": "Model arguments",
+  "zh": "模型参数"
+ },
+ "기본값 복원": {
+  "en": "Restore defaults",
+  "zh": "恢复默认值"
+ },
+ "저장 및 적용": {
+  "en": "Save and apply",
+  "zh": "保存并应用"
+ },
+ "{0} 프레임 · {1:.2f}초": {
+  "en": "{0} frames · {1:.2f} s",
+  "zh": "{0} 帧 · {1:.2f} 秒"
+ },
+ "메인 화면의 길이 사용": {
+  "en": "Uses the length on the main screen",
+  "zh": "使用主画面的长度"
+ },
+ "설정 확인": {
+  "en": "Check settings",
+  "zh": "检查设置"
+ },
+ "TAE 모델 파일을 선택하세요.": {
+  "en": "Choose a TAE model file.",
+  "zh": "请选择 TAE 模型文件。"
+ },
+ "FFmpeg 움직임 보간 · CPU": {
+  "en": "FFmpeg motion smoothing · CPU",
+  "zh": "FFmpeg 运动插帧 · CPU"
+ },
+ "RIFE · 로컬 모델 필요": {
+  "en": "RIFE · local model needed",
+  "zh": "RIFE · 需要本地模型"
+ },
+ "RIFE · 미설치": {
+  "en": "RIFE · not installed",
+  "zh": "RIFE · 未安装"
+ },
+ "RIFE는 Image/rife/rife-ncnn-vulkan.exe 및 rife-v4.6 폴더가 필요합니다. 이미지 시퀀스와 WebP는 무음입니다.": {
+  "en": "RIFE needs Image/rife/rife-ncnn-vulkan.exe and the rife-v4.6 folder. Image sequences and WebP have no sound.",
+  "zh": "RIFE 需要 Image/rife/rife-ncnn-vulkan.exe 和 rife-v4.6 文件夹。图像序列和 WebP 没有声音。"
+ },
+ "별도 폴더에 내보내기": {
+  "en": "Export to a separate folder",
+  "zh": "导出到单独的文件夹"
+ },
+ "10Eros 실험 설정 적용 · LCM / Simple / 8": {
+  "en": "Use experimental 10Eros settings · LCM / Simple / 8",
+  "zh": "应用 10Eros 实验设置 · LCM / Simple / 8"
+ },
+ "사용자 시그마": {
+  "en": "Custom sigmas",
+  "zh": "自定义 sigma"
+ },
+ "다음 장면 · 한 줄씩": {
+  "en": "Next scenes · one per line",
+  "zh": "下一个场景 · 每行一个"
+ },
+ "선택한 파일 경로와 설정은 이 영상 단계에만 저장합니다. 길이는 오른쪽 단계 설정에서 바꿉니다.": {
+  "en": "These files and settings are saved only for this video step. Change the length in the step settings on the right.",
+  "zh": "所选文件路径和设置仅保存到此视频步骤。长度请在右侧步骤设置中更改。"
+ },
+ "모델별 설정을 이 PC에 저장합니다. 파일 경로, 프롬프트, 길이, 대기열은 현재 세션에만 유지됩니다.": {
+  "en": "Settings are saved on this PC for each model. File paths, descriptions, length and queue last only for this session.",
+  "zh": "各模型的设置保存在本机。文件路径、提示词、长度和队列仅在当前会话中保留。"
+ },
+ "원본 영상을 선택하세요.": {
+  "en": "Choose a source video.",
+  "zh": "请选择源视频。"
+ },
+ "화면 크기와 소리 구성이 같은 AVI를 선택하세요.": {
+  "en": "Choose AVI files with the same size and sound layout.",
+  "zh": "请选择画面尺寸和声音配置相同的 AVI。"
+ },
+ "실패 · {0}": {
+  "en": "Failed · {0}",
+  "zh": "失败 · {0}"
+ },
+ "아래에서 영상을 선택하세요.": {
+  "en": "Choose videos below.",
+  "zh": "请在下方选择视频。"
+ },
+ "24 FPS MJPEG AVI 영상을 선택하세요.": {
+  "en": "Choose a 24 FPS MJPEG AVI video.",
+  "zh": "请选择 24 FPS MJPEG AVI 视频。"
+ },
+ "총 생성 스텝": {
+  "en": "Total steps",
+  "zh": "总生成步数"
+ },
+ "UMT5-XXL 선택": {
+  "en": "Choose UMT5-XXL",
+  "zh": "选择 UMT5-XXL"
+ },
+ "Wan 2.1 VAE 선택": {
+  "en": "Choose the Wan 2.1 VAE",
+  "zh": "选择 Wan 2.1 VAE"
+ },
+ "Wan 2.2 I2V · 먼저 시작 이미지를 선택하세요.": {
+  "en": "Wan 2.2 I2V · Choose a start image first.",
+  "zh": "Wan 2.2 I2V · 请先选择起始图像。"
+ },
+ "시작 이미지 · 필수": {
+  "en": "Start image · required",
+  "zh": "起始图像 · 必填"
+ },
+ "Wan 2.2 I2V · 첫 이미지에서 시작하는 무음 영상입니다.": {
+  "en": "Wan 2.2 I2V · Makes a silent video that starts from the first image.",
+  "zh": "Wan 2.2 I2V · 从第一张图像开始的无声视频。"
+ },
+ "Wan 2.2 I2V · High 선택": {
+  "en": "Wan 2.2 I2V · Choose High",
+  "zh": "Wan 2.2 I2V · 选择 High"
+ },
+ "Wan 2.2 I2V · Low 선택": {
+  "en": "Wan 2.2 I2V · Choose Low",
+  "zh": "Wan 2.2 I2V · 选择 Low"
+ },
+ "Wan 파일 확인 ·": {
+  "en": "Check Wan files ·",
+  "zh": "检查 Wan 文件 ·"
+ },
+ "영상용 GGUF 파일을 선택하세요.": {
+  "en": "Choose a GGUF file for video.",
+  "zh": "请选择视频用 GGUF 文件。"
+ },
+ "4× Real-ESRGAN 모델이 필요합니다.": {
+  "en": "A 4× Real-ESRGAN model is needed.",
+  "zh": "需要 4× Real-ESRGAN 模型。"
+ },
+ "FFmpeg 처리 실패": {
+  "en": "FFmpeg failed",
+  "zh": "FFmpeg 处理失败"
+ },
+ "프레임 읽기 실패": {
+  "en": "Couldn't read a frame",
+  "zh": "读取帧失败"
+ },
+ "세로  ·  9:16": {
+  "en": "Portrait  ·  9:16",
+  "zh": "竖屏  ·  9:16"
+ },
+ "정사각  ·  1:1": {
+  "en": "Square  ·  1:1",
+  "zh": "方形  ·  1:1"
+ },
+ "원본 맞춤": {
+  "en": "Match source",
+  "zh": "匹配源文件"
+ },
+ "BASALT 엔진이 없습니다. 설치 폴더와 Python 환경을 확인하세요.": {
+  "en": "The BASALT engine is missing. Check its folder and Python environment.",
+  "zh": "缺少 BASALT 引擎。请检查安装文件夹和 Python 环境。"
+ },
+ "BASALT 모델 확인 시간 초과": {
+  "en": "Checking the BASALT model took too long",
+  "zh": "BASALT 模型检查超时"
+ },
+ "BASALT 모델 로드 실패": {
+  "en": "The BASALT model could not be loaded",
+  "zh": "BASALT 模型加载失败"
+ },
+ "이미 등록된 모델 이름입니다.": {
+  "en": "This model name is already used.",
+  "zh": "该模型名称已注册。"
+ },
+ "High, Low, UMT5, VAE 파일을 각각 선택하세요.": {
+  "en": "Choose the High, Low, UMT5 and VAE files.",
+  "zh": "请分别选择 High、Low、UMT5、VAE 文件。"
+ },
+ "Wan 2.2 구성 파일이 빠졌습니다.": {
+  "en": "Wan 2.2 files are missing.",
+  "zh": "缺少 Wan 2.2 组件文件。"
+ },
+ "Wan High와 Low GGUF를 확인하세요.": {
+  "en": "Check the Wan High and Low GGUF files.",
+  "zh": "请检查 Wan High 和 Low GGUF 文件。"
+ },
+ "Wan 2.2 I2V에는 첫 이미지가 필요합니다.": {
+  "en": "Wan 2.2 I2V needs a first image.",
+  "zh": "Wan 2.2 I2V 需要第一张图像。"
+ },
+ "결과 {0}개": {
+  "en": "{0} results",
+  "zh": "{0} 个结果"
+ },
+ "결과 {0}개 중 {1}개": {
+  "en": "{1} of {0} results",
+  "zh": "{0} 个结果中的 {1} 个"
  }
 }

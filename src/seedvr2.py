@@ -3,6 +3,11 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+try:
+    from lang import tr
+except ImportError:  # This file also runs in the engine's own Python, without the app.
+    def tr(text, *values):
+        return text.format(*values) if values else text
 
 SCALES = {"seedvr2x2": 2, "seedvr2x4": 4}
 DIT = "seedvr2_ema_3b_fp8_e4m3fn.safetensors"
@@ -15,7 +20,7 @@ def installation(root):
     for path in (python, folder / "engine/inference_cli.py", folder / "models" / DIT,
                  folder / "models" / VAE):
         if not path.is_file() or not path.stat().st_size:
-            raise ValueError("SeedVR2 설치 파일이 없습니다. " + str(path))
+            raise ValueError(tr("SeedVR2 설치 파일이 없습니다. ") + str(path))
     return folder, python
 
 
@@ -40,7 +45,7 @@ def clean_intermediates(folder):
 
 def prepare(window):
     if window.busy or window.videos.process is not None:
-        raise ValueError("현재 생성이 끝난 뒤 SeedVR2를 실행하세요.")
+        raise ValueError(tr("현재 생성이 끝난 뒤 SeedVR2를 실행하세요."))
     try:
         window.free_gpu()
     except Exception as error:
@@ -72,13 +77,13 @@ def run(folder, ffmpeg, source, dest, factor):
     import torch
 
     if not torch.cuda.is_available():
-        raise RuntimeError("SeedVR2에 필요한 CUDA GPU를 찾지 못했습니다.")
+        raise RuntimeError(tr("SeedVR2에 필요한 CUDA GPU를 찾지 못했습니다."))
     cap = cv2.VideoCapture(source)
     width, height, total = (int(cap.get(k)) for k in (
         cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT, cv2.CAP_PROP_FRAME_COUNT))
     fps = cap.get(cv2.CAP_PROP_FPS)
     if not cap.isOpened() or min(width, height, total, fps) <= 0:
-        raise ValueError("SeedVR2 원본 영상을 읽을 수 없습니다.")
+        raise ValueError(tr("SeedVR2 원본 영상을 읽을 수 없습니다."))
     width, height = width * int(factor), height * int(factor)
     sys.argv += ["--model_dir", str(Path(folder) / "models"), "--dit_model", DIT,
                  "--resolution", str(min(width, height)), "--max_resolution", str(max(width, height)),
@@ -105,7 +110,7 @@ def run(folder, ffmpeg, source, dest, factor):
                     proc = encode(ffmpeg, source, dest, width, height, fps)
                 for frame in chunk:
                     if stop.exists():
-                        raise InterruptedError("SeedVR2 중지")
+                        raise InterruptedError(tr("SeedVR2 중지"))
                     rgb = frame.detach().cpu().float().clamp_(0, 1).mul_(255).byte().numpy()
                     if rgb.shape[:2] != (height, width):
                         rgb = cv2.resize(rgb, (width, height), interpolation=cv2.INTER_LANCZOS4)
@@ -113,10 +118,10 @@ def run(folder, ffmpeg, source, dest, factor):
                     count += 1
                     print(f"upscale_us={int(count*1e6/fps)}", flush=True)
         if count != total or proc is None:
-            raise RuntimeError(f"SeedVR2 프레임 누락 {count}/{total}")
+            raise RuntimeError(tr("SeedVR2 프레임 누락 {0}/{1}", count, total))
         proc.stdin.close()
         if proc.wait():
-            raise RuntimeError("SeedVR2 영상 인코딩 실패")
+            raise RuntimeError(tr("SeedVR2 영상 인코딩 실패"))
     finally:
         cap.release()
         if proc is not None and proc.poll() is None:

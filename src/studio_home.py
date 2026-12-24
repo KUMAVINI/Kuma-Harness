@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import QColor, QPainter, QLinearGradient, QPen
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QHBoxLayout
 from interface import btn, label, icon
-from lang import CODE
+from lang import tr
 
 
 class StartCard(QPushButton):
@@ -86,11 +86,11 @@ def landing(w, hero):
     from workflow_ui import open_workflows
 
     head = QHBoxLayout()
-    head.addWidget(label("작업 시작" if CODE == "ko" else "Quick start", "hero"))
+    head.addWidget(label(tr("작업 시작"), "hero"))
     head.addStretch()
     head.addWidget(
         btn(
-            "프로젝트 열기" if CODE == "ko" else "Open project",
+            tr("프로젝트 열기"),
             w.project.click,
             "folder",
             "soft",
@@ -99,30 +99,27 @@ def landing(w, hero):
     hero.addLayout(head)
     cards = QHBoxLayout()
     cards.setSpacing(12)
-    for kr, en, kind, color, fn in [
+    for words, kind, color, fn in [
         (
-            ("이미지 만들기", "그림 생성과 사진 편집"),
-            ("Image studio", "Create and edit"),
+            (tr("이미지 만들기"), tr("그림 생성과 사진 편집")),
             "image",
             "#77dfbf",
             lambda: w.mode(1),
         ),
         (
-            ("영상 만들기", "글이나 사진으로 시작"),
-            ("Video studio", "Start with text or an image"),
+            (tr("영상 만들기"), tr("글이나 사진으로 시작")),
             "video",
             "#ffb477",
             lambda: w.mode(2),
         ),
         (
-            ("워크플로", "반복 작업을 한 번에"),
-            ("Workflows", "Reuse a sequence"),
+            (tr("워크플로"), tr("반복 작업을 한 번에")),
             "flow",
             "#bea4ff",
             lambda: open_workflows(w),
         ),
     ]:
-        cards.addWidget(StartCard(*(kr if CODE == "ko" else en), kind, color, fn), 1)
+        cards.addWidget(StartCard(*words, kind, color, fn), 1)
     hero.addLayout(cards)
 
 
@@ -131,10 +128,10 @@ def video_bar(page):
 
     bar = QHBoxLayout()
     bar.setSpacing(8)
-    bar.addWidget(btn("편집으로 돌아가기", page.open_editor, "video", "primary", "#231914"))
+    bar.addWidget(btn(tr("편집으로 돌아가기"), page.open_editor, "video", "primary", "#231914"))
     for title, key in [
-        ("사진 → 영상", "animate"),
-        ("이어 만들기", "pair"),
+        (tr("사진 → 영상"), "animate"),
+        (tr("이어 만들기"), "pair"),
         ("60 FPS", "smooth"),
     ]:
         bar.addWidget(btn(title, lambda k=key: open_workflows(page.w, k), kind="soft"))

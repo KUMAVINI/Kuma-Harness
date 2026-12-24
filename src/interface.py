@@ -33,6 +33,7 @@ paths = {
     "stop": "M6 6h12v12H6z",
     "arrow": "M5 19 19 5M7 5h12v12",
     "undo": "M9 5 3 11l6 6M4 11h10q7 0 7 8",
+    "redo": "M15 5l6 6-6 6M20 11H10q-7 0-7 8",
     "star": "M10 4q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8M19 2v6M16 5h6",
     "plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4",
     "trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
@@ -42,6 +43,36 @@ paths = {
     "layers": "M12 3l9 5-9 5-9-5ZM3 13l9 5 9-5M3 17l9 5 9-5",
     "phone": "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2",
 }
+
+
+class Spin(QSpinBox):
+    """A number field with the same chevrons as Combo. The wheel scrolls the panel instead."""
+
+    def __init__(self):
+        super().__init__()
+        self.setStyleSheet(
+            "QSpinBox{padding-right:28px}"
+            "QSpinBox::up-button,QSpinBox::down-button{subcontrol-origin:border;width:26px;"
+            "border:none;background:transparent}"
+            "QSpinBox::up-button{subcontrol-position:top right}"
+            "QSpinBox::down-button{subcontrol-position:bottom right}"
+            "QSpinBox::up-arrow,QSpinBox::down-arrow{image:none;width:0;height:0}"
+        )
+
+    def wheelEvent(self, event):
+        event.ignore()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.buttonSymbols() == QSpinBox.NoButtons:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor("#a9b0c0" if self.isEnabled() else "#5a5f6d"), 1.6))
+        x, y = self.width() - 14, self.height() / 2
+        for way in (-1, 1):
+            tip = y + way * 8
+            painter.drawPolyline([QPointF(x - 4, tip - way * 4), QPointF(x, tip), QPointF(x + 4, tip - way * 4)])
 
 
 def icon(name, color="#a9b0c0", size=18):
@@ -736,7 +767,15 @@ def build(w, models, out):
     scrollCode.setWidget(code)
     w.sidepages.addWidget(scrollCode)
     art, gp = frame()
-    gp.addWidget(label(tr("최근 이미지"), "section"))
+    from media_library import open_library as open_results
+
+    recent_head = QHBoxLayout()
+    recent_head.addWidget(label(tr("최근 이미지"), "section"), 1)
+    w.libraryButton = btn(tr("모두 보기"), lambda: open_results(w, "image"), "layers", "tiny")
+    w.libraryButton.setToolTip(tr("보관함 · 검색, 즐겨찾기, 비교 · Ctrl+G"))
+    recent_head.addWidget(w.libraryButton)
+    gp.addLayout(recent_head)
+    QShortcut("Ctrl+G", w, activated=lambda: open_results(w, "film" if w.pages.currentIndex() == 2 else ""))
     w.gallery = QListWidget()
     w.gallery.setIconSize(QSize(63, 63))
     w.gallery.setSpacing(2)
@@ -783,6 +822,11 @@ def build(w, models, out):
     )
     QShortcut("Ctrl+Shift+M", w, activated=lambda: open_usage(w, performance=True))
     side.addWidget(w.usageButton)
+    from updates import open_page
+
+    w.updateButton = btn("", open_page, "arrow", "nav", "#ffb473")
+    w.updateButton.hide()
+    side.addWidget(w.updateButton)
     system = QHBoxLayout()
     w.localState=label("")
     w.localState.setWordWrap(True)
@@ -1152,7 +1196,10 @@ def build(w, models, out):
     w.review = btn(tr("변경 검토"), w.diff, "code", "soft")
     w.review.setToolTip(tr("변경 검토"))
     w.review.setEnabled(False)
-    w.chatTools = [w.edit, w.toolsBox]
+    from guides import GuideButton
+
+    w.guideButton = GuideButton(w)
+    w.chatTools = [w.edit, w.toolsBox, w.guideButton]
     changes = QHBoxLayout()
     changes.addWidget(w.attachment)
     changes.addStretch()
@@ -1165,6 +1212,8 @@ def build(w, models, out):
     tools.addWidget(w.toolsBox)
     tools.addSpacing(7)
     tools.addWidget(w.edit)
+    tools.addSpacing(5)
+    tools.addWidget(w.guideButton)
     tools.addStretch()
     w.abort = btn(tr("중지"), w.interrupt, "stop", "stopAction", "#ff8585")
     w.abort.hide()

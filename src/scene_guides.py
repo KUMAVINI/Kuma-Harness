@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 
+from lang import tr
 from model_store import supports_ref2va
 
 
@@ -52,7 +53,7 @@ def signature(guides, count):
     hashes = {}
     for path in dict.fromkeys(files(guides, count)):
         if not QImageReader(path).canRead():
-            raise ValueError(f"장면 기준 이미지를 열 수 없습니다 · {path}")
+            raise ValueError(tr("장면 기준 이미지를 열 수 없습니다 · {0}", path))
         with Path(path).open("rb") as stream:
             hashes[path] = hashlib.file_digest(stream, "sha256").hexdigest()
     common = {key: guides[key] for key in ("strength", "style", "character") if key in guides}
@@ -95,7 +96,7 @@ def update_slots(keep, slots, redo, only_scene, count):
         return
     if only_scene and redo:
         if changed - {redo}:
-            raise ValueError("다른 장면의 이미지도 변경됐습니다. 재생성 범위를 ‘선택한 장면부터 끝까지’로 바꾸세요.")
+            raise ValueError(tr("다른 장면의 이미지도 변경됐습니다. 재생성 범위를 ‘선택한 장면부터 끝까지’로 바꾸세요."))
         targets = [redo]
     else:
         targets = range(min(changed), count+1)
@@ -127,7 +128,7 @@ def audit(w, key, index, guide, candidate, text):
         try:
             reply = w.complete([{"role": "system", "content": prompt},
                                 {"role": "user", "content": text}],
-                               256, f"{index+1}번 장면 · 외형과 배경 검사", images=images)
+                               256, tr("{0}번 장면 · 외형과 배경 검사", index + 1), images=images)
         finally:
             w.free_gpu()
     try:

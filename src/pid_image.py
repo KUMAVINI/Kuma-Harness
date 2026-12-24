@@ -2,6 +2,11 @@
 from pathlib import Path
 import os
 import sys
+try:
+    from lang import tr
+except ImportError:  # This file also runs in the engine's own Python, without the app.
+    def tr(text, *values):
+        return text.format(*values) if values else text
 
 WEIGHTS = "model_ema_bf16.pth"
 LABEL = "NVIDIA PiD 1.5 · CUDA"
@@ -14,7 +19,7 @@ def command(folder, source, dest, factor):
     for path in [python, folder / WEIGHTS, folder / "PiD-main/checkpoints/ae.safetensors",
                  folder / "gemma/tokenizer.json", folder / "deps/hydra/__init__.py"]:
         if not path.is_file():
-            raise RuntimeError("NVIDIA PiD 설치 파일을 찾을 수 없습니다. " + str(path))
+            raise RuntimeError(tr("NVIDIA PiD 설치 파일을 찾을 수 없습니다. ") + str(path))
     return [str(python), "-I", "-X", "utf8", str(Path(__file__).resolve()), str(folder),
             str(Path(source).resolve()), str(Path(dest).resolve()), str(factor)]
 

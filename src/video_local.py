@@ -11,6 +11,7 @@ from model_store import EROS, MODELS, supports_ref2va
 from video import fill_frame, engine_size
 from vision import read_image
 import seedvr2
+from lang import tr
 
 SAMPLERS = "euler euler_a heun dpm2 dpm++2s_a dpm++2m dpm++2mv2 ipndm ipndm_v lcm ddim_trailing tcd res_multistep res_2s er_sde euler_cfg_pp euler_a_cfg_pp euler_ge dpm++2m_sde dpm++2m_sde_bt lms".split()
 SCHEDULES = "discrete karras exponential ays gits sgm_uniform simple smoothstep kl_optimal lcm bong_tangent ltx2 logit_normal flux2 flux beta llada_image".split()
@@ -32,14 +33,14 @@ SESSION = {
 
 def local(path):
     if re.search(r"(?i)://|(?:^|[=\s])(?:\\\\|//)", str(path)):
-        raise ValueError("로컬 파일만 선택하세요.")
+        raise ValueError(tr("로컬 파일만 선택하세요."))
     return str(path)
 
 
 def file(path):
     p = Path(local(path))
     if not p.is_file():
-        raise ValueError(f"파일을 찾을 수 없습니다 · {p}")
+        raise ValueError(tr("파일을 찾을 수 없습니다 · {0}", p))
     return p.resolve()
 
 
@@ -74,7 +75,7 @@ def plan(prompt, o):
     extra = [x.strip() for x in o.get("jobs", "").splitlines() if x.strip()]
     jobs = [p for p in [prompt] + extra for _ in range(int(o.get("repeat", 1)))]
     if len(jobs) > 100:
-        raise ValueError("한 번에 최대 100개 작업을 넣을 수 있습니다.")
+        raise ValueError(tr("한 번에 최대 100개 작업을 넣을 수 있습니다."))
     return jobs
 
 
@@ -91,7 +92,7 @@ def modify(args, root, model, o, target, size):
     if is_wan(model):
         steps = int(o.get("steps", 4))
         if not 2 <= steps <= 200:
-            raise ValueError("Wan 생성 단계는 2~200 사이로 선택하세요.")
+            raise ValueError(tr("Wan 생성 단계는 2~200 사이로 선택하세요."))
         replace("high-noise-steps", steps // 2)
         replace("steps", steps - steps // 2)
         return args
@@ -150,7 +151,7 @@ def modify(args, root, model, o, target, size):
         add("vae-tile-overlap", o["overlap"])
     if o.get("temporal-tiling"):
         if o["toverlap"] >= o["temporal"]:
-            raise ValueError("시간 겹침은 시간 타일보다 작아야 합니다.")
+            raise ValueError(tr("시간 겹침은 시간 타일보다 작아야 합니다."))
         add(
             "extra-tiling-args",
             f"temporal_tile_frames={o['temporal']},temporal_tile_overlap={o['toverlap']}",
@@ -159,7 +160,7 @@ def modify(args, root, model, o, target, size):
         add("negative-prompt", o["negative"])
     if o.get("preview") == "tae":
         if not o.get("tae"):
-            raise ValueError("TAE 미리보기용 모델을 지정하세요.")
+            raise ValueError(tr("TAE 미리보기용 모델을 지정하세요."))
         add("taesd", file(o["tae"]))
         args.append("--taesd-preview-only")
     if o.get("preview"):
@@ -171,28 +172,28 @@ def modify(args, root, model, o, target, size):
     if o.get("lora"):
         paths = [file(p) for p in o["lora"]]
         if len({p.parent for p in paths}) > 1:
-            raise ValueError("같은 폴더에 있는 LoRA를 선택하세요.")
+            raise ValueError(tr("같은 폴더에 있는 LoRA를 선택하세요."))
         if any(re.search(r"[<>:]", p.stem) for p in paths):
-            raise ValueError("LoRA 파일 이름을 확인하세요.")
+            raise ValueError(tr("LoRA 파일 이름을 확인하세요."))
         add("lora-model-dir", paths[0].parent)
         args[args.index("-p") + 1] += " " + " ".join(
             f"<lora:{p.stem}:{o['weight']}>" for p in paths
         )
     if o.get("end"):
         if "--init-img" not in args:
-            raise ValueError("마지막 이미지를 쓰려면 첫 이미지도 지정하세요.")
+            raise ValueError(tr("마지막 이미지를 쓰려면 첫 이미지도 지정하세요."))
         end = fill_frame(read_image(file(o["end"]), 4096), engine_size(size))
         path = target / "last.png"
         if not end.save(str(path)):
-            raise ValueError("마지막 이미지 저장 실패")
+            raise ValueError(tr("마지막 이미지 저장 실패"))
         add("end-img", path)
     if any(o.get(k) for k in REFS):
         if "--init-img" in args:
-            raise ValueError("참조 모드와 첫·끝 프레임 모드를 따로 사용하세요.")
+            raise ValueError(tr("참조 모드와 첫·끝 프레임 모드를 따로 사용하세요."))
         if not o.get("checkpoint") and not supports_ref2va(model):
-            raise ValueError("참조 모드용 Ref2VA 모델 파일을 선택하세요.")
+            raise ValueError(tr("참조 모드용 Ref2VA 모델 파일을 선택하세요."))
         if len(o.get("ref-video-audio", [])) > len(o.get("ref-video", [])):
-            raise ValueError("교체할 소리마다 참조 영상이 필요합니다.")
+            raise ValueError(tr("교체할 소리마다 참조 영상이 필요합니다."))
         add("llm_vision", root / MODELS[model]["files"][5]["dest"])
         for k in REFS:
             for p in o.get(k, []):
@@ -229,7 +230,7 @@ def ref_video(root, src, cache):
         )  # fmt: skip
         if done.returncode or not any(frames.iterdir()):
             shutil.rmtree(folder, ignore_errors=True)
-            raise ValueError(f"참조 영상을 읽을 수 없습니다 · {src.name}")
+            raise ValueError(tr("참조 영상을 읽을 수 없습니다 · {0}", src.name))
         subprocess.run(
             [ff, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(src),
              "-t", str(REF_SECONDS), "-map", "0:a:0", "-ac", "2", "-ar", "32000", str(sound)],
@@ -257,7 +258,7 @@ def ffmpeg(root):
     ):
         if path and Path(path).is_file():
             return Path(path)
-    raise ValueError("Image 폴더에 로컬 ffmpeg.exe가 필요합니다.")
+    raise ValueError(tr("Image 폴더에 로컬 ffmpeg.exe가 필요합니다."))
 
 
 def media_jobs(
@@ -313,10 +314,10 @@ def media_jobs(
         if method == "RIFE":
             rife = file(root / "Image/rife/rife-ncnn-vulkan.exe")
             if len(files) != 1 or not frames:
-                raise ValueError("RIFE는 한 번에 한 영상만 변환합니다.")
+                raise ValueError(tr("RIFE는 한 번에 한 영상만 변환합니다."))
             models = rife.parent / "rife-v4.6"
             if not models.is_dir():
-                raise ValueError("Image/rife/rife-v4.6 모델 폴더가 필요합니다.")
+                raise ValueError(tr("Image/rife/rife-v4.6 모델 폴더가 필요합니다."))
             src, out = folder / "input", folder / "interpolated"
             src.mkdir()
             out.mkdir()

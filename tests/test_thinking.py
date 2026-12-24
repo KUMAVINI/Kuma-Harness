@@ -190,5 +190,13 @@ d = SettingsWindow(w, "replies")
 assert not d.antirepeat.isChecked()
 d.reset_replies()
 assert d.antirepeat.isChecked()
+
+# Replies and memory share a page; the rarely used settings wait under a fold.
+d = SettingsWindow(w, "memory")
+page = d.stack.currentWidget()
+assert page is d.repliesPage and page.isAncestorOf(d.budget) and page.isAncestorOf(d.think)
+assert d.temperature.isHidden() is False and not d.temperature.isVisibleTo(page)
+d.replyFold.click()
+assert d.temperature.isVisibleTo(page) and not d.dirty()
 w.close()
 print("thinking OK")

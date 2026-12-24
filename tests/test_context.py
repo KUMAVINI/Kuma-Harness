@@ -193,6 +193,13 @@ for name in ("a","b","c"):
 (folder / "other-model.gguf").write_bytes(test_header(b"llama"))
 (folder / "broken.gguf").write_bytes(b"nope")
 d = SettingsWindow(w, "lora")
+# One page and one model to pick for the size, engine, cache and LoRA.
+assert d.keys == ["general", "replies", "model", "tools", "storage", "web", "system"]
+assert d.stack.currentWidget() is d.modelPage and not d.loraBox.isHidden()
+d.memModel.setCurrentIndex(d.memModel.findData("compact"))
+assert d.loraBox.isHidden() and not d.dirty()  # Only GGUF models take one.
+d.memModel.setCurrentIndex(d.memModel.findData(key))
+assert not d.loraBox.isHidden() and not d.dirty()
 assert d.loraFile.count() == 4 and not d.dirty()
 d.loraFile.setCurrentIndex(1)
 assert d.dirty() and "--lora" not in w.catalog.command(key)[0]

@@ -18,6 +18,7 @@ class Talk:
     def __init__(self, key=None, messages=None):
         self.key = key
         self.discarded = False
+        self.guide = None  # Chosen instructions; None: as saved with the chat.
         self.messages = [] if messages is None else messages
 
 

@@ -5,6 +5,7 @@ import os
 import subprocess as sp
 import sys
 from pathlib import Path
+from lang import tr
 
 
 class Upscaler:
@@ -44,7 +45,7 @@ class Upscaler:
             )
             self.check(self.upscaler_create(opts, ct.byref(self.ctx)))
             if self.upscaler_get_scale(self.ctx) != 4:
-                raise RuntimeError("4× Real-ESRGAN 모델이 필요합니다.")
+                raise RuntimeError(tr("4× Real-ESRGAN 모델이 필요합니다."))
         finally:
             self.opt_free(opts)
 
@@ -137,13 +138,13 @@ def run(ffmpeg, engine, model, src, dest, w, h, fps, factor):
                     if stop.exists():
                         return
                     if len(frame) != w * h * 3:
-                        raise RuntimeError("프레임 읽기 실패")
+                        raise RuntimeError(tr("프레임 읽기 실패"))
                     writer.stdin.write(model.process(frame, w, h))
                     n += 1
                     print(f"\nupscale_us={n * 1000000 // fps}", flush=True)
                 writer.stdin.close()
                 if reader.wait() or writer.wait() or not n:
-                    raise RuntimeError("FFmpeg 처리 실패")
+                    raise RuntimeError(tr("FFmpeg 처리 실패"))
             finally:
                 for proc in (reader, writer):
                     if proc.poll() is None:

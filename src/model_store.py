@@ -552,15 +552,15 @@ def add_wan(name, high, low, encoder, vae, *, save=True):
     """Keep both experts and shared components as user-owned file references."""
     paths = [Path(p) for p in (high, low, encoder, vae)]
     if name in MODELS or not name.strip():
-        raise ValueError("이미 등록된 모델 이름입니다.")
+        raise ValueError(tr("이미 등록된 모델 이름입니다."))
     if any(not p.is_absolute() for p in paths) or len(set(paths)) != 4:
-        raise ValueError("High, Low, UMT5, VAE 파일을 각각 선택하세요.")
+        raise ValueError(tr("High, Low, UMT5, VAE 파일을 각각 선택하세요."))
     if save:
         from library import gguf_architecture
         if any(not p.is_file() for p in paths):
-            raise ValueError("Wan 2.2 구성 파일이 빠졌습니다.")
+            raise ValueError(tr("Wan 2.2 구성 파일이 빠졌습니다."))
         if any(gguf_architecture(p) != "wan" for p in paths[:2]):
-            raise ValueError("Wan High와 Low GGUF를 확인하세요.")
+            raise ValueError(tr("Wan High와 Low GGUF를 확인하세요."))
     files = [dict(url="", dest=str(p), size=p.stat().st_size if p.is_file() else -1, sha256=None)
              for p in paths]
     MODELS[name] = dict(kind="video", family="wan22-i2v", custom=True, listed=False,

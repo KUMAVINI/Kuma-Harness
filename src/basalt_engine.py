@@ -11,7 +11,7 @@ def installation(root):
         if all((folder / f).is_file() for f in ("bin/basalt.exe", "tools/model_file.py",
                                                   ".venv/Scripts/python.exe")):
             return folder
-    raise ValueError("BASALT 엔진이 없습니다. 설치 폴더와 Python 환경을 확인하세요.")
+    raise ValueError(tr("BASALT 엔진이 없습니다. 설치 폴더와 Python 환경을 확인하세요."))
 
 
 def inspect_pack(root, path):
@@ -35,7 +35,7 @@ print(json.dumps({'vision': 'vision/mmproj' in model.names(), 'bytes': model.tot
              str(folder), str(path)], cwd=folder, capture_output=True, text=True, encoding="utf8",
             errors="replace", timeout=25, creationflags=subprocess.CREATE_NO_WINDOW)
     except subprocess.TimeoutExpired as error:
-        raise ValueError("BASALT 모델 확인 시간 초과") from error
+        raise ValueError(tr("BASALT 모델 확인 시간 초과")) from error
     if result.returncode:
         raise ValueError("BASALT · " + (result.stderr.strip().splitlines() or ["Invalid pack"])[-1])
     return json.loads(result.stdout)
@@ -63,5 +63,5 @@ def ready(row):
         return False
     status = row.get("status") or {}
     if status.get("value") in ("failed", "error"):
-        raise RuntimeError(status.get("error") or "BASALT 모델 로드 실패")
+        raise RuntimeError(status.get("error") or tr("BASALT 모델 로드 실패"))
     return status.get("value") == "loaded"

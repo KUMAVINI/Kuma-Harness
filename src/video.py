@@ -72,7 +72,7 @@ def arguments(
 ):
     if is_wan(model):
         if initial is None:
-            raise ValueError("Wan 2.2 I2V에는 첫 이미지가 필요합니다.")
+            raise ValueError(tr("Wan 2.2 I2V에는 첫 이미지가 필요합니다."))
         high, low, encoder, vae = (str(root / f["dest"]) for f in MODELS[model]["files"])
         return [
             "-M", "vid_gen", "--diffusion-model", low, "--high-noise-diffusion-model", high,

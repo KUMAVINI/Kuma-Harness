@@ -23,6 +23,7 @@ from video_panels import button, note, Runner, Panel
 from video_local import local, aligned
 from video import engine_size
 from model_store import MODELS, EROS, is_turbo, supports_ref2va
+from lang import tr
 
 EXCLUDE = {
     "rpc-servers",
@@ -42,11 +43,11 @@ EXCLUDE = {
     "list-devices",
 }
 MODES = {
-    "이미지 생성 · 편집": "img_gen",
-    "영상 생성": "vid_gen",
-    "모델 변환 · 양자화": "convert",
-    "ESRGAN 확대": "upscale",
-    "메타데이터": "metadata",
+    tr("이미지 생성 · 편집"): "img_gen",
+    tr("영상 생성"): "vid_gen",
+    tr("모델 변환 · 양자화"): "convert",
+    tr("ESRGAN 확대"): "upscale",
+    tr("메타데이터"): "metadata",
 }
 
 
@@ -93,9 +94,9 @@ def cli_args(mode, options, spec):
         k = k.strip().removeprefix("--")
         v = v.strip()
         if k not in spec or k in EXCLUDE:
-            raise ValueError(f"로컬 옵션을 확인하세요 · {k}")
+            raise ValueError(tr("로컬 옵션을 확인하세요 · {0}", k))
         if v.startswith("--") or "\x00" in v:
-            raise ValueError("옵션 값을 확인하세요.")
+            raise ValueError(tr("옵션 값을 확인하세요."))
         args.append("--" + k)
         if v:
             args.append(local(v))
@@ -187,17 +188,17 @@ def check_local(text):
     source = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("#"))
     local(source)
     if re.search(r"(?i)\brpc\b|\\\\\\\\", source):
-        raise ValueError("원격 연산 및 공유 경로는 사용할 수 없습니다.")
+        raise ValueError(tr("원격 연산 및 공유 경로는 사용할 수 없습니다."))
 
 
 class Variables(Panel):
     """Edit only simple assignments declared in the script's var block."""
 
     def __init__(self, work):
-        super().__init__(work, "예제 설정")
+        super().__init__(work, tr("예제 설정"))
         self.tab(
-            "입력값",
-            "파일을 선택하거나 입력값을 바꾼 뒤 적용하세요. 출력 파일 이름의 %05d는 엔진이 연속 번호로 바꿉니다.",
+            tr("입력값"),
+            tr("파일을 선택하거나 입력값을 바꾼 뒤 적용하세요. 출력 파일 이름의 %05d는 엔진이 연속 번호로 바꿉니다."),
         )
         self.work = work
         self.lines = work.code.toPlainText().splitlines()
@@ -225,21 +226,21 @@ class Variables(Panel):
                 continue
             self.keys[k] = (i, type(v))
             title = {
-                "prompt_a": "첫 장면",
-                "prompt_b": "다음 장면",
-                "prompt": "프롬프트",
-                "hires_steps": "2차 생성 단계",
-                "hires_target_width": "확대 너비",
-                "hires_target_height": "확대 높이",
-                "overlap_frames": "겹치는 프레임",
-                "hires_model_path": "확대 모델",
-                "model_path": "모델",
-                "width": "너비",
-                "height": "높이",
-                "frames": "프레임 수",
-                "steps": "단계",
-                "first_frame_path": "시작 이미지",
-                "last_frame_path": "종료 이미지",
+                "prompt_a": tr("첫 장면"),
+                "prompt_b": tr("다음 장면"),
+                "prompt": tr("프롬프트"),
+                "hires_steps": tr("2차 생성 단계"),
+                "hires_target_width": tr("확대 너비"),
+                "hires_target_height": tr("확대 높이"),
+                "overlap_frames": tr("겹치는 프레임"),
+                "hires_model_path": tr("확대 모델"),
+                "model_path": tr("모델"),
+                "width": tr("너비"),
+                "height": tr("높이"),
+                "frames": tr("프레임 수"),
+                "steps": tr("단계"),
+                "first_frame_path": tr("시작 이미지"),
+                "last_frame_path": tr("종료 이미지"),
             }.get(k, k)
             if (
                 k.endswith("_path")
@@ -249,15 +250,15 @@ class Variables(Panel):
                 row = QHBoxLayout()
                 inp = self.fields[k] = QLineEdit(str(v))
                 row.addWidget(inp)
-                row.addWidget(button("선택", lambda checked=False, x=inp: self.pick(x)))
+                row.addWidget(button(tr("선택"), lambda checked=False, x=inp: self.pick(x)))
                 self.form.addRow(title, row)
             else:
                 self.add(k, title, "long" if k.startswith("prompt") else "text", v)
-        self.box.addWidget(button("스크립트에 적용", self.accept))
+        self.box.addWidget(button(tr("스크립트에 적용"), self.accept))
 
     def pick(self, field):
         path, _ = QFileDialog.getOpenFileName(
-            self, "로컬 파일 선택", str(self.work.exe.parent)
+            self, tr("로컬 파일 선택"), str(self.work.exe.parent)
         )
         if path:
             field.setText(path)
@@ -283,7 +284,7 @@ class Variables(Panel):
                     + json.dumps(v, ensure_ascii=False, allow_nan=False)
                 )
             except ValueError:
-                QMessageBox.warning(self, "입력값 확인", k)
+                QMessageBox.warning(self, tr("입력값 확인"), k)
                 return
         self.work.code.setPlainText("\n".join(lines) + "\n")
         super().accept()
@@ -320,17 +321,17 @@ def loopback_args(root, folder, keyfile, options):
 
 class LocalServer(Panel):
     def __init__(self, work):
-        super().__init__(work, "이 PC 전용 API · 웹 UI")
+        super().__init__(work, tr("이 PC 전용 API · 웹 UI"))
         self.work = work
         self.tab(
-            "수동 실행",
-            "선택 기능입니다. 인터넷 없이 127.0.0.1에서만 실행합니다. 실행 중에는 같은 PC의 프로그램이 키로 접속할 수 있습니다. 중지하면 대기열도 사라집니다.",
+            tr("수동 실행"),
+            tr("선택 기능입니다. 인터넷 없이 127.0.0.1에서만 실행합니다. 실행 중에는 같은 PC의 프로그램이 키로 접속할 수 있습니다. 중지하면 대기열도 사라집니다."),
         )
-        self.add("port", "로컬 포트", (1024, 65535), 1234)
-        self.add("pending", "최대 대기 작업", (1, 1024), 8)
-        self.add("ttl", "완료 기록 유지 · 초", (1, 86400), 600)
-        self.add("idle", "유휴 모델 유지 · 초", (0, 86400), 60)
-        self.box.addWidget(button("이 PC에서만 시작", self.start))
+        self.add("port", tr("로컬 포트"), (1024, 65535), 1234)
+        self.add("pending", tr("최대 대기 작업"), (1, 1024), 8)
+        self.add("ttl", tr("완료 기록 유지 · 초"), (1, 86400), 600)
+        self.add("idle", tr("유휴 모델 유지 · 초"), (0, 86400), 60)
+        self.box.addWidget(button(tr("이 PC에서만 시작"), self.start))
 
     def start(self):
         from tempfile import TemporaryDirectory
@@ -339,7 +340,7 @@ class LocalServer(Panel):
         try:
             root = self.work.exe.parent
             if not (root / "sd-server.exe").is_file():
-                raise ValueError("sd-server.exe 없음")
+                raise ValueError(tr("sd-server.exe 없음"))
             folder = self.work.folder / "LocalAPI"
             (folder / "scripts").mkdir(parents=True, exist_ok=True)
             opts = self.values()
@@ -355,17 +356,17 @@ class LocalServer(Panel):
                     self,
                     [loopback_args(root, folder, keyfile, opts)],
                     folder,
-                    "이 PC 전용 API",
+                    tr("이 PC 전용 API"),
                 )
                 field = QLineEdit(secret)
                 field.setReadOnly(True)
                 field.setEchoMode(QLineEdit.Password)
-                runner.box.insertWidget(0, note(url + "  ·  이 세션의 API 키"))
+                runner.box.insertWidget(0, note(url + tr("  ·  이 세션의 API 키")))
                 runner.box.insertWidget(1, field)
                 runner.box.insertWidget(
                     2,
                     button(
-                        "키 표시 전환",
+                        tr("키 표시 전환"),
                         lambda: field.setEchoMode(
                             QLineEdit.Normal
                             if field.echoMode() == QLineEdit.Password
@@ -376,7 +377,7 @@ class LocalServer(Panel):
                 runner.box.insertWidget(
                     3,
                     button(
-                        "로컬 웹 UI 열기",
+                        tr("로컬 웹 UI 열기"),
                         lambda: (
                             QDesktopServices.openUrl(QUrl(url)) if runner.proc else None
                         ),
@@ -384,13 +385,13 @@ class LocalServer(Panel):
                 )
                 runner.exec()
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "로컬 API", str(exc))
+            QMessageBox.warning(self, tr("로컬 API"), str(exc))
 
 
 class Workbench(QDialog):
     def __init__(self, page):
         super().__init__(page)
-        self.setWindowTitle("로컬 엔진 도구")
+        self.setWindowTitle(tr("로컬 엔진 도구"))
         self.resize(940, 730)
         self.page = page
         root = page.w.store.root / "Image"
@@ -401,7 +402,7 @@ class Workbench(QDialog):
         box = QVBoxLayout(self)
         box.addWidget(
             note(
-                "기본 실행은 서버와 자동 다운로드를 사용하지 않습니다. 신뢰하는 로컬 스크립트만 실행하세요. 작업마다 새 결과 폴더가 생깁니다."
+                tr("기본 실행은 서버와 자동 다운로드를 사용하지 않습니다. 신뢰하는 로컬 스크립트만 실행하세요. 작업마다 새 결과 폴더가 생깁니다.")
             )
         )
         tabs = self.tabs = QTabWidget()
@@ -412,10 +413,10 @@ class Workbench(QDialog):
             tabs.addTab(w, title)
             return QVBoxLayout(w)
 
-        d = tab("DGL 작업")
+        d = tab(tr("DGL 작업"))
         d.addWidget(
             note(
-                "H3 예제에는 현재 설정과 4B 인코더 경로를 반영합니다. 모델에 따라 수정이 필요합니다. 연속 생성은 prompt_a와 prompt_b, 2단계 확대는 hires_target 크기를 확인하세요."
+                tr("H3 예제에는 현재 설정과 4B 인코더 경로를 반영합니다. 모델에 따라 수정이 필요합니다. 연속 생성은 prompt_a와 prompt_b, 2단계 확대는 hires_target 크기를 확인하세요.")
             )
         )
         row = QHBoxLayout()
@@ -423,13 +424,13 @@ class Workbench(QDialog):
         self.recipe.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.recipe.setMaxVisibleItems(18)
         labels = {
-            "minimax-h3-av-continuation": "두 장면 연속 생성",
-            "minimax-h3-latent-hires": "2단계 잠재 공간 확대",
-            "minimax-h3-learned-hires": "3D 모델 확대 · 가중치 필요",
-            "minimax-h3-first-last-frame": "시작 · 종료 이미지",
-            "minimax-h3-reference-guides": "이미지 · 음성 가이드",
-            "minimax-h3-reference-to-av": "참조 영상 생성",
-            "minimax-h3-text-to-av": "텍스트 영상",
+            "minimax-h3-av-continuation": tr("두 장면 연속 생성"),
+            "minimax-h3-latent-hires": tr("2단계 잠재 공간 확대"),
+            "minimax-h3-learned-hires": tr("3D 모델 확대 · 가중치 필요"),
+            "minimax-h3-first-last-frame": tr("시작 · 종료 이미지"),
+            "minimax-h3-reference-guides": tr("이미지 · 음성 가이드"),
+            "minimax-h3-reference-to-av": tr("참조 영상 생성"),
+            "minimax-h3-text-to-av": tr("텍스트 영상"),
         }
         for key in sorted(
             self.recipes, key=lambda k: (not k.startswith("minimax_h3/"), k)
@@ -437,13 +438,13 @@ class Workbench(QDialog):
             prefix = labels.get(Path(key).stem, "")
             self.recipe.addItem((prefix + "  ·  " if prefix else "") + key, key)
         row.addWidget(self.recipe, 1)
-        row.addWidget(button("예제 불러오기", self.populate))
-        row.addWidget(button("파일 열기", self.open_script))
-        row.addWidget(button("다른 이름으로 저장", self.save_script))
+        row.addWidget(button(tr("예제 불러오기"), self.populate))
+        row.addWidget(button(tr("파일 열기"), self.open_script))
+        row.addWidget(button(tr("다른 이름으로 저장"), self.save_script))
         d.addLayout(row)
         d.addWidget(
             note(
-                "편집한 내용은 실행 폴더에 함께 저장됩니다. 예제를 다시 불러오면 편집 내용은 교체됩니다."
+                tr("편집한 내용은 실행 폴더에 함께 저장됩니다. 예제를 다시 불러오면 편집 내용은 교체됩니다.")
             )
         )
         self.code = QPlainTextEdit()
@@ -452,31 +453,31 @@ class Workbench(QDialog):
         )
         d.addWidget(self.code, 1)
         self.inputs = QLineEdit()
-        self.inputs.setPlaceholderText("fn main 입력 · 예시 prompt=blue sky")
+        self.inputs.setPlaceholderText(tr("fn main 입력 · 예시 prompt=blue sky"))
         d.addWidget(self.inputs)
         row = QHBoxLayout()
         row.addWidget(
-            button("예제 설정 · 모델 · 입력값", lambda: Variables(self).exec())
+            button(tr("예제 설정 · 모델 · 입력값"), lambda: Variables(self).exec())
         )
-        row.addWidget(button("모델 없이 문법 검사", lambda: self.run(True)))
-        row.addWidget(button("DGL 실행", lambda: self.run(False)))
+        row.addWidget(button(tr("모델 없이 문법 검사"), lambda: self.run(True)))
+        row.addWidget(button(tr("DGL 실행"), lambda: self.run(False)))
         d.addLayout(row)
-        c = tab("이미지 · 영상 · 모델 도구")
+        c = tab(tr("이미지 · 영상 · 모델 도구"))
         self.mode = Combo()
         self.mode.addItems(list(MODES))
         c.addWidget(self.mode)
         c.addWidget(
             note(
-                "옵션을 한 줄에 하나씩 넣으세요. 값이 없는 스위치는 이름만 적습니다. 경로는 따옴표 없이 입력합니다. output을 생략하면 새 작업 폴더에 저장합니다."
+                tr("옵션을 한 줄에 하나씩 넣으세요. 값이 없는 스위치는 이름만 적습니다. 경로는 따옴표 없이 입력합니다. output을 생략하면 새 작업 폴더에 저장합니다.")
             )
         )
         row = QHBoxLayout()
         self.key = Combo()
         self.key.setEditable(True)
         row.addWidget(self.key, 1)
-        row.addWidget(button("옵션 추가", lambda: self.add(False)))
-        row.addWidget(button("파일 선택 후 추가", lambda: self.add(True)))
-        row.addWidget(button("현재 영상 설정 가져오기", self.import_video))
+        row.addWidget(button(tr("옵션 추가"), lambda: self.add(False)))
+        row.addWidget(button(tr("파일 선택 후 추가"), lambda: self.add(True)))
+        row.addWidget(button(tr("현재 영상 설정 가져오기"), self.import_video))
         c.addLayout(row)
         self.desc = note("")
         c.addWidget(self.desc)
@@ -488,10 +489,10 @@ class Workbench(QDialog):
             "model=F:/Strata/Image/waiIllustriousSDXL_v170.safetensors\nprompt=blue sky\nsteps=20\nwidth=512\nheight=512"
         )
         c.addWidget(self.args)
-        c.addWidget(button("로컬 명령 실행", lambda: self.run(False)))
-        ref = tab("옵션 · 함수 검색")
+        c.addWidget(button(tr("로컬 명령 실행"), lambda: self.run(False)))
+        ref = tab(tr("옵션 · 함수 검색"))
         self.search = QLineEdit()
-        self.search.setPlaceholderText("예시  audio, upscale, lora, tiling, cache")
+        self.search.setPlaceholderText(tr("예시  audio, upscale, lora, tiling, cache"))
         ref.addWidget(self.search)
         self.manual = QPlainTextEdit()
         self.manual.setReadOnly(True)
@@ -509,10 +510,10 @@ class Workbench(QDialog):
         self.filter("")
         self.populate()
         row = QHBoxLayout()
-        row.addWidget(note(f"내장 예제 {len(self.recipes)}개  ·  {self.folder}"), 1)
-        row.addWidget(button("로컬 API · 선택", lambda: LocalServer(self).exec()))
-        row.addWidget(button("결과 폴더", self.browse))
-        row.addWidget(button("닫기", self.reject))
+        row.addWidget(note(tr("내장 예제 {0}개  ·  {1}", len(self.recipes), self.folder)), 1)
+        row.addWidget(button(tr("로컬 API · 선택"), lambda: LocalServer(self).exec()))
+        row.addWidget(button(tr("결과 폴더"), self.browse))
+        row.addWidget(button(tr("닫기"), self.reject))
         box.addLayout(row)
 
     def filter(self, s):
@@ -527,7 +528,7 @@ class Workbench(QDialog):
         v = ""
         if pick:
             v, _ = QFileDialog.getOpenFileName(
-                self, "로컬 파일 선택", str(self.exe.parent)
+                self, tr("로컬 파일 선택"), str(self.exe.parent)
             )
             if not v:
                 return
@@ -543,22 +544,22 @@ class Workbench(QDialog):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.folder)))
 
     def open_script(self):
-        p, _ = QFileDialog.getOpenFileName(self, "스크립트 열기", "", "DGL (*.dgl)")
+        p, _ = QFileDialog.getOpenFileName(self, tr("스크립트 열기"), "", "DGL (*.dgl)")
         if p:
             try:
                 self.code.setPlainText(Path(local(p)).read_text("utf-8-sig"))
             except (ValueError, OSError) as exc:
-                QMessageBox.warning(self, "파일 열기", str(exc))
+                QMessageBox.warning(self, tr("파일 열기"), str(exc))
 
     def save_script(self):
         p, _ = QFileDialog.getSaveFileName(
-            self, "스크립트 저장", "workflow.dgl", "DGL (*.dgl)"
+            self, tr("스크립트 저장"), "workflow.dgl", "DGL (*.dgl)"
         )
         if p:
             try:
                 Path(local(p)).write_text(self.code.toPlainText(), "utf8")
             except (ValueError, OSError) as exc:
-                QMessageBox.warning(self, "파일 저장", str(exc))
+                QMessageBox.warning(self, tr("파일 저장"), str(exc))
 
     def import_video(self):
         page = self.page
@@ -594,7 +595,7 @@ class Workbench(QDialog):
         folder = self.folder / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         try:
             if not self.exe.is_file():
-                raise ValueError("sd-cli.exe가 없습니다.")
+                raise ValueError(tr("sd-cli.exe가 없습니다."))
             folder.mkdir(parents=True)
             (folder / "output").mkdir()
             if self.tabs.currentIndex() == 0:
@@ -628,7 +629,7 @@ class Workbench(QDialog):
                             missing.append(f"{k} · {p}")
                     if missing:
                         raise ValueError(
-                            "스크립트에서 파일 경로를 수정하세요.\n"
+                            tr("스크립트에서 파일 경로를 수정하세요.\n")
                             + "\n".join(missing[:10])
                         )
             else:
@@ -640,10 +641,10 @@ class Workbench(QDialog):
                         x in ("--output", "--preview-path", "--imat-out")
                         and (folder / args[i + 1]).exists()
                     ):
-                        raise ValueError("이미 있는 출력 파일을 바꿀 수 없습니다.")
+                        raise ValueError(tr("이미 있는 출력 파일을 바꿀 수 없습니다."))
             w = self.page.w
             if not check and (w.server or w.painter.running()):
                 w.release()
-            Runner(self, [[str(self.exe)] + args], folder, "로컬 엔진").exec()
+            Runner(self, [[str(self.exe)] + args], folder, tr("로컬 엔진")).exec()
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "로컬 엔진", str(exc))
+            QMessageBox.warning(self, tr("로컬 엔진"), str(exc))

@@ -46,6 +46,7 @@ from edit_sequence import (
     local,
     piece,
     probe,
+    script_option,
     render,
     save,
     valid,
@@ -54,16 +55,17 @@ from image_tools import UPSCALERS
 from interface import Combo
 from video_local import ffmpeg
 import seedvr2
+from lang import tr
 
 MODES = {
-    "off": "끄기",
-    "quick2": "일반 2×",
-    "quick4": "일반 4×",
+    "off": tr("끄기"),
+    "quick2": tr("일반 2×"),
+    "quick4": tr("일반 4×"),
     **{key: f"SeedVR2 · {factor}×" for key, factor in seedvr2.SCALES.items()},
-    "photo2": "AI 실사 2×",
-    "photo4": "AI 실사 4×",
-    "anime2": "AI 애니 2×",
-    "anime4": "AI 애니 4×",
+    "photo2": tr("AI 실사 2×"),
+    "photo4": tr("AI 실사 4×"),
+    "anime2": tr("AI 애니 2×"),
+    "anime4": tr("AI 애니 4×"),
 }
 
 STYLE = """
@@ -168,35 +170,36 @@ class Editor(QWidget):
         self.project = label("")
         self.project.setMaximumWidth(180)
         self.project.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        self.exportBtn = button("MP4 내보내기", self.export, key="primary")
-        self.cancelBtn = button("중지", self.cancel)
+        self.exportBtn = button(tr("MP4 내보내기"), self.export, key="primary")
+        self.cancelBtn = button(tr("중지"), self.cancel)
         self.cancelBtn.hide()
         self.progress = QProgressBar()
         self.progress.setMaximumWidth(95)
         self.progress.setMinimumWidth(35)
         self.progress.hide()
-        project_btn = button("프로젝트", lambda: None)
+        project_btn = button(tr("프로젝트"), lambda: None)
         menu = QMenu(project_btn)
         for caption, fn in (
-            ("새 프로젝트", self.new),
-            ("열기", self.open),
-            ("다른 이름으로 저장", self.save_as),
-            ("기존 컷 가져오기", self.old),
-            ("원본 영상 도구", page.show_generator),
+            (tr("새 프로젝트"), self.new),
+            (tr("열기"), self.open),
+            (tr("다른 이름으로 저장"), self.save_as),
+            (tr("기존 컷 가져오기"), self.old),
+            (tr("원본 영상 도구"), page.show_generator),
         ):
             menu.addAction(caption, fn)
         project_btn.setMenu(menu)
         self.sizeBox = Combo(self)
         self.sizeBox.hide()
-        self.sizeBox.addItems(list(SIZES))
+        for name in SIZES:  # Projects keep the Korean name.
+            self.sizeBox.addItem(tr(name), name)
         self.rate = Combo(self)
         self.rate.hide()
         self.rate.addItems(["24 FPS", "30 FPS", "60 FPS"])
-        self.output_btn = button("출력", lambda: None)
+        self.output_btn = button(tr("출력"), lambda: None)
         export_menu = QMenu(self.output_btn)
         self.output_btn.setMenu(export_menu)
         export_menu.aboutToShow.connect(self.output_menu)
-        self.scale_btn = button("업스케일", lambda: None)
+        self.scale_btn = button(tr("업스케일"), lambda: None)
         scale_menu = QMenu(self.scale_btn)
         self.scale_btn.setMenu(scale_menu)
         scale_menu.aboutToShow.connect(self.scale_menu)
@@ -225,9 +228,9 @@ class Editor(QWidget):
         left.setAcceptDrops(True)
         left.dragEnterEvent = self.dragEnterEvent
         left.dropEvent = self.dropEvent
-        l.addLayout(row(label("미디어"), None, button("＋ 가져오기", self.browse)))
+        l.addLayout(row(label(tr("미디어")), None, button(tr("＋ 가져오기"), self.browse)))
         self.filter = QLineEdit()
-        self.filter.setPlaceholderText("이름으로 검색")
+        self.filter.setPlaceholderText(tr("이름으로 검색"))
         self.filter.textChanged.connect(self.filter_bin)
         l.addWidget(self.filter)
         self.bin = QListWidget()
@@ -241,15 +244,15 @@ class Editor(QWidget):
         self.bin.customContextMenuRequested.connect(self.bin_menu)
         l.addWidget(self.bin, 1)
         l.addWidget(
-            button("선택한 미디어 추가", lambda: self.add(self.bin.currentItem()))
+            button(tr("선택한 미디어 추가"), lambda: self.add(self.bin.currentItem()))
         )
         center, v = panel()
         top.addWidget(center)
-        self.original = button("생성 화면", lambda: self.source_view(True))
-        self.edited = button("편집본", lambda: self.source_view(False))
+        self.original = button(tr("생성 화면"), lambda: self.source_view(True))
+        self.edited = button(tr("편집본"), lambda: self.source_view(False))
         for btn in (self.original, self.edited):
             btn.setCheckable(True)
-        self.use_result = button("＋ 컷 추가", self.add_result)
+        self.use_result = button(tr("＋ 컷 추가"), self.add_result)
         v.addLayout(row(self.original, self.edited, None, self.use_result))
         self.views = QStackedWidget()
         v.addWidget(self.views, 1)
@@ -262,15 +265,15 @@ class Editor(QWidget):
         layout.addWidget(self.monitor, 1)
         self.clock = label("", "clock")
         self.length = label("", "")
-        self.play = button("▶", self.toggle, "재생 / 일시정지  Space")
+        self.play = button("▶", self.toggle, tr("재생 / 일시정지  Space"))
         layout.addLayout(
             row(
                 self.clock,
                 None,
-                button("|◀", lambda: self.seek(0), "처음으로"),
-                button("‹", lambda: self.step(-1), "이전 프레임"),
+                button("|◀", lambda: self.seek(0), tr("처음으로")),
+                button("‹", lambda: self.step(-1), tr("이전 프레임")),
                 self.play,
-                button("›", lambda: self.step(1), "다음 프레임"),
+                button("›", lambda: self.step(1), tr("다음 프레임")),
                 None,
                 self.length,
             )
@@ -281,8 +284,8 @@ class Editor(QWidget):
         self.details = right
         self.panels.addWidget(right)
         right.setMinimumWidth(216)
-        r.addWidget(label("클립 속성"))
-        self.name = label("클립을 선택하세요", "")
+        r.addWidget(label(tr("클립 속성")))
+        self.name = label(tr("클립을 선택하세요"), "")
         self.name.setWordWrap(True)
         r.addWidget(self.name)
         scroll = QScrollArea()
@@ -295,24 +298,24 @@ class Editor(QWidget):
         self.text = QLineEdit()
         self.text.setMaxLength(500)
         self.text.editingFinished.connect(self.apply)
-        f.addRow("자막", self.text)
+        f.addRow(tr("자막"), self.text)
         self.fields = {}
         for key, name, lo, hi in (
-            ("start", "시작", 0, 86400),
-            ("duration", "길이", 0.008, 86400),
-            ("scale", "크기", 5, 200),
-            ("x", "가로 위치", 0, 100),
-            ("y", "세로 위치", 0, 100),
-            ("opacity", "불투명도", 0, 100),
-            ("volume", "음량", 0, 100),
-            ("fade_in", "페이드 인", 0, 60),
-            ("fade_out", "페이드 아웃", 0, 60),
+            ("start", tr("시작"), 0, 86400),
+            ("duration", tr("길이"), 0.008, 86400),
+            ("scale", tr("크기"), 5, 200),
+            ("x", tr("가로 위치"), 0, 100),
+            ("y", tr("세로 위치"), 0, 100),
+            ("opacity", tr("불투명도"), 0, 100),
+            ("volume", tr("음량"), 0, 100),
+            ("fade_in", tr("페이드 인"), 0, 60),
+            ("fade_out", tr("페이드 아웃"), 0, 60),
         ):
             box = QDoubleSpinBox()
             seconds = key in ("start", "duration", "fade_in", "fade_out")
             box.setDecimals(3 if seconds else 0)
             box.setRange(lo, hi)
-            box.setSuffix(" 초" if seconds else " %")
+            box.setSuffix(tr(" 초") if seconds else " %")
             box.setSingleStep(1 / 24 if seconds else 1)
             box.editingFinished.connect(self.apply)
             self.fields[key] = box
@@ -329,30 +332,30 @@ class Editor(QWidget):
         self.zoom.setMinimumWidth(42)
         self.zoom.setMaximumWidth(104)
         self.zoom.valueChanged.connect(self.rescale)
-        self.snap = button("스냅", lambda: None, "클립 경계에 자동 맞춤")
+        self.snap = button(tr("스냅"), lambda: None, tr("클립 경계에 자동 맞춤"))
         self.snap.setCheckable(True)
         self.snap.setChecked(True)
-        self.undo = button("↶", lambda: self.restore(-1), "실행 취소  Ctrl+Z")
-        self.redo = button("↷", lambda: self.restore(1), "다시 실행  Ctrl+Y")
-        self.more = button("상세 편집", lambda: None)
+        self.undo = button("↶", lambda: self.restore(-1), tr("실행 취소  Ctrl+Z"))
+        self.redo = button("↷", lambda: self.restore(1), tr("다시 실행  Ctrl+Y"))
+        self.more = button(tr("상세 편집"), lambda: None)
         self.more.setCheckable(True)
         self.more.toggled.connect(self.detail_mode)
         self.extras = QWidget()
         tools = row(
-            button("복제", self.duplicate), button("＋ 자막", self.caption), self.snap
+            button(tr("복제"), self.duplicate), button(tr("＋ 자막"), self.caption), self.snap
         )
         tools.setContentsMargins(0, 0, 0, 0)
         self.extras.setLayout(tools)
         b.addLayout(
             row(
-                label("컷 편집"),
+                label(tr("컷 편집")),
                 self.undo,
                 self.redo,
-                button("분할", self.cut, "S"),
-                button("삭제", self.remove, "Delete 삭제 · Shift+Delete 빈틈 닫기"),
+                button(tr("분할"), self.cut, "S"),
+                button(tr("삭제"), self.remove, tr("Delete 삭제 · Shift+Delete 빈틈 닫기")),
                 self.extras,
                 None,
-                button("맞춤", self.fit),
+                button(tr("맞춤"), self.fit),
                 self.zoom,
                 self.more,
             )
@@ -390,7 +393,7 @@ class Editor(QWidget):
             self.reset()
 
     def unique(self):
-        return self.folder / ("편집-" + uuid.uuid4().hex[:8] + ".kumaedit")
+        return self.folder / (tr("편집-") + uuid.uuid4().hex[:8] + ".kumaedit")
 
     def mount(self):
         p = self.page
@@ -432,7 +435,7 @@ class Editor(QWidget):
         if self.page.result:
             self.generated(self.page.result)
         else:
-            self.note.setText("먼저 영상을 생성하거나 왼쪽 미디어를 선택하세요.")
+            self.note.setText(tr("먼저 영상을 생성하거나 왼쪽 미디어를 선택하세요."))
 
     def generated(self, path):
         key = str(path)
@@ -445,7 +448,7 @@ class Editor(QWidget):
 
     def detail_mode(self, detailed):
         self.extras.setVisible(detailed)
-        self.more.setText("기본 화면" if detailed else "상세 편집")
+        self.more.setText(tr("기본 화면") if detailed else tr("상세 편집"))
         self.tracks.lanes = [0, 1, 2, 3] if detailed else [2]
         self.tracks.gutter = 112 if detailed else 78
         self.tracks.setMinimumHeight(159 if detailed else 78)
@@ -461,7 +464,7 @@ class Editor(QWidget):
             self.page.gen_composer.setVisible(not detailed)
 
     def size_px(self):
-        if self.sizeBox.currentText() == "원본 맞춤":
+        if self.sizeBox.currentData() == "원본 맞춤":
             main = next(
                 (c for c in self.clips if c["lane"] == 2 and c.get("pixels")), None
             )
@@ -469,7 +472,7 @@ class Editor(QWidget):
                 main["pixels"] if main else self.page.requested_size() or (512, 288)
             )
             return tuple(n + n % 2 for n in pixels)
-        return SIZES[self.sizeBox.currentText()]
+        return SIZES[self.sizeBox.currentData()]
 
     def factor(self):
         return 1 if self.upscale == "off" else int(self.upscale[-1])
@@ -478,10 +481,10 @@ class Editor(QWidget):
         w, h = self.size_px()
         f = self.factor()
         self.output_btn.setText(f"{w * f} × {h * f} · {self.fps()} FPS")
-        self.output_btn.setToolTip(f"기준 {w} × {h}  /  MP4 출력 {w * f} × {h * f}")
-        self.scale_btn.setText("업스케일" if f == 1 else MODES[self.upscale])
+        self.output_btn.setToolTip(tr("기준 {0} × {1}  /  MP4 출력 {2} × {3}", w, h, w * f, h * f))
+        self.scale_btn.setText(tr("업스케일") if f == 1 else MODES[self.upscale])
         self.scale_btn.setToolTip(
-            "MP4 내보내기 · 기준 화면의 가로와 세로를 확대합니다."
+            tr("MP4 내보내기 · 기준 화면의 가로와 세로를 확대합니다.")
         )
         self.monitor.update()
 
@@ -507,7 +510,7 @@ class Editor(QWidget):
             act.setChecked(key == self.upscale)
             act.triggered.connect(lambda checked, k=key: self.set_upscale(k))
         menu.addSeparator()
-        menu.addAction("SeedVR2 · 3B FP8 CUDA  /  AI 실사·애니 · Real-ESRGAN  /  일반 · Lanczos").setEnabled(False)
+        menu.addAction(tr("SeedVR2 · 3B FP8 CUDA  /  AI 실사·애니 · Real-ESRGAN  /  일반 · Lanczos")).setEnabled(False)
 
     def set_upscale(self, key):
         self.upscale = key
@@ -525,7 +528,7 @@ class Editor(QWidget):
                 "version": 1,
                 "clips": self.clips,
                 "muted": self.muted,
-                "size": self.sizeBox.currentText(),
+                "size": self.sizeBox.currentData(),
                 "upscale": self.upscale,
                 "fps": self.fps(),
             },
@@ -538,7 +541,7 @@ class Editor(QWidget):
         self.clips = data["clips"]
         self.muted = data["muted"]
         self.upscale = data.get("upscale", "off")
-        self.sizeBox.setCurrentText(data["size"])
+        self.sizeBox.setCurrentIndex(self.sizeBox.findData(data["size"]))
         self.rate.setCurrentText(str(data["fps"]) + " FPS")
         self.loading = False
 
@@ -578,17 +581,17 @@ class Editor(QWidget):
                     or len(data["muted"]) != 4
                     or not all(type(m) == bool for m in data["muted"])
                 ):
-                    raise ValueError("프로젝트 형식 오류")
+                    raise ValueError(tr("프로젝트 형식 오류"))
                 for c in data["clips"]:
                     c.setdefault("fade_in", 0)
                     c.setdefault("fade_out", 0)
                     if type(c["sound"]) != bool or not isinstance(c["path"], str):
-                        raise ValueError("파일 정보 오류")
+                        raise ValueError(tr("파일 정보 오류"))
                 for pathstr in data.get("media", []):
                     local(pathstr)
                 valid(data["clips"])
         except (KeyError, TypeError, ValueError, OSError) as err:
-            QMessageBox.warning(self, "열기 실패", str(err))
+            QMessageBox.warning(self, tr("열기 실패"), str(err))
             return False
         self.path = path
         if (
@@ -607,7 +610,7 @@ class Editor(QWidget):
         try:
             save(self.path, data)
         except OSError as err:
-            self.note.setText("저장 실패 · " + str(err))
+            self.note.setText(tr("저장 실패 · ") + str(err))
             return False
         self.project.setText(self.path.stem if self.path.stem != "자동 저장" else "")
         self.project.setToolTip(str(self.path))
@@ -620,7 +623,7 @@ class Editor(QWidget):
 
     def open(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "프로젝트 열기", str(self.folder), "Kuma (*.kumaedit)"
+            self, tr("프로젝트 열기"), str(self.folder), "Kuma (*.kumaedit)"
         )
         if path and self.keep():
             self.load(Path(path))
@@ -628,8 +631,8 @@ class Editor(QWidget):
     def save_as(self):
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "프로젝트 저장",
-            str(self.folder / "편집.kumaedit"),
+            tr("프로젝트 저장"),
+            str(self.folder / tr("편집.kumaedit")),
             "Kuma (*.kumaedit)",
         )
         if path:
@@ -659,7 +662,7 @@ class Editor(QWidget):
         self.refresh()
         if self.keep():
             self.note.setText(
-                "자동 저장됨   ·   클립 양끝을 끌어 길이 조절   ·   S 분할   ·   Ctrl+Z 실행 취소"
+                tr("자동 저장됨   ·   클립 양끝을 끌어 길이 조절   ·   S 분할   ·   Ctrl+Z 실행 취소")
             )
 
     def restore(self, d):
@@ -678,9 +681,9 @@ class Editor(QWidget):
         self.tracks.refresh()
         if not self.more.isChecked():
             self.more.setText(
-                "상세 편집 •"
+                tr("상세 편집 •")
                 if any(c["lane"] != 2 for c in self.clips)
-                else "상세 편집"
+                else tr("상세 편집")
             )
         self.seek(min(self.pos, max(0, duration(self.clips) - 1)))
         self.length.setText(stamp(duration(self.clips), self.fps()))
@@ -721,7 +724,7 @@ class Editor(QWidget):
             item.setText(
                 Path(path).stem[:19]
                 + "\n"
-                + {"image": "사진", "audio": "♫ 오디오", "video": "영상"}[a["kind"]]
+                + {"image": tr("사진"), "audio": tr("♫ 오디오"), "video": tr("영상")}[a["kind"]]
                 + f"   {a['length'] / HZ:.2f}s"
             )
             item.setToolTip(path)
@@ -740,11 +743,11 @@ class Editor(QWidget):
         if not item:
             return
         menu = QMenu(self)
-        menu.addAction("컷에 추가", lambda: self.add(item))
+        menu.addAction(tr("컷에 추가"), lambda: self.add(item))
         if Path(item.data(Qt.UserRole)).parent == self.page.folder:
-            menu.addAction("휴지통으로 삭제", lambda: self.page.delete_clip(item.data(Qt.UserRole)))
+            menu.addAction(tr("휴지통으로 삭제"), lambda: self.page.delete_clip(item.data(Qt.UserRole)))
         else:
-            menu.addAction("목록에서 빼기", lambda: self.forget(item.data(Qt.UserRole), []))
+            menu.addAction(tr("목록에서 빼기"), lambda: self.forget(item.data(Qt.UserRole), []))
         menu.exec(self.bin.viewport().mapToGlobal(pos))
 
     def forget(self, path, cuts):
@@ -775,9 +778,9 @@ class Editor(QWidget):
     def browse(self):
         paths, _ = QFileDialog.getOpenFileNames(
             self,
-            "미디어 가져오기",
+            tr("미디어 가져오기"),
             "",
-            "미디어 (" + " ".join("*" + x for x in sorted(MEDIA)) + ")",
+            tr("미디어 (") + " ".join("*" + x for x in sorted(MEDIA)) + ")",
         )
         self.queue(paths)
 
@@ -806,7 +809,7 @@ class Editor(QWidget):
 
     def add(self, item, lane=None, start=None):
         if not item:
-            self.note.setText("왼쪽에서 미디어를 먼저 고르세요.")
+            self.note.setText(tr("왼쪽에서 미디어를 먼저 고르세요."))
             return
         a = self.assets[item.data(Qt.UserRole)]
         if a["kind"] == "audio":
@@ -818,11 +821,11 @@ class Editor(QWidget):
     def old(self):
         pieces = self.page.timeline.pieces
         if not pieces:
-            self.note.setText("생성 화면의 타임라인이 비어 있습니다.")
+            self.note.setText(tr("생성 화면의 타임라인이 비어 있습니다."))
             return
         if any(str(p["path"]) not in self.assets for p in pieces):
             self.queue([p["path"] for p in pieces])
-            self.note.setText("소스를 불러온 후 다시 눌러 주세요.")
+            self.note.setText(tr("소스를 불러온 후 다시 눌러 주세요."))
             return
         at = self.tail(2)
         for p in pieces:
@@ -835,7 +838,7 @@ class Editor(QWidget):
         self.fit()
 
     def caption(self):
-        text, ok = QInputDialog.getText(self, "자막 추가", "재생 위치에 표시할 문구")
+        text, ok = QInputDialog.getText(self, tr("자막 추가"), tr("재생 위치에 표시할 문구"))
         if ok and text.strip():
             c = piece(
                 {
@@ -856,7 +859,7 @@ class Editor(QWidget):
         c = self.current()
         self.form.setEnabled(bool(c))
         self.name.setText(
-            (c.get("text") or Path(c["path"]).name)[:40] if c else "클립을 선택하세요"
+            (c.get("text") or Path(c["path"]).name)[:40] if c else tr("클립을 선택하세요")
         )
         self.text.setEnabled(bool(c and c["kind"] == "text"))
         self.text.setText(c.get("text", "") if c else "")
@@ -894,7 +897,7 @@ class Editor(QWidget):
     def cut(self):
         c = self.current()
         if not c or not c["start"] < self.pos < end(c):
-            self.note.setText("클립을 선택하고 위쪽 눈금을 눌러 분할 위치를 정하세요.")
+            self.note.setText(tr("클립을 선택하고 위쪽 눈금을 눌러 분할 위치를 정하세요."))
             return
         d = self.pos - c["start"]
         other = dict(
@@ -1008,14 +1011,14 @@ class Editor(QWidget):
         if self.process:
             return
         if not self.clips:
-            self.note.setText("타임라인에 클립을 추가하세요.")
+            self.note.setText(tr("타임라인에 클립을 추가하세요."))
             return
         self.source_view(False)
         self.pause()
         folder = self.page.folder / "Exports"
         folder.mkdir(exist_ok=True, parents=True)
         name, _ = QFileDialog.getSaveFileName(
-            self, "MP4 내보내기", str(folder / (self.path.stem + ".mp4")), "MP4 (*.mp4)"
+            self, tr("MP4 내보내기"), str(folder / (self.path.stem + ".mp4")), "MP4 (*.mp4)"
         )
         if not name:
             return
@@ -1026,7 +1029,7 @@ class Editor(QWidget):
             c["path"] and Path(c["path"]).resolve() == self.output.resolve()
             for c in self.clips
         ):
-            QMessageBox.warning(self, "내보내기", "원본과 다른 이름을 선택하세요.")
+            QMessageBox.warning(self, tr("내보내기"), tr("원본과 다른 이름을 선택하세요."))
             return
         self.render_to(self.output)
 
@@ -1047,7 +1050,7 @@ class Editor(QWidget):
         try:
             if w * h * self.factor() ** 2 > 7680 * 4320:
                 raise ValueError(
-                    "출력이 8K를 초과합니다. 기준 해상도나 배율을 낮춰 주세요."
+                    tr("출력이 8K를 초과합니다. 기준 해상도나 배율을 낮춰 주세요.")
                 )
             self.ai_python = sys.executable
             if self.upscale in seedvr2.SCALES:
@@ -1065,7 +1068,7 @@ class Editor(QWidget):
                     or not (engine / "stable-diffusion.dll").is_file()
                 ):
                     raise ValueError(
-                        "모델 관리에서 Real-ESRGAN과 이미지 엔진을 설치하세요."
+                        tr("모델 관리에서 Real-ESRGAN과 이미지 엔진을 설치하세요.")
                     )
                 target = temp / "base.mp4"
                 self.ai_job = (
@@ -1097,8 +1100,9 @@ class Editor(QWidget):
                 target,
                 factor=1 if self.ai_job else self.factor(),
                 intermediate=bool(self.ai_job),
+                script=script_option(self.exe),
             )
-        except (ValueError, OSError) as err:
+        except (ValueError, OSError, subprocess.SubprocessError) as err:
             self.temp.cleanup()
             self.note.setText(str(err))
             return
@@ -1118,7 +1122,7 @@ class Editor(QWidget):
         self.cancelBtn.show()
         self.exportBtn.setEnabled(False)
         self.note.setText(
-            "MP4 렌더링 중 · 내보내기를 시작한 시점의 편집본을 사용합니다."
+            tr("MP4 렌더링 중 · 내보내기를 시작한 시점의 편집본을 사용합니다.")
         )
         p.start(str(self.exe), args)
 
@@ -1145,7 +1149,7 @@ class Editor(QWidget):
             if self.ai_running:
                 try:
                     self.partial.with_suffix(".stop").touch()
-                    self.note.setText("현재 프레임을 정리하고 중지합니다.")
+                    self.note.setText(tr("현재 프레임을 정리하고 중지합니다."))
                     proc = self.process
                     QTimer.singleShot(
                         8000,
@@ -1167,8 +1171,8 @@ class Editor(QWidget):
             self.ai_running = True
             self.process = p
             p.setWorkingDirectory(str(engine))
-            self.note.setText("SeedVR2 · CUDA 영상 확대 중" if self.ai_model == "seedvr2x"
-                              else "Real-ESRGAN · 프레임 확대 중")
+            self.note.setText(tr("SeedVR2 · CUDA 영상 확대 중") if self.ai_model == "seedvr2x"
+                              else tr("Real-ESRGAN · 프레임 확대 중"))
             p.start(self.ai_python, args)
             return
         self.project.show()
@@ -1177,16 +1181,16 @@ class Editor(QWidget):
         self.progress.hide()
         try:
             if self.cancelled:
-                self.note.setText("내보내기를 중지했습니다.")
+                self.note.setText(tr("내보내기를 중지했습니다."))
             elif code or not self.partial.exists():
                 msg = (self.errors + bytes(p.readAllStandardError())).decode(
                     "utf8", "replace"
                 ) or p.errorString()
-                self.note.setText("내보내기 실패 · " + msg[-250:])
-                QMessageBox.warning(self, "내보내기 실패", msg[-1400:])
+                self.note.setText(tr("내보내기 실패 · ") + msg[-250:])
+                QMessageBox.warning(self, tr("내보내기 실패"), msg[-1400:])
             else:
                 os.replace(self.partial, self.output)
-                self.note.setText("내보내기 완료 · " + str(self.output))
+                self.note.setText(tr("내보내기 완료 · ") + str(self.output))
                 self.queue([self.output])
         except OSError as err:
             self.note.setText(str(err))
@@ -1203,7 +1207,7 @@ class Editor(QWidget):
         if self.process:
             if (
                 QMessageBox.question(
-                    self, "내보내기", "진행 중인 내보내기를 중지하고 닫을까요?"
+                    self, tr("내보내기"), tr("진행 중인 내보내기를 중지하고 닫을까요?")
                 )
                 != QMessageBox.Yes
             ):
@@ -1216,7 +1220,7 @@ class Editor(QWidget):
                 return
         if (
             not self.keep()
-            and QMessageBox.question(self, "저장 실패", "저장하지 않고 닫을까요?")
+            and QMessageBox.question(self, tr("저장 실패"), tr("저장하지 않고 닫을까요?"))
             != QMessageBox.Yes
         ):
             event.ignore()

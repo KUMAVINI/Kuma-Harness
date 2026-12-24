@@ -228,6 +228,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
     same scenes goes on from the first scene that is not done yet."""
     from workflow_video import execute
     from continuity import assess, match_color
+    from media_library import save_film_note
     from scene_guides import cuts
     from vision import read_image
 
@@ -240,13 +241,13 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
         from video_local import modify
         frames = wan_frames(frames)
         if steps == 1:
-            raise ValueError("Wan은 최소 2스텝이 필요합니다.")
+            raise ValueError(tr("Wan은 최소 2스텝이 필요합니다."))
         for i in range(len(scenes)):
             slot = guides.get("slots", {}).get(str(i+1), {})
             if i and not cuts(slot, model):
                 skip.add(i)
             elif not (slot.get("path") or common or (not i and first is not None)):
-                raise ValueError(f"Wan 장면 {i+1}에 시작 이미지를 지정하세요.")
+                raise ValueError(tr("Wan 장면 {0}에 시작 이미지를 지정하세요.", i + 1))
     strength = guides.get("strength", 100)
 
     root, folder = w.store.root, w.videos.folder
@@ -273,7 +274,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
             # Invalidate dependent checkpoints before clearing the completion marker.
             # The previous exported film remains untouched.
             if only_scene and not all((keep / str(j) / "done").is_file() for j in range(len(scenes)) if j != redo-1):
-                raise ValueError("한 장면만 교체하려면 같은 설정으로 전체 장면을 먼저 완성하세요.")
+                raise ValueError(tr("한 장면만 교체하려면 같은 설정으로 전체 장면을 먼저 완성하세요."))
             for index in range(redo - 1, redo if only_scene else len(scenes)):
                 (keep / str(index) / "done").unlink(missing_ok=True)
             if redo == 1 and first is None:
@@ -344,7 +345,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
                 source_path = scene_path or common[0]
                 look = part / "guide.png"
                 if not fill_frame(read_image(source_path, 2048), native).save(str(look), "PNG"):
-                    raise RuntimeError("장면 기준 이미지를 저장할 수 없습니다.")
+                    raise RuntimeError(tr("장면 기준 이미지를 저장할 수 없습니다."))
                 if source_path in refs:
                     refs.remove(source_path)
                 if i == 0:
@@ -443,6 +444,7 @@ def film(w, model, scenes, size, frames, seed, first=None, tell=lambda i, n: Non
         marks = {i - 1: temp / str(i - 1) / "handoff.txt" for i in skip}
         tails = {i: int(m.read_text("utf8")) for i, m in marks.items() if m.is_file()}
         join_videos(made, dest, w.check, skip_first=skip, drop_last=tails)
+        save_film_note(dest, prompt="\n".join(scenes), model=model, seed=seed, size=f"{size[0]} × {size[1]}")
         if keep:
             (keep / "film.txt").write_text(str(dest), "utf8")
         return dest

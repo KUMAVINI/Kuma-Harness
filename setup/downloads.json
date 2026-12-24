@@ -10,6 +10,11 @@
     "dest": "python/Lib/site-packages"
   },
   {
+    "url": "https://files.pythonhosted.org/packages/0a/26/fcf4afdbba5c9594b3dab24891363561ef1aafbcbd966914ab834923315e/pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "14c5264550e47d0a0647cee989bb1568021c37c8cec976c39a492a14e9ca2bb7",
+    "dest": "python/Lib/site-packages"
+  },
+  {
     "url": "https://files.pythonhosted.org/packages/b4/90/e2159492b5426be0c1fef7acba807a03511f97c5f86b3caeda6ad92351a7/psutil-7.2.2-cp37-abi3-win_amd64.whl",
     "sha256": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988",
     "dest": "python/Lib/site-packages"
@@ -33,5 +38,11 @@
     "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1237-98f6b26/sd-master-98f6b26-bin-win-vulkan-x64.zip",
     "sha256": "10a2ccaedcbe3f9c0dedd7e5f27229641e19d66381a4e5cb60a5aa805411252c",
     "dest": "Image"
+  },
+  {
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+    "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+    "dest": "Image",
+    "file": "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
   }
 ]

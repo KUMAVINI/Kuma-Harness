@@ -110,7 +110,7 @@ with (
     page.process = MagicMock()
     page.temp = MagicMock()
     page.cancelled, page.output, page.number, page.log = False, made, 7, b""
-    page.dimensions, page.frames = (64, 32), 10
+    page.dimensions, page.frames, page.with_audio = (64, 32), 10, False  # As a start sets them.
     page.clips, page.settings, page.queue = [], {}, []
     page.audio.setChecked(False)
     with patch.object(video_ui, "valid_video", return_value=True):
@@ -127,7 +127,8 @@ with (
     page.history.setCurrentRow(0)
     assert page.result == new and not page.trash.isHidden()
     page.trash.click()
-    assert trashed == [new] and not new.exists()
+    note = video_ui.film_note(new)  # What it was asked for goes along.
+    assert trashed == [new, note] and not new.exists() and not note.exists()
     assert page.history.count() == 1 and page.result == old
     assert "휴지통" in page.info.text() and "휴지통" in w.status.text()
     if editor:
@@ -138,7 +139,7 @@ with (
     # Nothing shown, nothing to delete.
     page.result = None
     page.delete_current()
-    assert len(trashed) == 1
+    assert len(trashed) == 2
 
     if editor:
         # In the cuts: it asks first, and takes the cuts out too.

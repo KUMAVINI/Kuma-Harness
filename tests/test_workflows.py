@@ -130,6 +130,19 @@ with (
     assert kinds() == ["ask", "make", "enlarge"] and len(d.flow["links"]) == 2
     assert d.pick.count() == 0 and not d.remove.isEnabled()
 
+    # The list of saved ones shows here only while the side bar is folded away.
+    side = d.sidebar.parentWidget()
+    w.show()
+    QTest.qWait(50)
+    assert d.pick.isHidden() and d.newButton.isHidden()
+    side.hide()
+    QTest.qWait(50)
+    assert d.pick.isVisible() and d.newButton.isVisible()
+    side.show()
+    QTest.qWait(50)
+    assert d.pick.isHidden() and d.newButton.isHidden()
+    w.hide()
+
     # The quick add buttons never widen the page: those that do not fit stay in the menu.
     quick = d.rowAdders
     assert d.minimumSizeHint().width() < 700
@@ -140,7 +153,10 @@ with (
     d.fit_adders()
     shown = [not b.isHidden() for b in quick]
     assert not all(shown) and shown == sorted(shown, reverse=True), shown
-    assert len(d.menu.actions()) == len(d.adders)
+    # The menu has every step once, under a heading, with what it does.
+    steps = [a for a in d.menu.actions() if a.data()]
+    assert sorted(a.data() for a in steps) == sorted(d.adders) == sorted(workflow_ui.KINDS)
+    assert all(a.text().split("\t")[1] for a in steps)
     d.resize(1600, d.height())
     d.fit_adders()
     assert not w.workflows.path.exists()
@@ -210,6 +226,69 @@ with (
     assert len(d.flow["links"]) == count - 1 and kinds().count("enlarge") == 1
     QTest.keyClick(c, Qt.Key_Z, Qt.ControlModifier)
     assert len(d.flow["links"]) == count and kinds().count("enlarge") == 2
+
+    # What was undone comes back, until something else is changed.
+    QTest.keyClick(c, Qt.Key_Z, Qt.ControlModifier)
+    assert kinds().count("enlarge") == 1 and d.redoButton.isEnabled()
+    QTest.keyClick(c, Qt.Key_Y, Qt.ControlModifier)
+    assert kinds().count("enlarge") == 2 and d.redoButton.isEnabled()
+    QTest.keyClick(c, Qt.Key_Y, Qt.ControlModifier)
+    assert kinds().count("enlarge") == 1 and not d.redoButton.isEnabled()
+    d.undo()
+
+    # Without a mouse: Tab goes box by box, arrows move, Enter opens the settings.
+    was = copy.deepcopy(d.flow)
+    c.setFocus()
+    c.scene().clearSelection()
+    order = [n["id"] for n in workflow_ui.in_order(d.flow)]
+    for k in order[:2]:
+        c.focusNextPrevChild(True)
+        assert d.chosen() == [k] and c.accessibleDescription()
+    c.focusNextPrevChild(False)
+    assert d.chosen() == [order[0]]
+    count = len(d.past)
+    QTest.keyClick(c, Qt.Key_Right)
+    assert by_id(d.flow)[order[0]]["x"] == by_id(was)[order[0]]["x"] + 24 and len(d.past) == count + 1
+    d.undo()
+    assert d.flow["nodes"] == was["nodes"]
+    QTest.keyClick(c, Qt.Key_Escape)
+    assert not d.chosen()
+
+    # A copy keeps the boxes that lead into it.
+    edit = of("edit")
+    c.boxes[edit["id"]].setSelected(True)
+    QTest.keyClick(c, Qt.Key_D, Qt.ControlModifier)
+    twin = d.flow["nodes"][-1]
+    assert twin["type"] == "edit" and twin["id"] != edit["id"] and d.chosen() == [twin["id"]]
+    assert inputs(d.flow, twin, "image") == inputs(d.flow, edit, "image")
+
+    # Joining and unplugging from the settings, with the same rules as dragging.
+    names = [a.text() for a in d.before_menu(twin).actions()]
+    assert d.named(of("make")) not in names and d.named(of("ask")) in names
+    d.connect_boxes(of("ask")["id"], twin["id"], "text", twin["id"])
+    twin = by_id(d.flow)[twin["id"]]
+    assert inputs(d.flow, twin, "text") == [of("ask")]
+    d.unplug(of("ask"), twin, "text")
+    assert not inputs(d.flow, twin, "text")
+    while d.flow["nodes"] != was["nodes"] or d.flow["links"] != was["links"]:
+        d.undo()
+
+    # A pull dims the boxes it cannot go to; Escape drops it.
+    c.fit()
+    QTest.mousePress(c.viewport(), Qt.LeftButton, Qt.NoModifier, spot(of("make"), "out"))
+    assert c.boxes[of("enlarge")["id"]].target and not c.boxes[of("ask")["id"]].target
+    assert c.boxes[of("ask")["id"]].opacity() < 1
+    QTest.keyClick(c, Qt.Key_Escape)
+    assert not c.pulling and all(b.opacity() == 1 and not b.target for b in c.boxes.values())
+    QTest.mouseRelease(c.viewport(), Qt.LeftButton, Qt.NoModifier, spot(of("make"), "out"))
+
+    # Tidying leaves no two boxes on each other and every step right of what it needs.
+    d.tidy()
+    places = [b.sceneBoundingRect() for b in c.boxes.values()]
+    assert not any(a.intersects(b) for i, a in enumerate(places) for b in places[i + 1:])
+    at = by_id(d.flow)
+    assert all(at[x["from"]]["x"] < at[x["to"]]["x"] for x in d.flow["links"])
+    d.undo()
 
     # Moving a box is remembered; settings show for the selected one.
     make, edit = of("make"), of("edit")
@@ -348,6 +427,25 @@ with (
     wait(w)
     assert len(runs) == 1 and runs[0][runs[0].index("-i") + 1] == str(first)
 
+    # Pressing twice before it starts runs it once.
+    sent = []
+    with patch.object(w, "submit_flow", lambda flow, prompt, start: (
+        sent.append(1), w.waiting.append(dict(flow=flow, prompt=prompt, talk=None)))):
+        d.run()
+        d.run()
+    assert len(sent) == 1 and "이미 대기 중" in d.note.text()
+    w.waiting.clear()
+
+    # A duplicated workflow is a new one, and is not lost without asking.
+    first_id = d.flow["id"]
+    d.copy_flow()
+    assert d.flow["id"] != first_id and d.flow["name"] == "시작 2" and d.dirty()
+    assert not {n["id"] for n in d.flow["nodes"]} & {n["id"] for n in d.kept or w.workflows.items[1]["nodes"]}
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.Cancel) as asked:
+        assert not d.leave() and asked.called
+    d.load(w.workflows.items[1], True)
+    d.list_saved()
+
     # A file of the user's is copied first, so nothing is written beside it.
     mine = root / "mine"
     mine.mkdir()
@@ -484,6 +582,52 @@ with (
     d.panel.findChildren(QSpinBox)[-1].setValue(9)
     assert by_id(d.flow)[still["id"]]["number"] == 9 and d.dirty()
     assert d.save()
+    # Looking at the settings of a box never changes it.
+    from workflows import KINDS, films, only_pictures, problem
+
+    kept_flow = copy.deepcopy(d.flow)
+    for kind in KINDS:
+        for extra in ({}, dict(count=1), dict(count=120)):
+            n = node(kind)
+            n.update({k: v for k, v in extra.items() if k in n})
+            d.load(dict(id="look", name="look", nodes=[n], links=[]), False)
+            before = copy.deepcopy(d.flow)
+            c.boxes[n["id"]].setSelected(True)
+            assert d.flow == before and not d.past, kind
+    # Going away and back while it runs shows how far it is.
+    a, b = node("write"), node("novel")
+    look = dict(id="look", name="look", nodes=[a, b], links=[])
+    d.load(look, False)
+    d.progress(dict(flow="look", node="", state="start", path="", text=""))
+    d.progress(dict(flow="look", node=a["id"], state="done", path="", text="x"))
+    d.progress(dict(flow="look", node=b["id"], state="running", path="", text=""))
+    assert "2/2단계" in d.note.text() and d.meter.isVisibleTo(d) and d.meter.value() == 1
+    d.load(kept_flow, True)
+    assert d.meter.isHidden()
+    d.load(look, False)
+    assert c.boxes[a["id"]].state == "done" and c.boxes[b["id"]].state == "running"
+    assert "2/2단계" in d.note.text()
+    d.progress(dict(flow="look", node="", state="end", path="", text=""))
+    assert not d.running and d.meter.isHidden()
+    # Files that are gone are found before the run, not after the writing is done.
+    ask, script, film = node("ask"), node("write"), node("long_video")
+    lost, blank = node("open", path=str(home / "gone.png")), node("clip")
+    scene, wires = dict(id="x", name="x"), [link(ask, script, "text"), link(script, film, "text")]
+    look = dict(scene, nodes=[ask, script, film, lost], links=[*wires, link(lost, film, "image")])
+    assert problem(w, look, "x") == ("이미지 파일을 찾을 수 없습니다.", lost["id"])
+    look = dict(scene, nodes=[ask, script, film], links=wires)
+    film["guides"] = dict(slots={"2": dict(path=str(home / "gone.png"))})
+    assert problem(w, look, "x")[0].startswith("2번 장면의 기준 이미지")
+    one = node("video", words="x")
+    assert problem(w, dict(scene, nodes=[blank, one], links=[link(blank, one, "video")])) == (
+        "먼저 AVI 파일을 선택하세요.", blank["id"])
+    # Chat can only show pictures.
+    assert films(dict(nodes=[node("long_video")], links=[]))
+    assert not only_pictures(dict(nodes=[node("novel")], links=[]))
+    assert only_pictures(dict(nodes=[node("make")], links=[]))
+    d.load(kept_flow, True)
+    still = next(n for n in d.flow["nodes"] if n["type"] == "frame")
+
     # Scenes written by hand: a field each, added and taken out, saved as typed.
     from PySide6.QtWidgets import QPlainTextEdit, QPushButton
 

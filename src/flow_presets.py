@@ -3,8 +3,8 @@
 import uuid
 import seedvr2
 from pathlib import Path
-from PySide6.QtWidgets import QFileDialog, QSpinBox
-from interface import btn, Switch
+from PySide6.QtWidgets import QFileDialog
+from interface import Spin, btn, Switch
 from lang import tr
 from workflows import link, inputs
 from workflow_video import RATES, FORMATS
@@ -112,7 +112,7 @@ def template(d, key):
                 if page.source is not None:
                     wire(add("open", 1, 190), select, "image")
                 else:
-                    tip += " Wan은 장면별 기준 이미지에서 1번 장면에 이미지를 지정하세요."
+                    tip += " " + tr("Wan은 장면별 기준 이미지에서 1번 장면에 이미지를 지정하세요.")
             wire(ask, writer, "text")
             wire(writer, select, "text")
             output(select, 3)
@@ -144,7 +144,7 @@ def template(d, key):
 
 
 def edit_number(d, n, key, title, low, high):
-    box = QSpinBox()
+    box = Spin()
     box.setRange(low, high)
     box.setValue(n[key])
     if key == "seed":
@@ -154,7 +154,7 @@ def edit_number(d, n, key, title, low, high):
 
         box.setSpecialValueText(tr("자동 · {0}스텝", default_steps(n["model"])))
         from model_store import is_wan
-        box.setToolTip("자동 또는 2~200스텝" if is_wan(n["model"]) else tr("1~200스텝을 입력하세요. 0은 모델 기본값입니다. 모든 장면과 재시도에 적용됩니다."))
+        box.setToolTip(tr("자동 또는 2~200스텝") if is_wan(n["model"]) else tr("1~200스텝을 입력하세요. 0은 모델 기본값입니다. 모든 장면과 재시도에 적용됩니다."))
 
     def update():
         value = box.value()
@@ -180,10 +180,9 @@ def edit_number(d, n, key, title, low, high):
 def video_fields(d, n):
     from model_store import is_wan
     if is_wan(n["model"]):
-        d.hint("Wan 2.2 I2V · 시작 이미지 필수 · 무음 · 24 FPS")
         edit_number(d, n, "frames", tr("프레임 직접 입력 · 자동 올림"), 5, 10001)
         edit_number(d, n, "seed", tr("시드"), -1, 2147483647)
-        box = QSpinBox()
+        box = Spin()
         box.setRange(2, 200)
         box.setValue(n["options"].get("steps", 4))
         def update_steps(value):
@@ -191,15 +190,11 @@ def video_fields(d, n):
             n["options"] = {"steps": value}
             d.refresh()
         box.valueChanged.connect(update_steps)
-        d.field("High + Low 총 스텝", box)
+        d.field(tr("High + Low 총 스텝"), box)
         return
     edit_number(d, n, "frames", tr("프레임 직접 입력 · 자동 올림"), 22, 10001)
     edit_number(d, n, "seed", tr("시드"), -1, 2147483647)
     if n["type"] == "hires_video":
-        from video import engine_size
-
-        a, b = engine_size(tuple(map(int, n["size"].split("x"))))
-        d.hint(tr("2단계 생성 후 {0} × {1} · 소리 포함", a * 2, b * 2))
         return
 
     def advanced():

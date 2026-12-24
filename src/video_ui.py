@@ -48,6 +48,7 @@ from vision import read_image
 from video import frame_image
 from video_local import read_profiles, aligned, modify, plan, ffmpeg
 from video_panels import Advanced, Export, export
+from media_library import film_note, open_library, save_film_note
 
 
 def read_frame(path, position):
@@ -78,6 +79,7 @@ class VideoPage(QWidget):
         super().__init__(w)
         self.w, self.folder = w, folder
         self.process = self.result = self.source = None
+        self.described = ""  # What the newest video was asked for, kept next to it.
         self.profile_path = folder / "local-video-settings.json"
         self.profiles = read_profiles(self.profile_path)
         self.queue = []
@@ -86,7 +88,12 @@ class VideoPage(QWidget):
         self.recentPanel, side = frame()
         self.sidebar.addWidget(self.recentPanel)
         self.editor = None
-        side.addWidget(label(tr("최근 영상"), "section"))
+        head = QHBoxLayout()
+        head.addWidget(label(tr("최근 영상"), "section"), 1)
+        self.libraryButton = btn(tr("모두 보기"), lambda: open_library(w, "film"), "layers", "tiny")
+        self.libraryButton.setToolTip(tr("보관함 · 검색, 즐겨찾기, 비교 · Ctrl+G"))
+        head.addWidget(self.libraryButton)
+        side.addLayout(head)
         self.history = QListWidget()
         self.history.setSpacing(2)
         self.history.setIconSize(QSize(60, 46))
@@ -316,7 +323,7 @@ class VideoPage(QWidget):
         mv.addWidget(self.advancedButton)
         self.wanSteps = QSpinBox()
         self.wanSteps.setRange(2, 200)
-        self.wanSteps.setPrefix("총 생성 스텝  ")
+        self.wanSteps.setPrefix(tr("총 생성 스텝  "))
         self.wanSteps.setValue(4)
         self.wanSteps.editingFinished.connect(self.save_wan_steps)
         self.wanSteps.hide()
@@ -552,7 +559,10 @@ class VideoPage(QWidget):
             self.editor.pause()
             self.editor.forget(path, cuts)
             self.editor.monitor.clear()
-        if not trash(path):
+        gone = trash(path)
+        if gone and film_note(path).is_file():
+            QFile.moveToTrash(str(film_note(path)))
+        if not gone:
             self.info.setText(tr("영상을 지우지 못했습니다. 다른 프로그램에서 열려 있는지 확인하세요."))
             self.reload_history()
             return False
@@ -701,8 +711,8 @@ class VideoPage(QWidget):
             self.advancedButton.setVisible(not wan)
             self.workbenchButton.setVisible(not wan)
             self.wanSteps.setVisible(wan)
-            self.firstTitle.setText("시작 이미지 · 필수" if wan else tr("시작 이미지 · 선택"))
-            self.firstHint.setText("Wan 2.2 I2V · 첫 이미지에서 시작하는 무음 영상입니다." if wan else
+            self.firstTitle.setText(tr("시작 이미지 · 필수") if wan else tr("시작 이미지 · 선택"))
+            self.firstHint.setText(tr("Wan 2.2 I2V · 첫 이미지에서 시작하는 무음 영상입니다.") if wan else
                                    tr("넣으면 이 이미지에서 영상이 시작됩니다. 없으면 설명만으로 만듭니다."))
         if wan:
             self.wanSteps.setValue(self.options().get("steps", 4))
@@ -878,7 +888,7 @@ class VideoPage(QWidget):
                 from library import inspect_model
                 info = inspect_model(Path(path), self.w.store.root)
                 if info["kind"] != "video":
-                    raise ValueError("영상용 GGUF 파일을 선택하세요.")
+                    raise ValueError(tr("영상용 GGUF 파일을 선택하세요."))
             else:
                 info = inspect_h3(path)
             self.register_video(path, info, self)
@@ -902,15 +912,15 @@ class VideoPage(QWidget):
                 return QFileDialog.getOpenFileName(parent, title, str(base), pattern)[0]
 
             if high is None:
-                high = pick("Wan 2.2 I2V · High 선택", selected.parent, "GGUF (*.gguf)")
+                high = pick(tr("Wan 2.2 I2V · High 선택"), selected.parent, "GGUF (*.gguf)")
             else:
-                low = pick("Wan 2.2 I2V · Low 선택", selected.parent, "GGUF (*.gguf)")
+                low = pick(tr("Wan 2.2 I2V · Low 선택"), selected.parent, "GGUF (*.gguf)")
             if not high or not low:
                 return False
-            encoder = pick("UMT5-XXL 선택", folder / "wan22", "Model (*.gguf *.safetensors)")
+            encoder = pick(tr("UMT5-XXL 선택"), folder / "wan22", "Model (*.gguf *.safetensors)")
             if not encoder:
                 return False
-            vae = pick("Wan 2.1 VAE 선택", folder / "krea2", "VAE (*.safetensors)")
+            vae = pick(tr("Wan 2.1 VAE 선택"), folder / "krea2", "VAE (*.safetensors)")
             if not vae:
                 return False
             name, ok = QInputDialog.getText(parent, "Wan 2.2 I2V", tr("표시 이름"), text=selected.stem[:60])
@@ -1011,7 +1021,7 @@ class VideoPage(QWidget):
         if self.process is not None:
             return
         if self.missing() and is_wan(model):
-            self.info.setText("Wan 파일 확인 · " + ", ".join(Path(f["dest"]).name for f in self.missing()))
+            self.info.setText(tr("Wan 파일 확인 · ") + ", ".join(Path(f["dest"]).name for f in self.missing()))
             return
         if self.missing():
             from model_store import offered
@@ -1037,7 +1047,7 @@ class VideoPage(QWidget):
             self.info.setText(tr("현재 작업이 끝나면 영상을 만들 수 있습니다."))
             return
         if is_wan(model) and self.source is None:
-            self.info.setText("Wan 2.2 I2V · 먼저 시작 이미지를 선택하세요.")
+            self.info.setText(tr("Wan 2.2 I2V · 먼저 시작 이미지를 선택하세요."))
             return
         self.settings = {"steps": self.wanSteps.value()} if is_wan(model) else self.options().copy()
         self.with_audio = not is_wan(model) and self.audio.isChecked()
@@ -1070,6 +1080,7 @@ class VideoPage(QWidget):
         model = self.model.currentText()
         exe = store.root / "Image/sd-cli.exe"
         prompt = self.queue.pop(0)
+        self.described = prompt
         self.number = self.seed.value()
         if self.number >= 0:
             self.number = (self.number + len(self.clips)) % 2147483648
@@ -1258,6 +1269,10 @@ class VideoPage(QWidget):
             ):
                 dest = clip_name(self.folder, self.model.currentText(), self.number)
                 self.output.rename(dest)
+                save_film_note(
+                    dest, prompt=self.described, model=self.model.currentText(), seed=self.number,
+                    size=f"{self.dimensions[0]} × {self.dimensions[1]}",
+                )
                 saved = True
                 self.result = dest
                 self.w.result_ready(dest)

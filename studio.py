@@ -368,6 +368,7 @@ from image_extras import Extras
 from image_server import Painter, engine_folder, engine_name
 from image_tools import ImageServer, edit_sources, image_request, supports_edit, unverified_image_reply
 from commands import CommandServer
+from guides import Guides
 from rea_tools import ProgramServer
 from mcp_tools import Calls, Hub, ToolError, blender_listening
 from mcp_ui import BLENDER_READS, McpDialog, describe, needs_permission
@@ -456,6 +457,7 @@ class Studio(Jobs, QMainWindow):
         self.flowDialog = None
         self.workflows = Workflows(APP)
         self.command_access = self.hub.shell = CommandServer(APP, self.files_access, ROOT)
+        self.guides = Guides(APP)
         self.hub.programs = ProgramServer(APP, ROOT, self.files_access)
         self.image_access = self.hub.images = ImageServer(
             APP, OUT, self.catalog, self.files_access, self.draw, self.usage
@@ -510,6 +512,7 @@ class Studio(Jobs, QMainWindow):
             self.status.setText("  ".join(problems))
         self.refresh_recent()
         self.render_chat()
+        self.guideButton.refresh()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.serverWatch=QTimer(self)
@@ -711,7 +714,27 @@ class Studio(Jobs, QMainWindow):
             self.book = Chats(self.saved)
         self.book.commit(self.history)
         self.talk.key = self.book.current
+        self.keep_guide(self.talk)
         self.refresh_recent()
+
+    def guide_key(self, talk):
+        """Which saved instructions a chat uses, or "" for none."""
+        if talk.guide is not None or not talk.key:
+            return talk.guide or ""
+        return str(self.book.tags.get(talk.key, {}).get("guide", ""))
+
+    def keep_guide(self, talk):
+        """A new chat gets its file with the first answer, so the choice is saved then."""
+        if talk.key and talk.guide is not None and self.book.tags.get(talk.key, {}).get("guide", "") != talk.guide:
+            self.book.update(talk.key, guide=talk.guide)
+
+    def choose_guide(self, key):
+        self.talk.guide = key
+        try:
+            self.keep_guide(self.talk)
+        except OSError as e:
+            QMessageBox.warning(self, tr("저장 실패"), str(e))
+        self.guideButton.refresh()
 
     def switch_chat(self, target=None):
         """Open a saved chat by its key, or one that is still at work."""
@@ -746,6 +769,7 @@ class Studio(Jobs, QMainWindow):
             QMessageBox.warning(self, tr("대화 전환 실패"), str(e))
             return False
         self.talk = talk or Talk(key, messages)
+        self.guideButton.refresh()
         self.render_chat()
         self.show_waiting()
         self.detach()
@@ -1595,6 +1619,7 @@ class Studio(Jobs, QMainWindow):
         if current:
             self.book.commit([])
             self.talk = Talk()
+            self.guideButton.refresh()
             self.drafts[0] = ""
             self.input.clear()
             self.input.detach_all()
@@ -3226,6 +3251,9 @@ class Studio(Jobs, QMainWindow):
                     "\n\nInstructions from the user for every reply:\n"
                     + options["instructions"]
                 )
+            guide = self.guides.find(self.guide_key(talk))
+            if guide and guide["text"]:
+                system += "\n\nInstructions from the user for this conversation:\n" + guide["text"]
             self.contextSize = context_size(self.catalog, key)
             self.memoryKey = key
             level = options["think"]
@@ -3470,7 +3498,7 @@ class Studio(Jobs, QMainWindow):
                             )
         self.check()
         if looping:
-            note = "\n\n" + tr("[같은 말이 반복되어 여기서 멈췄습니다. 설정 › 답변에서 반복 억제를 켜거나 LoRA 강도를 낮춰 보세요.]")
+            note = "\n\n" + tr("[같은 말이 반복되어 여기서 멈췄습니다. 설정 › 답변과 기억에서 반복 억제를 켜거나 LoRA 강도를 낮춰 보세요.]")
             text += note
             if not self.image_action:
                 emit("token", note)
@@ -3621,7 +3649,7 @@ class Studio(Jobs, QMainWindow):
             return
         if kind=="export":
             self.videos.reload_history()
-            self.status.setText("내보내기 완료 · "+str(s))
+            self.status.setText(tr("내보내기 완료 · ")+str(s))
             self.result_ready(Path(s))
             return
         if kind == "text":
@@ -3711,6 +3739,7 @@ class Studio(Jobs, QMainWindow):
                 self.save()
             else:  # Another chat is open now.
                 talk.key = self.book.keep(talk.key, talk.messages)
+                self.keep_guide(talk)
                 self.refresh_recent()
         except OSError as e:
             QMessageBox.warning(self, tr("대화 저장 실패"), str(e))
@@ -3834,6 +3863,11 @@ if __name__ == "__main__":
                 ),
             )
         sys.exit(0)
+    from crashlog import CrashLog
+    from updates import VERSION, at_start
+
+    crashes = CrashLog(APP)
+    crashes.start(VERSION)
     try:
         win = Studio()
     except Exception as e:
@@ -3843,6 +3877,8 @@ if __name__ == "__main__":
             tr("kuma-harness를 시작하지 못했습니다"),
             tr("{0}\n\n자세한 내용: {1}", e, APP / "error.log"),
         )
+        crashes.write(traceback.format_exc())
+        crashes.end()
         lockfile.unlock()
         sys.exit(1)
 
@@ -3858,8 +3894,13 @@ if __name__ == "__main__":
     listener.setSocketOptions(QLocalServer.UserAccessOption)
     listener.newConnection.connect(surface)
     listener.listen(channel)
+    win.crashes = crashes
     win.show()
+    if crashes.unclean:
+        win.status.setText(tr("지난번에 앱이 정상적으로 닫히지 않았습니다. 설정 › PC 상태에서 오류 기록을 볼 수 있습니다."))
+    at_start(win)
     code = app.exec()
+    crashes.end()
     listener.close()
     lockfile.unlock()
     if win.restart:

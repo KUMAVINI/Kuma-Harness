@@ -4,13 +4,15 @@
 
 **English** | [한국어](README.ko.md) | [简体中文](README.zh-CN.md)
 
-A PySide6 desktop app for Windows that chats and edits code with local language models, and makes and edits images with Krea 2 and SDXL. Models run on your own PC. When you switch models, it stops the engine it started to free GPU memory.
+A PySide6 desktop app for Windows that chats and edits code with local language models, and makes and edits images and videos. Workflows join several steps and run them in one go. Models run on your own PC. When you switch models, it stops the engine it started to free GPU memory.
 
 The interface is available in English, Korean and Simplified Chinese.
 
-![Chat asking for approval before it edits a file](docs/images/chat-en.png)
+![Chat that fixed a file, with the changed lines beside it](docs/images/chat-en.png)
 
 ![Image Studio with a fox that was given a red scarf](docs/images/image-en.png)
+
+![Video Studio with a cabin clip and a fox clip joined on the timeline](docs/images/video-en.png)
 
 ### Make images from a sentence
 
@@ -40,7 +42,7 @@ Qwen4 Compact built this chair from one request. It was then lit and rendered se
 4. When the window shows **Installed**, start **kuma-harness** from the desktop.
 5. Select **Get models** to download a model or **Import model** to choose a local file.
 
-You need Windows 11 x64 and a recent graphics driver with Vulkan support. The installer uses curl.exe and tar.exe. It downloads Python 3.14.5, PySide6, monitoring libraries, and the Windows Vulkan builds of llama.cpp and stable-diffusion.cpp, checks their SHA-256 hashes, and installs them for the current user. Administrator rights are not required. Model weights are not included.
+You need Windows 11 x64 and a recent graphics driver with Vulkan support. The installer uses curl.exe and tar.exe. It downloads Python 3.14.5, PySide6, monitoring libraries, FFmpeg, and the Windows Vulkan builds of llama.cpp and stable-diffusion.cpp, checks their SHA-256 hashes, and installs them for the current user. Administrator rights are not required. Model weights are not included.
 
 If you can't find the shortcut, press **Win + R** and enter the path below. If you installed somewhere else, run kuma-harness.cmd in that folder.
 
@@ -112,8 +114,10 @@ When a chat gets long, the model summarizes the older part and continues. The or
 
 **Memory** at the bottom shows how much of the conversation is sent to the model (an estimate). Click it, or open **Settings**, to change the following. Click **Save** to apply changes or **Cancel** to keep the previous settings.
 
-- **Memory**: the selected model's context size (up to 512K for Heretic v3; the model reloads for the next reply), how much to remember, whether to summarize or forget older messages, and this chat's summary (view, edit or delete)
-- **Replies**: rules for every reply, reply length, temperature, Top P and tool uses
+- **Replies and memory**: rules for every reply, thinking, reply length, temperature, Top P, tool uses, how much to remember, whether to summarize or forget older messages, and this chat's summary (view, edit or delete)
+- **Chat model**: for each model, the context size (up to 512K for Heretic v3; the model reloads for the next reply), engine, KV cache and LoRA
+
+**Chat guides:** under **Guide** below the message box, save guides such as one for coding and one for writing, and pick one per chat. It is added to the rules in Settings and applies from the next reply.
 
 ### Attach files and images
 
@@ -172,6 +176,10 @@ Open **Advanced** in the Image Studio settings. Everything is automatic or off u
 
 Editing by instruction with Krea 2 does not use these options, except **Upscale result**.
 
+**Library:** **See all** next to the recent images, or **Ctrl + G**, shows every image and video you made. Search by description, model or seed, filter by model and date, mark favorites, and compare two images side by side. Descriptions of videos are kept from this version on.
+
+![Library of images and videos](docs/images/library-en.png)
+
 ### Image engine · Vulkan and CUDA
 
 When you make several images with the same model, it stays on the graphics card, so every image after the first starts drawing at once. It is unloaded only when you switch image models, or when the chat model or a video needs the card. After 3 minutes without an image, the engine lets go of the model so games and other programs get the memory back. The engine starts again only when you generate. Krea 2 edits and multi-reference images still start fresh for each image.
@@ -190,12 +198,14 @@ Vulkan was a little faster on this card, so it is the default. Other cards and l
 
 **Workflows** on the left joins boxes into a flowchart and runs it in one go.
 
-1. It starts with **Prompt → Make → Enlarge**. Add boxes with the buttons at the top. A new box is joined to the selected one where possible.
-2. Drag the dot on the right of a box onto another box to join them, or drop it on an empty spot to pick a new box. Blue lines carry text and orange lines carry images.
+1. It starts with **Prompt → Make → Enlarge**. Add boxes with the buttons at the top or **Add step**. A new box is joined to the selected one where possible. You can also pick a finished flowchart from the templates.
+2. Drag the dot on the right of a box onto another box to join them, or drop it on an empty spot, or just click it, to pick the next box. Blue lines carry text and orange lines carry images.
 3. Click a box to change its model and text on the right. Join one image to several boxes to get a result from each branch.
 4. Describe what to draw and click **Save and run** (Enter; Shift + Enter starts a new line). Finished boxes show their result, and each step is saved as its own file.
 
-Click a line or box and press Delete to remove it. Ctrl+Z undoes. In chat, turn on **Tools** and ask, for example, "use my workflow to draw a fox". Image generation must be enabled in **Tools and permissions**, and one reply can make or edit up to 4 images. ComfyUI workflow files cannot be opened.
+Click a line or box and press Delete to remove it. Ctrl+Z undoes and Ctrl+Y redoes. Right-click a box to duplicate it, and use **Fit view** and **Tidy up** to arrange the chart.
+
+In chat, turn on **Tools** and ask, for example, "use my workflow to draw a fox". Image generation and **Run workflows from chat** must be on in **Settings → Tools and permissions → Create and edit images**, and one reply can make or edit up to 4 images. ComfyUI workflow files cannot be opened.
 
 A **Video** box makes a video from words or an image. **Take a frame** picks the first, middle, last or any numbered frame; connect it to another **Video** box to start a new video from there. The videos are saved separately, not joined. Workflows with video can't be run from chat.
 
@@ -253,7 +263,7 @@ Leave **automatic translation** on for Korean or Chinese requests. Without it, K
 
 Enter a width and height in **Resolution** (64–4096 pixels per side). Use ⇄ to swap them. A 640 × 360 clip is generated at 640 × 384 and center-cropped. Multiples of 32 skip cropping and re-encoding. High resolutions can exceed available memory.
 
-Use **Turn into video** in Image studio to set the current image as the first frame. Select a clip in **Recent videos** to play or scrub through a silent preview. You can switch pages during generation. Chat and image generation become available again when the video job finishes.
+Use **Turn into video** in Image studio to set the current image as the first frame. You can switch pages during generation. Chat and image generation become available again when the video job finishes.
 
 Open **Video studio** and select MiniMax H3. Download missing files from the model list.
 
@@ -263,9 +273,11 @@ Describe the scene and motion. Optionally open an image or use a studio image as
 
 **Several reference images** in the video settings adds pictures of how things should look. 10Eros takes them as is; MiniMax H3 needs a Ref2VA model file chosen in the detailed settings. They are not used together with a first image.
 
-**Timeline:** choose a recent video and press **Add chosen video** to put it on the timeline below. Drag cards to reorder. Pick a spot with the slider and use **Start here**, **End here** or **Split** to cut. **Play all** plays it through, and **Save as one video** adds a new AVI to Recent videos. Nothing is re-encoded, so quality stays the same, and the original files are not changed. Make an MP4 with **Export**. Only videos of the same size, all with or all without sound, can be joined.
+**Cut editor:** double-click a video under **Media** on the left, or drag it to the timeline below. **Import** adds videos, photos and sound from your PC. Drag the ends of a clip to trim it and the middle to move it; click the ruler to choose a spot and press **S** to split. **Detailed edit** adds captions, an overlay track, a sound track, volume, opacity and fades. **Generator** and **Edit** switch between the newest video and your edit.
 
-**GIF converter:** **GIF converter** at the top of Video studio turns a video into a GIF, or a GIF into a video. For a GIF, choose the frame rate (8 to 24), the width and how much of the start to use; sound is dropped. For a video, choose how many times the GIF repeats and it is saved as MP4. Results go to `Outputs/Videos/GIF` and the original is not changed. The **Export** box in workflows can make a GIF too. `ffmpeg.exe` must be in the install folder's `Image` folder or on PATH.
+**Export MP4** at the top saves the result in `Outputs/Videos/Exports`. Choose the size and FPS next to it, or make it 2× or 4× larger with **Upscale**. The original files are not changed. Your edit is saved automatically; save or open others in the **Project** menu. The installer downloads FFmpeg, which editing and exporting need.
+
+**GIF converter:** **GIF converter** at the top of Video studio turns a video into a GIF, or a GIF into a video. For a GIF, choose the frame rate (8 to 24), the width and how much of the start to use; sound is dropped. For a video, choose how many times the GIF repeats and it is saved as MP4. Results go to `Outputs/Videos/GIF` and the original is not changed. The **Export** box in workflows can make a GIF too.
 
 ![GIF converter](docs/images/gif-en.png)
 
@@ -279,11 +291,11 @@ Turn on **Tools** below the chat input to let the model use the file actions you
 
 ![File access settings](docs/images/access-en.png)
 
-Choose **Save settings** in each window to apply general settings or tool permissions. Discarding changes keeps the previous settings. The startup model and language take effect on next launch.
+Settings apply after you press **Save**. Discarding changes keeps the previous settings. The startup model and language take effect on next launch.
 
 Open **Settings → Tools and permissions → File access** and set reading, editing and creating to **Allow**, **Ask each time** or **Block**. By default, reading is allowed, while editing and creating ask first.
 
-**Thinking**, under Replies in Settings, lets the model think before it answers. Code gets more accurate, but replies take longer. **Auto** thinks briefly, only when using tools or editing files. It works with Qwen4 models run by Strata (Compact, Balanced, Heretic v3).
+**Thinking**, under Replies and memory in Settings, lets the model think before it answers. Code gets more accurate, but replies take longer. **Auto** thinks briefly, only when using tools or editing files. It works with Qwen4 models run by Strata (Compact, Balanced, Heretic v3).
 
 **Commands and installs** lets the model run `pip install`, scripts and tests in the project folder. It asks each time unless you choose **Allow**. Commands that delete, download or reach outside the project ask even then, but this check can't catch every risk. Python packages go into the project's `.venv`.
 
@@ -320,7 +332,7 @@ By default, telemetry is off and safe mode is on. Safe mode blocks code that acc
 
 #### Other MCP servers
 
-Click **Add server** and enter a command or paste an mcpServers JSON block. Only local stdio servers are supported. Servers run with your user rights, so add only ones you trust. Settings, including environment variables, are stored as plain text in Harness/mcp.json. Choose **Apply to list → Save settings** before connecting.
+Click **Add server** and enter a command or paste an mcpServers JSON block. Only local stdio servers are supported. Servers run with your user rights, so add only ones you trust. Settings, including environment variables, are stored as plain text in Harness/mcp.json. Choose **Apply to list → Save** before connecting.
 
 ## 4. Review and edit code
 
@@ -339,7 +351,13 @@ When tools change files, the answer lists the **changed files** with the number 
 
 **Settings** shows RAM, VRAM and page file information and lets you choose the language, startup model and refresh interval. The app follows your Windows language at first. To change it, choose **Language · 언어 · 语言**, save, and restart when asked. Existing chats stay as they were written. The app never changes Windows virtual memory settings.
 
+**Themes:** pick Kuma, Monochrome Noir, Monochrome Paper, Deep Emerald, Midnight Ocean or Nebula Aurora in **Settings → General → Theme**. It changes after a restart.
+
+![The six themes](docs/images/themes-en.jpg)
+
 **Settings → Storage** changes the folder for images, videos and backups, for example to another drive. After you save and restart the app, new results go there; earlier results stay where they were. If the chosen folder can't be used (an unplugged drive, say), results go to the default `Outputs` folder. The page also shows the free space and where the models are.
+
+**Workflow working files:** the same page shows how much space unfinished workflow files take and lets you delete them. Finished videos and images stay, but a cleared workflow starts from the beginning.
 
 ![Usage window · test data](docs/images/usage-en.png)
 
@@ -392,6 +410,8 @@ To update, close the app and run Install.cmd from a new ZIP: the last install fo
 - The Harness folder stores chats (session.json, chats), model paths (models.json) and logs as plain text. Outputs stores images, prompts and file backups. Check their contents before sharing them.
 - The model server listens on 127.0.0.1:8080. Other programs on the same PC can access it.
 - To remove the app, close it, save any results, backups and models you need, then delete the installation folder and shortcut. The language, startup model and refresh interval may remain in your user settings.
+- When it starts, the app checks GitHub once a day for a new version and nothing else. It never installs by itself. Turn it off in **Settings → General → New version notice**.
+- Errors and sudden exits are written to Harness/crash.log and sent nowhere. Open or copy the log in **Settings → This PC → Error log**.
 
 ## Troubleshooting
 
@@ -432,7 +452,7 @@ kuma-harness is released under the [MIT License](LICENSE). Copyright (c) 2026 KU
 
 That license covers only the files in this repository.
 
-- **Third-party software:** PySide6 (LGPL-3.0), llama.cpp (MIT), stable-diffusion.cpp (MIT), MCP for Blender (GPL-3.0-or-later) and other components are not included here. They are downloaded from their publishers and stay under their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list.
+- **Third-party software:** PySide6 (LGPL-3.0), llama.cpp (MIT), stable-diffusion.cpp (MIT), FFmpeg (GPL-3.0), MCP for Blender (GPL-3.0-or-later) and other components are not included here. They are downloaded from their publishers and stay under their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list.
 - **Models:** No model weights are included. Each model has its own terms, which may limit commercial use or redistribution. Check its page first.
 - **Your input and results:** Only use images, code and documents you have the right to use. Generated results can contain mistakes or resemble existing works, trademarks or real people. Review them before you publish or sell them.
 

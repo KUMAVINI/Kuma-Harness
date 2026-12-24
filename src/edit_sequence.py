@@ -1,5 +1,6 @@
 """Non-destructive timeline. 120 ticks per second covers 24, 30 and 60 fps."""
 
+import functools
 import json
 import re
 import subprocess
@@ -8,9 +9,10 @@ from pathlib import Path
 
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter
+from lang import tr
 
 HZ = 120
-LANES = ("T1   자막", "V2   오버레이", "V1   영상", "A1   오디오")
+LANES = (tr("T1   자막"), tr("V2   오버레이"), tr("V1   영상"), tr("A1   오디오"))
 COLORS = ("#eab56e", "#b19aff", "#6da9fc", "#50cfb0")
 SIZES = {
     "1080p  ·  16:9": (1920, 1080),
@@ -52,7 +54,7 @@ def local(path):
         or str(p).startswith(("\\\\", "//"))
         or p.suffix.lower() not in MEDIA
     ):
-        raise ValueError("로컬 영상, 사진 또는 오디오를 선택하세요.")
+        raise ValueError(tr("로컬 영상, 사진 또는 오디오를 선택하세요."))
     return p
 
 
@@ -87,14 +89,14 @@ def probe(exe, path):
     still = p.suffix.lower() in STILL
     m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info)
     if (not r.stdout and not sound) or (not still and not m):
-        raise ValueError("미디어를 읽을 수 없습니다.")
+        raise ValueError(tr("미디어를 읽을 수 없습니다."))
     length = (
         HZ * 5
         if still
         else round(HZ * (int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])))
     )
     if length <= 0:
-        raise ValueError("길이가 없는 파일입니다.")
+        raise ValueError(tr("길이가 없는 파일입니다."))
     image = r.stdout
     if sound and not image and length <= HZ * 600:
         try:
@@ -171,7 +173,7 @@ def valid(clips):
     seen = set()
     for c in sorted(clips, key=lambda c: c["start"]):
         if c["id"] in seen or not isinstance(c["id"], str):
-            raise ValueError("클립 ID 오류")
+            raise ValueError(tr("클립 ID 오류"))
         seen.add(c["id"])
         kind = c["kind"]
         pixels = c.get("pixels")
@@ -180,16 +182,16 @@ def valid(clips):
             or len(pixels) != 2
             or any(type(x) != int or not 0 < x <= 65535 for x in pixels)
         ):
-            raise ValueError("원본 해상도 오류")
+            raise ValueError(tr("원본 해상도 오류"))
         if (
             c["lane"]
             not in {"text": (0,), "image": (1, 2), "video": (1, 2), "audio": (3,)}[kind]
         ):
-            raise ValueError("트랙 종류 오류")
+            raise ValueError(tr("트랙 종류 오류"))
         if kind != "text":
             local(c["path"])
         elif not isinstance(c["text"], str):
-            raise ValueError("자막 형식 오류")
+            raise ValueError(tr("자막 형식 오류"))
         for k, lo, hi in (
             ("lane", 0, 3),
             ("duration", 1, 86400 * HZ),
@@ -205,15 +207,15 @@ def valid(clips):
             ("y", 0, 100),
         ):
             if type(c[k]) != int or not lo <= c[k] <= hi:
-                raise ValueError("클립 속성 범위 오류")
+                raise ValueError(tr("클립 속성 범위 오류"))
         if kind in ("audio", "video") and c["offset"] + c["duration"] > c["length"]:
-            raise ValueError("원본 범위를 벗어났습니다.")
+            raise ValueError(tr("원본 범위를 벗어났습니다."))
     last = [0] * 4
     for c in sorted(clips, key=lambda c: c["start"]):
         i = c["lane"]
         if c["start"] < last[i]:
             raise ValueError(
-                "같은 트랙의 클립이 겹칩니다. 빈 공간이나 다른 영상 트랙으로 옮기세요."
+                tr("같은 트랙의 클립이 겹칩니다. 빈 공간이나 다른 영상 트랙으로 옮기세요.")
             )
         last[i] = end(c)
 
@@ -242,7 +244,22 @@ def title(text, w, h):
     return img
 
 
-def render(clips, muted, size, fps, temp, out, factor=1, intermediate=False):
+@functools.lru_cache(maxsize=4)
+def script_option(exe):
+    """How this ffmpeg reads a filter graph from a file. Version 9 dropped the old name."""
+    text = subprocess.run(
+        [str(exe), "-hide_banner", "-h", "long"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        timeout=20,
+    ).stdout
+    return "-filter_complex_script" if b"-filter_complex_script" in text else "-/filter_complex"
+
+
+def render(
+    clips, muted, size, fps, temp, out, factor=1, intermediate=False, script="-filter_complex_script"
+):
     valid(clips)
     w, h = size
     total = duration(clips) / HZ
@@ -271,7 +288,7 @@ def render(clips, muted, size, fps, temp, out, factor=1, intermediate=False):
         if c["kind"] == "text":
             path = str(temp / f"title{i}.png")
             if not title(c["text"], w, h).save(path):
-                raise OSError("자막 저장 실패")
+                raise OSError(tr("자막 저장 실패"))
         args += BASE[2:]
         if c["kind"] in ("image", "text"):
             args += ["-loop", "1", "-framerate", str(fps)]
@@ -301,7 +318,7 @@ def render(clips, muted, size, fps, temp, out, factor=1, intermediate=False):
             )
             audio.append(f"[a{i}]")
     if not sources:
-        raise ValueError("활성 트랙이 없습니다.")
+        raise ValueError(tr("활성 트랙이 없습니다."))
     if audio:
         graph.append(
             "".join(audio)
@@ -312,9 +329,9 @@ def render(clips, muted, size, fps, temp, out, factor=1, intermediate=False):
             f"[{previous}]scale={w * factor}:{h * factor}:flags=lanczos[large]"
         )
         previous = "large"
-    script = temp / "filters.txt"
-    script.write_text(";\n".join(graph), "utf8")
-    args += ["-filter_complex_script", str(script), "-map", f"[{previous}]"]
+    filters = temp / "filters.txt"
+    filters.write_text(";\n".join(graph), "utf8")
+    args += [script, str(filters), "-map", f"[{previous}]"]
     if audio:
         args += ["-map", "[mix]", "-c:a", "aac", "-b:a", "192k"]
     return args + [

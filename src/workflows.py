@@ -504,7 +504,7 @@ def fits(prior, size, wan=False):
     if tuple(found) != tuple(size):
         raise ValueError(tr("이어 만들 영상은 {0}×{1}입니다. '장편 영상'의 해상도를 같게 맞춰 주세요.", *found))
     if wan and sound:
-        raise ValueError("Wan은 무음 AVI에만 이어 만들 수 있습니다.")
+        raise ValueError(tr("Wan은 무음 AVI에만 이어 만들 수 있습니다."))
     if not wan and not sound:
         raise ValueError(tr("이어 만들 영상에 소리가 없습니다. 소리가 있는 영상을 고르세요."))
 
@@ -550,11 +550,41 @@ def story_writer(flow, n, fallback):
                  if a.get("llm") and a.get("task") == "scenes"), fallback)
 
 
+def missing_file(flow, todo, source):
+    """A file some step will open that is not there. Found now, not after an hour of work."""
+    for n in todo:
+        if inputs(flow, n, "image") and inputs(flow, n, "video"):
+            continue  # Only one of them may stay, which problem() says.
+        for a in inputs(flow, n, "image"):
+            if a["type"] != "open":
+                continue
+            if a["path"] and not Path(a["path"]).is_file():
+                return tr("이미지 파일을 찾을 수 없습니다."), a["id"]
+            if not a["path"] and not source:
+                return tr("시작할 이미지가 없습니다. 이미지 스튜디오에서 먼저 선택하세요."), a["id"]
+        for a in inputs(flow, n, "video"):
+            if a["type"] == "clip" and not a["path"]:
+                return tr("먼저 AVI 파일을 선택하세요."), a["id"]
+            if a["type"] == "clip" and not Path(a["path"]).is_file():
+                return tr("영상 파일을 찾을 수 없습니다."), a["id"]
+        guides = n.get("guides") or {}
+        for path in [guides.get("character"), guides.get("style")]:
+            if path and not Path(path).is_file():
+                return tr("공통 기준 이미지를 찾을 수 없습니다. 다시 고르세요."), n["id"]
+        for number, slot in guides.get("slots", {}).items():
+            if slot.get("path") and not Path(slot["path"]).is_file():
+                return tr("{0}번 장면의 기준 이미지를 찾을 수 없습니다. 다시 고르세요.", number), n["id"]
+    return None
+
+
 def problem(w, flow, prompt="", source=True):
     """Why a workflow can't run now and the node to look at, or None."""
     entries, todo = w.image_access.entries(), draws(flow)
     if not todo:
         return tr("이미지나 영상을 만드는 상자를 추가하세요."), ""
+    lost = missing_file(flow, todo, source)
+    if lost:
+        return lost
     written = writers(flow)
     for n in todo:
         at = n["id"]
@@ -580,7 +610,7 @@ def problem(w, flow, prompt="", source=True):
                 return tr("LLM에게 시킬 일을 적으세요."), at
             continue
         if n["type"] == "hires_video" and is_wan(n["model"]):
-            return "Wan 2.2 I2V는 첫 이미지를 연결한 영상 생성 단계에서 사용하세요.", at
+            return tr("Wan 2.2 I2V는 첫 이미지를 연결한 영상 생성 단계에서 사용하세요."), at
         if n["type"] == "long_video":
             mode = n.get("story_mode", "normal")
             if mode != "normal":
@@ -590,7 +620,7 @@ def problem(w, flow, prompt="", source=True):
                 if mode == "precise" and not supports_vision(w.catalog, key):
                     return tr("정밀 연속성에는 Vision이 설치된 Gemma 4 또는 Qwen4 모델이 필요합니다."), at
             if n["model"] not in VIDEO_MODELS:
-                return "영상 모델을 선택하세요.", at
+                return tr("영상 모델을 선택하세요."), at
             if w.store.missing(n["model"]):
                 return tr("영상 모델이 없습니다. 모델 관리의 영상에서 받으세요."), at
             before, films_in = inputs(flow, n, "image"), inputs(flow, n, "video")
@@ -598,9 +628,9 @@ def problem(w, flow, prompt="", source=True):
                 g = n.get("guides") or {}
                 if not (before or films_in or g.get("character") or g.get("style")
                         or g.get("slots", {}).get("1", {}).get("path")):
-                    return "Wan은 시작 이미지를 연결하거나 1번 장면에 기준 이미지를 지정하세요.", at
+                    return tr("Wan은 시작 이미지를 연결하거나 1번 장면에 기준 이미지를 지정하세요."), at
                 if n.get("steps") == 1:
-                    return "Wan은 자동 또는 2~200스텝을 선택하세요.", at
+                    return tr("Wan은 자동 또는 2~200스텝을 선택하세요."), at
             if films_in and before:
                 return tr("시작 이미지와 이어 만들 영상 중 하나만 이어 주세요."), at
             if films_in and films_in[0]["type"] == "clip":
@@ -624,7 +654,7 @@ def problem(w, flow, prompt="", source=True):
                         from video_local import file
 
                         if not src["path"]:
-                            return "먼저 AVI 파일을 선택하세요.", src["id"]
+                            return tr("먼저 AVI 파일을 선택하세요."), src["id"]
                         file(src["path"])
                 if n["type"] == "export":
                     validate_export(w.store.root, n)
@@ -656,12 +686,12 @@ def problem(w, flow, prompt="", source=True):
         entry = entries.get(n["model"])
         if n["type"] in ("video", "hires_video"):
             if n["model"] not in VIDEO_MODELS:
-                return "영상 모델을 선택하세요.", at
+                return tr("영상 모델을 선택하세요."), at
             if is_wan(n["model"]):
                 if not before:
-                    return "Wan 2.2 I2V에는 시작 이미지를 연결하세요.", at
+                    return tr("Wan 2.2 I2V에는 시작 이미지를 연결하세요."), at
                 if set(n["options"]) - {"steps"}:
-                    return "Wan 2.2 I2V용으로 영상 설정을 다시 선택하세요.", at
+                    return tr("Wan 2.2 I2V용으로 영상 설정을 다시 선택하세요."), at
             missing = w.store.missing(n["model"])
             if n["type"] == "video" and inputs(flow, n, "video"):
                 from model_store import supports_ref2va
@@ -717,9 +747,14 @@ def needs_upscaler(flow):
 
 def films(flow):
     return any(
-        n["type"] in ("video", "frame", "hires_video", "export", "clip")
+        n["type"] in ("video", "long_video", "frame", "hires_video", "export", "clip")
         for n in flow["nodes"]
     )
+
+
+def only_pictures(flow):
+    """Whether every result is a picture, which is all a chat reply can show."""
+    return all(n["type"] in ("make", "edit", "enlarge") for n in results(flow))
 
 
 def cost(flow):

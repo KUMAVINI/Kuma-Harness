@@ -7,19 +7,22 @@ import copy
 import uuid
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
     QImage,
     QImageReader,
+    QKeySequence,
     QPainter,
     QPainterPath,
     QPainterPathStroker,
     QPen,
     QPixmap,
+    QShortcut,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QFileDialog,
     QGraphicsItem,
@@ -32,18 +35,21 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QFrame,
     QSizePolicy,
     QSpinBox,
+    QSplitter,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
 
 from flow_presets import PRESETS, template, media_fields, video_fields
 from image_tools import SHAPES, TURBO
-from interface import Combo, Switch, btn, frame, label
+from interface import Combo, Spin, Switch, btn, frame, label
 from lang import tr
 from video import FRAMES, WAN_FRAMES, SIZES, frame_image, length_name, wan_frames
 from model_store import is_wan
@@ -63,6 +69,7 @@ from workflows import (
     by_id,
     can_change,
     can_join,
+    draws,
     in_order,
     inputs,
     join,
@@ -81,6 +88,39 @@ COLORS = {"text": "#8cc6ff", "image": "#ffb473", "video": "#c7a6ff"}
 PREVIEWED = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".avi")  # Files a box can show.
 PREVIEWS_KEPT = 400
 EDGE = {"running": "#ffb473", "done": "#72d9b5", "wrong": "#ff8585"}
+
+
+GROUPS = (  # How the steps are sorted in the menus.
+    ("글", ("ask", "text", "scene_text", "write", "novel")),
+    ("이미지", ("open", "make", "edit", "enlarge")),
+    ("영상", ("clip", "video", "long_video", "frame", "hires_video")),
+    ("마무리", ("export",)),
+)
+
+
+def about():
+    """What each step does, in a few words."""
+    return {
+        "ask": tr("실행할 때마다 적는 글"),
+        "text": tr("늘 똑같이 붙는 글"),
+        "scene_text": tr("장면을 직접 나눠 적기"),
+        "write": tr("LLM이 장면이나 프롬프트 작성"),
+        "novel": tr("LLM이 여러 장의 소설 작성"),
+        "open": tr("가진 이미지로 시작"),
+        "make": tr("글로 새 이미지 생성"),
+        "edit": tr("이미지를 글로 고치기"),
+        "enlarge": tr("이미지를 크고 선명하게"),
+        "clip": tr("가진 AVI 영상 불러오기"),
+        "video": tr("짧은 영상 하나 생성"),
+        "long_video": tr("장면 여러 개를 이은 긴 영상"),
+        "frame": tr("영상에서 한 장면을 이미지로"),
+        "hires_video": tr("영상을 만들며 두 배로 확대"),
+        "export": tr("MP4·GIF 저장, 합치기, FPS 변환"),
+    }
+
+
+def port_names():
+    return {"text": tr("글"), "image": tr("이미지"), "video": tr("영상")}
 
 
 def orientation(a, b):
@@ -218,6 +258,7 @@ class Box(QGraphicsItem):
         self.canvas, self.n = canvas, n
         self.refresh_model()
         self.state, self.file, self.picture, self.written = "", "", None, ""
+        self.target = False
         self.setFlags(
             QGraphicsItem.ItemIsMovable
             | QGraphicsItem.ItemIsSelectable
@@ -299,6 +340,8 @@ class Box(QGraphicsItem):
         rect = QRectF(0, 0, WIDTH, self.height())
         edge = EDGE.get(self.state) or ("#e0a774" if self.isSelected() else "#3d4250")
         strong = bool(self.state) or self.isSelected()
+        if self.target:  # A line being pulled can go here.
+            edge, strong = "#72d9b5", True
         p.setPen(QPen(QColor(edge), 2 if strong else 1))
         p.setBrush(QColor("#22252e"))
         p.drawRoundedRect(rect, 12, 12)
@@ -306,19 +349,27 @@ class Box(QGraphicsItem):
         font.setPixelSize(14)
         font.setBold(True)
         p.setFont(font)
-        p.setPen(QColor("#f0f1f5"))
-        p.drawText(
-            QRectF(14, 0, WIDTH - 28, TOP), Qt.AlignVCenter, titles()[self.n["type"]]
-        )
-        if self.state in ("running", "done"):
+        # The number is the order it runs in, and how the box is named elsewhere.
+        number, left, right = str(self.canvas.order.get(self.n["id"], "")), 14, WIDTH - 14
+        p.setPen(QColor("#9aa2b3"))
+        p.drawText(QRectF(left, 0, 40, TOP), Qt.AlignVCenter, number)
+        left += p.fontMetrics().horizontalAdvance(number) + 7
+        status = {
+            "running": tr("진행 중"), "done": tr("완료"), "wrong": tr("확인 필요")
+        }.get(self.state)  # fmt: skip
+        if status:
             font.setPixelSize(12)
             p.setFont(font)
             p.setPen(QColor(EDGE[self.state]))
-            p.drawText(
-                QRectF(14, 0, WIDTH - 28, TOP),
-                Qt.AlignVCenter | Qt.AlignRight,
-                tr("진행 중") if self.state == "running" else tr("완료"),
-            )
+            p.drawText(QRectF(0, 0, right, TOP), Qt.AlignVCenter | Qt.AlignRight, status)
+            right -= p.fontMetrics().horizontalAdvance(status) + 6
+            font.setPixelSize(14)
+            p.setFont(font)
+        p.setPen(QColor("#f0f1f5"))
+        p.drawText(
+            QRectF(left, 0, right - left, TOP), Qt.AlignVCenter,
+            p.fontMetrics().elidedText(titles()[self.n["type"]], Qt.ElideRight, int(right - left)),
+        )  # fmt: skip
         p.setPen(QPen(QColor("#343844"), 1))
         p.drawLine(QPointF(1, TOP), QPointF(WIDTH - 1, TOP))
         font.setPixelSize(13)
@@ -399,9 +450,16 @@ class Box(QGraphicsItem):
             self.canvas.follow(self)
         return super().itemChange(change, value)
 
+    def result(self):
+        """The file a double click opens, while it is still there."""
+        return Path(self.file) if self.file and Path(self.file).exists() else None
+
     def mouseDoubleClickEvent(self, _):
-        if self.file and Path(self.file).exists():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(self.file))
+        self.open_result()
+
+    def open_result(self):
+        if self.result():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.result())))
 
 
 def curve(a, b):
@@ -435,13 +493,15 @@ class Line(QGraphicsPathItem):
 
 
 class Canvas(QGraphicsView):
-    """The chart itself. Drag a dot to join, the background to move around."""
+    """The chart itself. Drag a dot to join, the background to move around.
+    Tab, the arrows, Enter and the menu key do the same without a mouse."""
 
     def __init__(self, window):
         super().__init__()
         self.window_ = window
-        self.boxes, self.lines = {}, []
-        self.pulling = self.panning = None
+        self.boxes, self.lines, self.order = {}, [], {}
+        self.pulling = self.panning = self.pressed = None
+        self.nudging = False
         self.unplugged = False
         self.before = None
         scene = QGraphicsScene(self)
@@ -459,6 +519,57 @@ class Canvas(QGraphicsView):
         self.wire.setZValue(2)
         scene.addItem(self.wire)
         scene.selectionChanged.connect(window.selected)
+        self.setStyleSheet(
+            "QGraphicsView{border:1px solid #2b2f39;border-radius:8px}"
+            "QGraphicsView:focus{border-color:#6b7080}"
+        )
+        self.tools, row = frame("", 0, 4, True)
+        self.tools.setParent(self)
+        for text, tip, action in (
+            ("−", tr("작게 보기 · Ctrl+-"), lambda: self.zoom(1 / 1.25)),
+            ("＋", tr("크게 보기 · Ctrl++"), lambda: self.zoom(1.25)),
+            (tr("전체 보기"), tr("모든 상자를 화면에 맞춥니다 · Ctrl+0"), lambda: self.fit(0.1)),
+            (tr("줄 맞추기"), tr("상자를 실행 순서대로 가지런히 놓습니다."), window.tidy),
+        ):
+            b = btn(text, action, kind="soft")
+            b.setToolTip(tip)
+            b.setAccessibleName(tip)
+            row.addWidget(b)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.tools.adjustSize()
+        self.tools.move(10, self.height() - self.tools.height() - 10)
+        self.tools.raise_()
+
+    def drawForeground(self, p, rect):
+        if self.boxes:
+            return
+        p.save()
+        p.resetTransform()
+        p.setPen(QColor("#9aa2b3"))
+        p.drawText(
+            self.viewport().rect(), Qt.AlignCenter,
+            tr("비어 있습니다. 위에서 템플릿을 고르거나 '단계 추가'를 누르세요."),
+        )  # fmt: skip
+        p.restore()
+
+    def viewportEvent(self, e):
+        if e.type() == QEvent.ToolTip:
+            at = self.mapToScene(e.pos())
+            box, name = self.port_at(at)
+            if box:
+                names = port_names()
+                text = (
+                    tr("{0} 나감 · 끌어서 잇거나, 눌러서 다음 단계를 고르세요", names[KINDS[box.n["type"]][1]])
+                    if name == "out" else tr("{0} 들어옴 · 끌면 연결이 빠집니다", names[name])
+                )
+            else:
+                box = self.box_at(at)
+                text = "\n".join([about()[box.n["type"]], *box.lines()]) if box else ""
+            QToolTip.showText(e.globalPos(), text, self.viewport())
+            return True
+        return super().viewportEvent(e)
 
     def drawBackground(self, p, rect):
         p.fillRect(rect, QColor("#121419"))
@@ -477,6 +588,7 @@ class Canvas(QGraphicsView):
         for x in [*self.boxes.values(), *self.lines]:
             scene.removeItem(x)
         self.boxes, self.lines = {}, []
+        self.order = {n["id"]: i for i, n in enumerate(in_order(flow), 1)}
         for n in flow["nodes"]:
             box = self.boxes[n["id"]] = Box(self, n)
             scene.addItem(box)
@@ -524,7 +636,9 @@ class Canvas(QGraphicsView):
         self.centerOn(area.center())
 
     def wheelEvent(self, e):
-        by = 1.12 if e.angleDelta().y() > 0 else 1 / 1.12
+        self.zoom(1.12 if e.angleDelta().y() > 0 else 1 / 1.12)
+
+    def zoom(self, by):
         now = self.transform().m11()
         if 0.35 <= now * by <= 1.8 or (by > 1 and now < 1):
             self.scale(by, by)
@@ -575,8 +689,9 @@ class Canvas(QGraphicsView):
                 self.window_.redraw()
                 box = self.boxes[x["from"]]
             if box:
-                self.pulling = box
+                self.pulling, self.pressed = box, e.position()
                 self.draw_wire(at)
+                self.show_targets()
                 return
         blank = not isinstance(self.itemAt(e.position().toPoint()), (Box, Line))
         if e.button() == Qt.MiddleButton or (e.button() == Qt.LeftButton and blank):
@@ -587,6 +702,23 @@ class Canvas(QGraphicsView):
             return
         self.before = copy.deepcopy(self.window_.flow)
         super().mousePressEvent(e)
+
+    def show_targets(self):
+        """While a line is pulled, only the boxes it can go to stay bright."""
+        for box in self.boxes.values():
+            source = self.pulling
+            box.target = bool(source) and box is not source and can_join(
+                self.window_.flow, source.n["id"], box.n["id"], KINDS[source.n["type"]][1]
+            )
+            box.setOpacity(1 if not source or box is source or box.target else 0.35)
+            box.update()
+
+    def let_go(self):
+        """End a pull. The box it came from."""
+        box, self.pulling = self.pulling, None
+        self.wire.setPath(QPainterPath())
+        self.show_targets()
+        return box
 
     def draw_wire(self, at):
         kind = KINDS[self.pulling.n["type"]][1]
@@ -610,8 +742,12 @@ class Canvas(QGraphicsView):
 
     def mouseReleaseEvent(self, e):
         if self.pulling:
-            box, self.pulling = self.pulling, None
-            self.wire.setPath(QPainterPath())
+            box = self.let_go()
+            where = e.globalPosition().toPoint()
+            still = (e.position() - self.pressed).manhattanLength() < 5
+            if still and not self.unplugged:  # A click on the dot, not a drag.
+                self.window_.next_menu(box.n["id"]).exec(where)
+                return
             at = self.mapToScene(e.position().toPoint())
             self.window_.drop_wire(box.n["id"], at, e.globalPosition().toPoint())
             return
@@ -626,15 +762,82 @@ class Canvas(QGraphicsView):
         self.before = None
 
     def keyPressEvent(self, e):
-        if e.key() in (Qt.Key_Delete, Qt.Key_Backspace):
-            self.window_.take_out()
-        elif e.modifiers() == Qt.ControlModifier and e.key() == Qt.Key_Z:
-            self.window_.undo()
-        elif e.modifiers() == Qt.ControlModifier and e.key() == Qt.Key_A:
+        page, key = self.window_, e.key()
+        ctrl = bool(e.modifiers() & Qt.ControlModifier)
+        shift = bool(e.modifiers() & Qt.ShiftModifier)
+        moves = {
+            Qt.Key_Left: (-24, 0), Qt.Key_Right: (24, 0), Qt.Key_Up: (0, -24), Qt.Key_Down: (0, 24)
+        }  # fmt: skip
+        if key in (Qt.Key_Delete, Qt.Key_Backspace):
+            page.take_out()
+        elif ctrl and (key == Qt.Key_Y or (key == Qt.Key_Z and shift)):
+            page.redo()
+        elif ctrl and key == Qt.Key_Z:
+            page.undo()
+        elif ctrl and key == Qt.Key_D:
+            page.duplicate()
+        elif ctrl and key == Qt.Key_A:
             for b in self.boxes.values():
                 b.setSelected(True)
+        elif ctrl and key in (Qt.Key_Plus, Qt.Key_Equal):
+            self.zoom(1.25)
+        elif ctrl and key == Qt.Key_Minus:
+            self.zoom(1 / 1.25)
+        elif ctrl and key == Qt.Key_0:
+            self.fit(0.1)
+        elif key == Qt.Key_Escape:
+            if self.pulling:
+                self.let_go()
+            else:
+                self.scene().clearSelection()
+        elif key in (Qt.Key_Return, Qt.Key_Enter) and len(page.chosen()) == 1:
+            page.focus_fields()
+        elif key in moves and page.chosen():
+            if not self.nudging:  # Holding the key down is one change.
+                self.nudging = True
+                page.mark()
+            for k in page.chosen():
+                self.boxes[k].moveBy(*moves[key])
+            self.ensureVisible(self.boxes[page.chosen()[0]], 30, 30)
+            page.refresh()
         else:
             super().keyPressEvent(e)
+
+    def keyReleaseEvent(self, e):
+        if not e.isAutoRepeat():
+            self.nudging = False
+        super().keyReleaseEvent(e)
+
+    def focusNextPrevChild(self, forward):
+        """Tab goes through the boxes in the order they run, then on to the settings."""
+        order = [k for k in self.order if k in self.boxes]
+        chosen = self.window_.chosen()
+        at = order.index(chosen[0]) if len(chosen) == 1 else -1 if forward else len(order)
+        at += 1 if forward else -1
+        if not 0 <= at < len(order):
+            return super().focusNextPrevChild(forward)
+        self.scene().clearSelection()
+        self.boxes[order[at]].setSelected(True)
+        self.ensureVisible(self.boxes[order[at]], 30, 30)
+        return True
+
+    def contextMenuEvent(self, e):
+        page = self.window_
+        chosen = page.chosen()
+        if e.reason() == e.Reason.Keyboard:
+            box, line = self.boxes[chosen[0]] if chosen else None, None
+            corner = self.mapFromScene(box.sceneBoundingRect().center()) if box else QPoint(20, 20)
+            where = self.viewport().mapToGlobal(corner)
+        else:
+            where = e.globalPos()
+            box = self.box_at(self.mapToScene(e.pos()))
+            line = self.itemAt(e.pos())
+            line = line if isinstance(line, Line) and not box else None
+        for item in (box, line):
+            if item and not item.isSelected():
+                self.scene().clearSelection()
+                item.setSelected(True)
+        page.chart_menu(box, line, self.mapToScene(self.viewport().mapFromGlobal(where))).exec(where)
 
 
 class WorkflowPage(QWidget):
@@ -653,11 +856,25 @@ class WorkflowPage(QWidget):
         super().resizeEvent(event)
         self.fit_adders()
 
+    def eventFilter(self, item, event):
+        if event.type() in (QEvent.Show, QEvent.Hide):  # The side bar was folded or opened.
+            QTimer.singleShot(0, self, self.fit_adders)
+        return super().eventFilter(item, event)
+
+    def settle(self):
+        """A number still being typed counts, even when a key is pressed instead of a button."""
+        now = QApplication.focusWidget()
+        if isinstance(now, (QSpinBox, QLineEdit)) and self.panel.isAncestorOf(now):
+            self.canvas.setFocus()
+
     def fit_adders(self):
         """Show the quick add buttons that fit, in order. The rest stay under '단계 추가'."""
         row = getattr(self, "adderRow", None)
         if row is None:
             return
+        listed = self.sidebar.isVisible()  # The saved ones are on the left already.
+        self.pick.setVisible(not listed)
+        self.newButton.setVisible(not listed)
         gap = row.spacing()
         others = [row.itemAt(i).widget() for i in range(row.count())]
         others = [x for x in others if x is not None and x not in self.rowAdders]
@@ -672,25 +889,35 @@ class WorkflowPage(QWidget):
         self.w = w
         self.store = w.workflows
         self.flow = self.kept = self.untouched = None
-        self.past = []
+        self.past, self.future = [], []
         self.running = ""  # The workflow at work, by id.
+        self.live, self.liveNote = {}, ""  # What its boxes show, in case the user looks elsewhere.
+        self.opened = set()  # Folded settings the user opened.
+        self.fieldsOf = None
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(10)
 
         # The list on the left of the window, in place of recent chats.
         self.sidebar, side = frame()
+        self.sidebar.installEventFilter(self)
         side.addWidget(btn(tr("새 워크플로"), self.create_flow, "plus", "soft"))
         side.addWidget(label(tr("저장한 워크플로"), "section"))
         self.savedList = QListWidget()
         self.savedList.setAccessibleName(tr("저장한 워크플로"))
+        self.savedList.itemActivated.connect(
+            lambda item: self.choose(self.savedList.row(item))
+        )
         self.savedList.itemClicked.connect(
             lambda item: self.choose(self.savedList.row(item))
         )
+        self.savedList.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.savedList.customContextMenuRequested.connect(self.saved_menu)
         side.addWidget(self.savedList, 1)
 
         row = QHBoxLayout()
         row.setSpacing(8)
+        # These two repeat the list on the left, for when it is folded away.
         self.pick = self.combo()
         self.pick.setAccessibleName(tr("저장한 워크플로"))
         self.pick.setPlaceholderText(tr("저장하지 않은 워크플로"))
@@ -702,8 +929,13 @@ class WorkflowPage(QWidget):
         self.name.setAccessibleName(tr("이름"))
         self.name.textEdited.connect(self.rename)
         row.addWidget(self.name, 1)
-        row.addWidget(btn(tr("새로 만들기"), self.create_flow, "plus", "soft"))
+        self.newButton = btn(tr("새로 만들기"), self.create_flow, "plus", "soft")
+        row.addWidget(self.newButton)
+        self.copyButton = btn(tr("복제"), self.copy_flow, "copy", "soft")
+        self.copyButton.setToolTip(tr("이 워크플로를 새 이름으로 하나 더 만듭니다."))
+        row.addWidget(self.copyButton)
         self.remove = btn(tr("삭제"), self.delete, kind="danger")
+        self.remove.setToolTip(tr("이 워크플로를 목록에서 지웁니다."))
         row.addWidget(self.remove)
         v.addLayout(row)
 
@@ -717,6 +949,7 @@ class WorkflowPage(QWidget):
             "selection-background-color:#4c4138}"
         )
         self.templates.setMinimumWidth(178)
+        self.templates.setAccessibleName(tr("템플릿"))
         for key, (title, tip) in PRESETS.items():
             self.templates.addItem(tr(title), key)
             self.templates.setItemData(self.templates.count() - 1, tr(tip), Qt.ToolTipRole)
@@ -734,13 +967,12 @@ class WorkflowPage(QWidget):
             "plus",
             "soft",
         )
-        self.menu = QMenu(self)
+        self.menu = self.step_menu()
         for kind, name in titles().items():
             b = btn(name, lambda k=kind: self.add(k), "plus", "soft")
-            b.setToolTip(tr("'{0}' 상자 추가", name))
-            b.setAccessibleName(b.toolTip())
+            b.setAccessibleName(tr("'{0}' 상자 추가", name))
+            b.setToolTip(b.accessibleName() + " · " + about()[kind])
             self.adders[kind] = b
-            self.menu.addAction(name, lambda checked=False, k=kind: self.add(k))
             if kind in ("open", "clip", "video", "frame", "export"):
                 b.setMinimumWidth(1)  # Hidden by fit_adders instead of widening the window.
                 row.addWidget(b)
@@ -753,23 +985,33 @@ class WorkflowPage(QWidget):
         self.undoButton.setToolTip(tr("되돌리기 · Ctrl+Z"))
         self.undoButton.setAccessibleName(tr("되돌리기"))
         row.addWidget(self.undoButton)
-        row.addWidget(btn(tr("전체 보기"), lambda: self.canvas.fit(0.1), kind="soft"))
+        self.redoButton = btn("", self.redo, "redo", "soft")
+        self.redoButton.setToolTip(tr("다시 실행 · Ctrl+Y"))
+        self.redoButton.setAccessibleName(tr("다시 실행"))
+        row.addWidget(self.redoButton)
         v.addLayout(row)
         self.adderRow = row
 
-        middle = QHBoxLayout()
-        middle.setSpacing(10)
+        # The bar between the chart and the settings can be dragged.
+        self.middle = QSplitter(Qt.Horizontal)
+        self.middle.setHandleWidth(10)
+        self.middle.setChildrenCollapsible(False)
         self.canvas = Canvas(self)
-        middle.addWidget(self.canvas, 1)
-        panel, self.fields = frame("settings", 14, 8)
+        self.middle.addWidget(self.canvas)
+        panel, self.base = frame("settings", 14, 8)
+        self.fields = self.base
         self.panel = QScrollArea()
         self.panel.setWidgetResizable(True)
         self.panel.setFrameShape(QFrame.NoFrame)
         self.panel.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.panel.setFixedWidth(280)
+        self.panel.setMinimumWidth(260)
+        self.panel.setFocusPolicy(Qt.NoFocus)
         self.panel.setWidget(panel)
-        middle.addWidget(self.panel)
-        v.addLayout(middle, 1)
+        self.middle.addWidget(self.panel)
+        self.middle.setStretchFactor(0, 1)
+        self.middle.setStretchFactor(1, 0)
+        self.middle.setSizes([680, 320])
+        v.addWidget(self.middle, 1)
 
         self.prompt = PromptBox()
         self.prompt.setAccessibleName(tr("그릴 것"))
@@ -780,6 +1022,16 @@ class WorkflowPage(QWidget):
         self.textTimer.timeout.connect(self.flush_text)
         self.prompt.textChanged.connect(self.prompt_changed)
         v.addWidget(self.prompt)
+        self.meter = QProgressBar()
+        self.meter.setTextVisible(False)
+        self.meter.setFixedHeight(5)
+        self.meter.setAccessibleName(tr("진행 정도"))
+        self.meter.setStyleSheet(
+            "QProgressBar{background:#22252e;border:none;border-radius:2px}"
+            "QProgressBar::chunk{background:#e0a774;border-radius:2px}"
+        )
+        self.meter.hide()
+        v.addWidget(self.meter)
         row = QHBoxLayout()
         self.note = label("")
         self.note.setWordWrap(True)
@@ -795,8 +1047,14 @@ class WorkflowPage(QWidget):
         for x in (self.saveButton, self.halt, self.go):
             row.addWidget(x)
         v.addLayout(row)
+        self.saveButton.setToolTip(tr("저장 · Ctrl+S"))
+        self.go.setToolTip(tr("실행 · Ctrl+Enter"))
         for b in self.findChildren(QPushButton):
             b.setAutoDefault(False)  # Enter belongs to the description.
+        for keys, action in (("Ctrl+S", self.save), ("Ctrl+Return", self.run)):
+            short = QShortcut(QKeySequence(keys), self)
+            short.setContext(Qt.WidgetWithChildrenShortcut)
+            short.activated.connect(lambda act=action: (self.settle(), act()))
 
     def combo(self):
         box = Combo()
@@ -842,11 +1100,20 @@ class WorkflowPage(QWidget):
     def mark(self, flow=None):
         """Remember the chart as it is, so a change can be undone."""
         self.past = [*self.past[-49:], copy.deepcopy(flow or self.flow)]
+        self.future = []
 
     def undo(self):
-        if self.past:
+        self.step(self.past, self.future)
+
+    def redo(self):
+        self.step(self.future, self.past)
+
+    def step(self, come, go):
+        """Take the chart from one pile of changes and lay the present one on the other."""
+        if come:
             name = self.flow["name"]
-            self.flow = self.past.pop() | {"name": name}
+            go.append(copy.deepcopy(self.flow))
+            self.flow = come.pop() | {"name": name}
             # The prompt has its own editor undo history, independent of the chart.
             self.sync_prompt()
             self.redraw()
@@ -937,12 +1204,169 @@ class WorkflowPage(QWidget):
             else:
                 self.refresh(tr("이 두 상자는 이렇게 연결할 수 없습니다."))
             return
-        menu = QMenu(self)
-        opened = by_id(self.flow)[source]["type"] == "open"
+        self.next_steps(QMenu(self), source, at).exec(where)
+
+    def next_steps(self, menu, source, at=None):
+        """Offer the new boxes that can follow this one."""
+        first = by_id(self.flow)[source]["type"]
+        gives = KINDS[first][1]
+        menu.setToolTipsVisible(True)
         for kind, name in titles().items():
-            if gives in KINDS[kind][0] and (opened or gives != "image" or kind not in WRITERS):
-                menu.addAction(name, lambda k=kind: self.add(k, at, source))
-        menu.exec(where)
+            if gives in KINDS[kind][0] and (first == "open" or gives != "image" or kind not in WRITERS):
+                a = menu.addAction(name, lambda k=kind: self.add(k, at, source))
+                a.setToolTip(about()[kind])
+        return menu
+
+    def next_menu(self, source):
+        """New boxes to follow this one, and the ones already there it can go to."""
+        menu = self.next_steps(QMenu(self), source)
+        gives = KINDS[by_id(self.flow)[source]["type"]][1]
+        there = [
+            n for n in self.flow["nodes"]
+            if can_join(self.flow, source, n["id"], gives) and link({"id": source}, n, gives) not in self.flow["links"]
+        ]  # fmt: skip
+        if there:
+            menu.addSeparator()
+            for n in there:
+                menu.addAction(
+                    tr("'{0}'에 잇기", self.named(n)), lambda b=n["id"]: self.connect_boxes(source, b, gives, source)
+                )
+        return menu
+
+    def before_menu(self, n):
+        """The boxes already there that can lead into this one."""
+        menu = QMenu(self)
+        for a in in_order(self.flow):
+            gives = KINDS[a["type"]][1]
+            if gives and can_join(self.flow, a["id"], n["id"], gives) and link(a, n, gives) not in self.flow["links"]:
+                menu.addAction(
+                    self.named(a), lambda s=a["id"], g=gives: self.connect_boxes(s, n["id"], g, n["id"])
+                )
+        if menu.isEmpty():
+            menu.addAction(tr("이을 수 있는 상자가 없습니다.")).setEnabled(False)
+        return menu
+
+    def connect_boxes(self, a, b, port, show):
+        self.mark()
+        join(self.flow, a, b, port)
+        self.redraw(show)
+
+    def unplug(self, a, n, port):
+        self.mark()
+        self.flow["links"] = [x for x in self.flow["links"] if x != link(a, n, port)]
+        self.redraw(n["id"])
+
+    def named(self, n):
+        """A box by the number and title it shows."""
+        return f"{self.canvas.order.get(n['id'], '?')}. {titles()[n['type']]}"
+
+    def step_menu(self, at=None):
+        """Every step, sorted, with what it does."""
+        menu, about_, names = QMenu(self), about(), titles()
+        menu.setStyleSheet("QMenu::item:disabled{color:#e0a774}")
+        for group, kinds in GROUPS:
+            head = menu.addAction(tr(group))
+            head.setEnabled(False)
+            bold = head.font()
+            bold.setBold(True)
+            head.setFont(bold)
+            for kind in kinds:
+                a = menu.addAction(
+                    names[kind] + "\t" + about_[kind], lambda checked=False, k=kind: self.add(k, at)
+                )
+                a.setData(kind)
+        return menu
+
+    def chart_menu(self, box, line, at):
+        """What a right click offers on a box, a line or an empty spot."""
+        menu = QMenu(self)
+        if box:
+            n, made = box.n, box.result()
+            menu.addAction(tr("결과 열기"), box.open_result).setEnabled(bool(made))
+            menu.addAction(
+                tr("결과 폴더 열기"),
+                lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(made.parent))),
+            ).setEnabled(bool(made))
+            menu.addSeparator()
+            if KINDS[n["type"]][1]:
+                after = self.next_menu(n["id"])
+                after.setTitle(tr("다음 단계"))
+                menu.addMenu(after)
+            if KINDS[n["type"]][0]:
+                before = self.before_menu(n)
+                before.setTitle(tr("앞 상자 잇기"))
+                menu.addMenu(before)
+            menu.addAction(tr("복제") + "\tCtrl+D", self.duplicate)
+            menu.addAction(tr("상자 지우기") + "\tDelete", self.take_out)
+        elif line:
+            menu.addAction(tr("연결 지우기") + "\tDelete", self.take_out)
+        else:
+            steps = self.step_menu(at)
+            steps.setTitle(tr("단계 추가"))
+            menu.addMenu(steps)
+            menu.addSeparator()
+            menu.addAction(tr("되돌리기") + "\tCtrl+Z", self.undo).setEnabled(bool(self.past))
+            menu.addAction(tr("다시 실행") + "\tCtrl+Y", self.redo).setEnabled(bool(self.future))
+            menu.addSeparator()
+            menu.addAction(tr("전체 보기") + "\tCtrl+0", lambda: self.canvas.fit(0.1))
+            menu.addAction(tr("줄 맞추기"), self.tidy)
+        return menu
+
+    @staticmethod
+    def copies(nodes, links):
+        """The same boxes with ids of their own. A line from outside still comes in."""
+        ids = {n["id"]: uuid.uuid4().hex for n in nodes}
+        new = [copy.deepcopy(n) | {"id": ids[n["id"]]} for n in nodes]
+        return new, [
+            dict(x, **{"from": ids.get(x["from"], x["from"]), "to": ids[x["to"]]})
+            for x in links if x["to"] in ids
+        ]  # fmt: skip
+
+    def duplicate(self):
+        """Another of each selected box, just below, with the same boxes leading in."""
+        chosen = [n for n in self.flow["nodes"] if n["id"] in self.chosen()]
+        if not chosen:
+            return
+        if len(self.flow["nodes"]) + len(chosen) > NODES:
+            self.refresh(tr("상자는 {0}개까지 넣을 수 있습니다.", NODES))
+            return
+        self.mark()
+        new, links = self.copies(chosen, self.flow["links"])
+        low = max(n["y"] + self.canvas.boxes[n["id"]].height() for n in chosen)
+        down = round(low - min(n["y"] for n in chosen) + 30)
+        for n in new:
+            n["y"] += down
+        self.flow["nodes"] += new
+        self.flow["links"] += links
+        self.redraw(new[0]["id"])
+        for n in new:
+            self.canvas.boxes[n["id"]].setSelected(True)
+        self.canvas.ensureVisible(self.canvas.boxes[new[0]["id"]], 30, 30)
+
+    def tidy(self):
+        """Lay the boxes out in columns, each to the right of the ones it needs."""
+        if not self.flow["nodes"]:
+            return
+        self.mark()
+        depth, columns = {}, {}
+        for n in in_order(self.flow):
+            before = [depth[x["from"]] for x in self.flow["links"] if x["to"] == n["id"]]
+            depth[n["id"]] = max(before) + 1 if before else 0
+        for n in reversed(in_order(self.flow)):  # A start goes right before its first use.
+            after = [depth[x["to"]] for x in self.flow["links"] if x["from"] == n["id"]]
+            if after and not any(x["to"] == n["id"] for x in self.flow["links"]):
+                depth[n["id"]] = min(after) - 1
+        for n in self.flow["nodes"]:
+            columns.setdefault(depth[n["id"]], []).append(n)
+        for at, column in columns.items():
+            column.sort(key=lambda n: (n["y"], n["x"]))
+            tall = [self.canvas.boxes[n["id"]].height() + 30 for n in column]
+            y = -(sum(tall) - 30) / 2
+            for n, h in zip(column, tall):
+                n["x"], n["y"] = at * (WIDTH + GAP), round(y)
+                y += h
+        self.redraw()
+        self.canvas.fit(0.1)
 
     def take_out(self):
         """Remove the selected boxes and lines."""
@@ -970,8 +1394,12 @@ class WorkflowPage(QWidget):
             box.addItem(text, value)
         box.setPlaceholderText(tr("모델 선택"))
         box.setCurrentIndex(box.findData(n[key]))
+        box.setToolTip(box.currentText())  # Long model names are cut off in the box.
 
         def changed(i):
+            box.setToolTip(box.currentText())
+            if n[key] == box.itemData(i):
+                return  # Nothing to undo or save.
             self.mark()
             if key == "model" and n["type"] == "long_video":
                 n["redo"] = 0
@@ -1038,7 +1466,7 @@ class WorkflowPage(QWidget):
         try:
             (width, height), _, sound = index_video(Path(path))
             if is_wan(n["model"]) and sound:
-                self.refresh("Wan은 무음 AVI에만 이어 만들 수 있습니다.")
+                self.refresh(tr("Wan은 무음 AVI에만 이어 만들 수 있습니다."))
                 return
         except (OSError, ValueError, struct.error):
             self.refresh(tr("이어 만들 영상을 읽지 못했습니다. 하네스에서 만든 AVI를 고르세요."))
@@ -1125,6 +1553,14 @@ class WorkflowPage(QWidget):
             else tr("'이미지 열기' 상자를 이으면 그림을 보고 씁니다. 최대 4장, Gemma 4 또는 Qwen4 Vision이 필요합니다.")
         )
 
+    def fold_writer(self, n):
+        chat = self.w.model
+        at = chat.findData(n["llm"]) if n.get("llm") else -1
+        name = tr("대화에서 고른 모델") if not n.get("llm") else chat.itemText(at) if at >= 0 else tr("없는 모델")
+        self.fold("writer", tr("글 쓸 모델"), name, bool(n.get("llm")) and at < 0)
+        self.writer_settings(n)
+        self.unfold()
+
     def writer_model(self, n):
         """Which language model writes this step. Empty: the chat model."""
         chat = self.w.model
@@ -1140,7 +1576,7 @@ class WorkflowPage(QWidget):
         from long_video import FPS, total_frames
 
         seconds = lambda count: total_frames(target["frames"], count, target["model"]) / FPS
-        box = QSpinBox()
+        box = Spin()
         box.setRange(int(seconds(2)) + 1, int(seconds(SCENES_MAX)))
         box.setSingleStep(10)
         box.setSuffix(tr("초"))
@@ -1149,9 +1585,12 @@ class WorkflowPage(QWidget):
         note.setWordWrap(True)
         marked = []
 
+        def tell(count):
+            note.setText(tr("장면 {0}개 · 완성 길이 약 {1}", count, clock(seconds(count))))
+
         def changed(goal):
             count = next((c for c in range(2, SCENES_MAX + 1) if seconds(c) >= goal - 0.5), SCENES_MAX)
-            note.setText(tr("장면 {0}개 · 완성 길이 약 {1}", count, clock(seconds(count))))
+            tell(count)
             if count != n["count"]:
                 if not marked:
                     marked.append(1)
@@ -1163,7 +1602,7 @@ class WorkflowPage(QWidget):
         box.valueChanged.connect(changed)
         self.field(tr("영상 길이"), box)
         self.fields.addWidget(note)
-        changed(box.value())
+        tell(n["count"])  # Looking at the settings changes nothing.
 
     def size_field(self, n, key, presets, sides, named=None):
         """Pick a size or type one, such as 1280 × 720; ⇄ turns it on its side."""
@@ -1230,7 +1669,7 @@ class WorkflowPage(QWidget):
         self.fields.addWidget(note)
 
     def number(self, n):
-        box = QSpinBox()
+        box = Spin()
         box.setRange(1, 10001)
         box.setButtonSymbols(QSpinBox.NoButtons)
         box.setValue(n["number"])
@@ -1251,7 +1690,7 @@ class WorkflowPage(QWidget):
         """Any number of chapters, one included."""
         from novel import CHAPTERS
 
-        box = QSpinBox()
+        box = Spin()
         box.setRange(CHAPTERS[0], CHAPTERS[-1])
         box.setSuffix(tr("장"))
         box.setValue(n["chapters"])
@@ -1267,10 +1706,89 @@ class WorkflowPage(QWidget):
         box.valueChanged.connect(changed)
         return box
 
-    def field(self, text, widget):
-        self.fields.addWidget(label(text))
+    def field(self, text, widget, titled=True):
+        if titled:
+            self.fields.addWidget(label(text))
         widget.setAccessibleName(text)
         self.fields.addWidget(widget)
+
+    def fold(self, key, title, now="", force=False):
+        """Settings few need, folded under a line that says how they are set.
+        What is added after this goes inside, until the next fold or unfold()."""
+        opened = force or key in self.opened
+        body, inside = frame("", 0, 8)
+        body.setVisible(opened)
+        words = title + (f"  ·  {now}" if now else "")
+        head = btn("", lambda: None, kind="fold")
+        head.setCheckable(True)
+        head.setChecked(opened)
+        head.setAccessibleName(words)
+        head.setToolTip(words)
+        head.setStyleSheet(
+            "QPushButton{text-align:left;padding:7px 8px;border:1px solid #343844;border-radius:8px;"
+            "background:#1b1d25;color:#d3d7e1;font-weight:600}"
+            "QPushButton:hover{border-color:#6b7080}QPushButton:focus{border-color:#e0a774}"
+        )
+        # Never wider than the panel: the end of a long model name goes.
+        head.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+
+        def show(on):
+            head.setText(("▾  " if on else "▸  ") + words)
+            body.setVisible(on)
+
+        def toggled(on):
+            (self.opened.add if on else self.opened.discard)(key)
+            show(on)
+
+        show(opened)
+        head.toggled.connect(toggled)
+        self.base.addWidget(head)
+        self.base.addWidget(body)
+        self.fields = inside
+
+    def unfold(self):
+        self.fields = self.base
+
+    def now(self, choices, value):
+        """The words for the value chosen now."""
+        return next((text for text, x in choices if x == value), "")
+
+    def joints(self, n):
+        """What is joined to this box, without having to drag a line."""
+        ports, gives = KINDS[n["type"]]
+        ways = [(a, port) for port in ports for a in inputs(self.flow, n, port)]
+        self.fold("links", tr("연결"), tr("앞 상자 {0}개", len(ways)) if ports else "", bool(ports) and not ways)
+        for a, port in ways:
+            row = QWidget()
+            line = QHBoxLayout(row)
+            line.setContentsMargins(0, 0, 0, 0)
+            line.addWidget(label(f"{port_names()[port]}  ←  {self.named(a)}"), 1)
+            drop = btn("×", lambda a=a, port=port: self.unplug(a, n, port), kind="tiny")
+            drop.setToolTip(tr("'{0}' 연결 지우기", self.named(a)))
+            drop.setAccessibleName(drop.toolTip())
+            line.addWidget(drop)
+            self.fields.addWidget(row)
+        for wanted, text, menu in (
+            (ports, tr("앞 상자 잇기"), lambda: self.before_menu(n)),
+            (gives, tr("다음 단계"), lambda: self.next_menu(n["id"])),
+        ):
+            if wanted:
+                b = btn(text, lambda: None, "plus", "soft")
+                b.clicked.connect(
+                    lambda _=False, b=b, menu=menu: menu().exec(b.mapToGlobal(b.rect().bottomLeft()))
+                )
+                self.fields.addWidget(b)
+        self.unfold()
+
+    def focus_fields(self):
+        """From a box on the chart to its settings."""
+        first = next(
+            (x for x in self.panel.findChildren(QWidget)
+             if x.focusPolicy() & Qt.TabFocus and x.isVisibleTo(self.panel) and x.isEnabled()),
+            None,
+        )  # fmt: skip
+        if first:
+            first.setFocus(Qt.TabFocusReason)
 
     def hint(self, text):
         info = label(text)
@@ -1328,9 +1846,9 @@ class WorkflowPage(QWidget):
                 state = tr("확인 권장") if score > 1 else tr("변화 작음")
                 check = attempts[info["selected"]]
                 if "issues" in check:
-                    names = {"face": "외형", "outfit": "의상", "style": "화풍", "background": "배경"}
+                    names = {"face": tr("외형"), "outfit": tr("의상"), "style": tr("화풍"), "background": tr("배경")}
                     if check["issues"] is None:
-                        state += " · Vision 판독 실패"
+                        state += " · " + tr("Vision 판독 실패")
                     elif check["issues"]:
                         state += " · " + ", ".join(names[x] for x in check["issues"])
                 if len(attempts) > 1:
@@ -1374,23 +1892,55 @@ class WorkflowPage(QWidget):
         self.fields.addWidget(btn(tr("이 장면을 재생성 대상으로 선택"), choose, kind="soft"))
 
     def show_fields(self):
+        """Fill the settings again, keeping the keyboard where it was."""
+        now = QApplication.focusWidget()
+        held = now.accessibleName() if now and self.panel.isAncestorOf(now) else ""
+        self.fill_fields()
+        chosen = self.chosen()
+        of = chosen[0] if len(chosen) == 1 else None
+        if of != self.fieldsOf:
+            self.panel.verticalScrollBar().setValue(0)
+        elif held:
+            again = next(
+                (x for x in self.panel.findChildren(QWidget)
+                 if x.accessibleName() == held and x.isVisibleTo(self.panel)),
+                None,
+            )  # fmt: skip
+            if again:
+                again.setFocus()
+        self.fieldsOf = of
+        n = by_id(self.flow).get(of) if self.flow and of else None
+        # A screen reader cannot see the boxes: say which one is chosen.
+        self.canvas.setAccessibleDescription(
+            ". ".join([self.named(n), *self.canvas.boxes[of].lines()]) if n else ""
+        )
+
+    def fill_fields(self):
+        self.unfold()
         while self.fields.count():
             old = self.fields.takeAt(0).widget()
             if old:
                 old.hide()
+                old.setParent(None)
                 old.deleteLater()
         chosen = self.chosen()
         if len(chosen) != 1:
             self.fields.addWidget(label(tr("만드는 법"), "cardtitle"))
             for text in (
                 tr("상자를 누르면 여기서 설정을 바꿉니다."),
-                tr("오른쪽 점을 끌어 다른 상자에 놓으면 이어집니다."),
-                tr("빈 곳에 놓으면 새 상자를 고를 수 있습니다."),
+                tr("오른쪽 점을 누르면 다음 단계를 고릅니다. 끌어서 다른 상자에 놓으면 이어집니다."),
                 tr("한 상자에서 여러 상자로 이을 수 있습니다."),
-                tr("선이나 상자를 누르고 Delete를 누르면 지워집니다."),
+                tr("마우스 오른쪽 버튼을 누르면 복제, 연결, 지우기가 나옵니다."),
                 tr("빈 곳을 끌면 이동하고, 휠로 확대합니다."),
             ):
                 self.hint(text)
+            self.fields.addSpacing(8)
+            self.fields.addWidget(label(tr("키보드"), "cardtitle"))
+            self.hint("\n".join((
+                tr("Tab  다음 상자"), tr("Enter  설정으로 이동"), tr("화살표  상자 옮기기"),
+                tr("Ctrl+D  복제"), tr("Delete  지우기"), tr("Ctrl+Z / Ctrl+Y  되돌리기 / 다시 실행"),
+                tr("Ctrl+S  저장"), tr("Ctrl+Enter  실행"),
+            )))  # fmt: skip
             order = [titles()[n["type"]] for n in in_order(self.flow)] if self.flow else []
             if order:
                 self.fields.addSpacing(8)
@@ -1415,7 +1965,7 @@ class WorkflowPage(QWidget):
             self.hint(
                 tr("파일: {0}", Path(n["path"]).name)
                 if n["path"]
-                else "영상 스튜디오에서 선택한 첫 이미지를 사용합니다."
+                else tr("영상 스튜디오에서 선택한 첫 이미지를 사용합니다.")
                 if self.w.videos.source is not None
                 and self.source_image() is self.w.videos.source
                 else tr(
@@ -1464,11 +2014,20 @@ class WorkflowPage(QWidget):
 
                     self.film_length(n, new_node("long_video"))
                     self.hint(tr("'장편 영상' 상자에 이으면 그 상자의 장면 길이로 다시 계산합니다."))
-                self.field(tr("대본 연속성"), self.select(n, "script_mode", [
+                self.field(
+                    tr("더 바라는 점 (선택)"),
+                    self.words(n, tr("예: 따뜻한 동화 느낌, 대사는 한국어로")),
+                )
+                self.hint(
+                    tr("이어진 글을 바탕으로 장면을 한 줄에 하나씩 씁니다. '장편 영상'에 이으세요.")
+                )
+                modes = [
                     (tr("일반 · 한 번에 작성"), "normal"),
                     (tr("강화 · 최대 8장면씩"), "enhanced"),
                     (tr("정밀 · 최대 4장면씩"), "precise"),
-                ]))
+                ]
+                self.fold("script", tr("대본 연속성"), self.now(modes, n["script_mode"]))
+                self.field(tr("대본 연속성"), self.select(n, "script_mode", modes), False)
                 if n["script_mode"] != "normal":
                     self.field(tr("전개 속도"), self.select(n, "pace", [
                         (tr("느리게"), "slow"), (tr("보통"), "normal"), (tr("빠르게"), "fast")]))
@@ -1477,13 +2036,6 @@ class WorkflowPage(QWidget):
                     self.field(tr("대본 검수 횟수"), self.select(n, "reviews", [
                         (tr("검수 안 함"), 0), *[(tr("{0}회", i), i) for i in range(1, 4)]]))
                     self.hint(tr("먼저 줄거리와 인물·공간을 정하고 직전 장면의 동작과 소품을 이어 씁니다. 검수 횟수가 늘면 작성 시간이 길어집니다."))
-                self.field(
-                    tr("더 바라는 점 (선택)"),
-                    self.words(n, tr("예: 따뜻한 동화 느낌, 대사는 한국어로")),
-                )
-                self.hint(
-                    tr("이어진 글을 바탕으로 장면을 한 줄에 하나씩 씁니다. '장편 영상'에 이으세요.")
-                )
             else:
                 self.field(
                     tr("시킬 일") if n["task"] == "free" else tr("더 바라는 점 (선택)"),
@@ -1494,7 +2046,7 @@ class WorkflowPage(QWidget):
                         else tr("예: 밤 장면, 영화 같은 조명"),
                     ),
                 )
-            self.writer_settings(n)
+            self.fold_writer(n)
             self.hint(tr("다 쓰면 GPU를 비우고 다음 단계로 갑니다."))
             box = self.canvas.boxes.get(n["id"])
             if box and box.written:
@@ -1506,7 +2058,6 @@ class WorkflowPage(QWidget):
             self.field(tr("장 수"), self.chapter_count(n))
             lengths = [(tr("짧게 · 약 {0}단어", 800), 800), (tr("보통 · 약 {0}단어", 1500), 1500), (tr("길게 · 약 {0}단어", 2500), 2500)]
             self.field(tr("한 장 길이"), self.select(n, "length", lengths))
-            self.writer_settings(n)
             self.field(
                 tr("더 바라는 점 (선택)"),
                 self.words(n, tr("예: 1인칭 시점, 따뜻한 성장 이야기, 대사 많이")),
@@ -1514,6 +2065,7 @@ class WorkflowPage(QWidget):
             self.hint(
                 tr("줄거리를 먼저 짠 뒤 한 장씩 씁니다. 각 장은 줄거리와 앞 장의 끝을 보고 이어 씁니다. 멈추거나 실패해도 다시 실행하면 쓴 장은 건너뛰고 이어 씁니다.")
             )
+            self.fold_writer(n)
             box = self.canvas.boxes.get(n["id"])
             if box and box.written:
                 shown = QPlainTextEdit(box.written)
@@ -1523,36 +2075,55 @@ class WorkflowPage(QWidget):
         elif kind == "scene_text":
             self.scene_parts(n)
         elif kind == "long_video":
+            from flow_presets import edit_number
             from long_video import new_frames
+            from scene_guide_ui import edit_guides
 
-            if is_wan(n["model"]):
-                self.hint("Wan 2.2 I2V · 무음 24 FPS · 자동 4스텝\n시작 이미지를 연결하거나 1번 장면에 지정하세요. 이후 장면은 앞 장면의 마지막 이미지에서 이어집니다. 새 기준 이미지를 지정하면 그 장면부터 전환됩니다.")
-            joined = inputs(self.flow, n, "video")
-            if joined:
-                self.hint(tr("이은 영상의 마지막 장면에서 이어 만들고, 끝나면 그 영상 뒤에 붙입니다. 해상도를 이은 영상과 같게 맞추세요."))
-            else:
-                self.hint(tr("기존 영상을 고르면 그 영상의 뒷부분을 이어 만듭니다."))
-            self.fields.addWidget(btn(
-                tr("이어 만들 영상 바꾸기") if joined else tr("이어 만들 영상 고르기"),
-                lambda: self.pick_prior(n), "folder", "soft",
-            ))  # fmt: skip
+            checkpoint = getattr(self.canvas.boxes[n["id"]], "checkpoint", "")
+            count, seconds = film_length(self.flow, n)
+            toggles = [(tr("켜기"), True), (tr("끄기"), False)]
             self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
+            if is_wan(n["model"]):
+                self.hint(tr("Wan 2.2 I2V · 무음 24 FPS · 자동 4스텝"))
             self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
             lengths = [
                 (tr("{0} · 장면마다 {1}초 추가", length_name(x), f"{new_frames(x, False, n['model']) / 24:.1f}"), x)
                 for x in sorted(set(WAN_FRAMES if is_wan(n["model"]) else SCENE_FRAMES) | {n["frames"]})
             ]
             self.field(tr("한 장면 길이"), self.select(n, "frames", lengths))
-            from flow_presets import edit_number
-
-            edit_number(self, n, "steps", tr("생성 스텝 수"), 0, 200)
-            count, seconds = film_length(self.flow, n)
             if count:
                 self.hint(tr("장면 {0}개 · 완성 길이 약 {1}", count, clock(seconds)))
-            toggles = [(tr("켜기"), True), (tr("끄기"), False)]
-            self.field(tr("스토리 연속성"), self.select(n, "story_mode", [
+            self.field(
+                tr("모든 장면에 넣을 말 (선택)"),
+                self.words(n, tr("예: 수채화 애니메이션, 부드러운 피아노 음악")),
+            )
+            assigned = sum(bool(s.get("path")) for s in n.get("guides", {}).get("slots", {}).values())
+            guides_button = btn(tr("장면별 기준 이미지 · {0}장", assigned),
+                                lambda: edit_guides(self, n, count, checkpoint), "image", "soft")
+            guides_button.setEnabled(not self.running)
+            self.fields.addWidget(guides_button)
+            if n.get("guides") and n["story_mode"] == "precise" and n["consistent"]:
+                self.hint(tr("Vision이 기준 이미지와 각 장면 끝의 외형·의상·화풍·배경을 비교합니다. 장면 이미지가 우선입니다."))
+            joined = inputs(self.flow, n, "video")
+            self.fields.addWidget(btn(
+                tr("이어 만들 영상 바꾸기") if joined else tr("이어 만들 영상 고르기"),
+                lambda: self.pick_prior(n), "folder", "soft",
+            ))  # fmt: skip
+            self.hint(
+                tr("이은 영상의 마지막 장면에서 이어 만들고, 끝나면 그 영상 뒤에 붙입니다. 해상도를 이은 영상과 같게 맞추세요.")
+                if joined
+                else tr("시작 이미지를 연결하거나 1번 장면에 지정하세요. 이후 장면은 앞 장면의 마지막 이미지에서 이어집니다. 새 기준 이미지를 지정하면 그 장면부터 전환됩니다.")
+                if is_wan(n["model"])
+                else tr("이어진 글의 한 줄이 한 장면입니다. 각 장면은 앞 장면의 마지막 22프레임에서 이어지고, 끝나면 하나의 영상으로 합칩니다. 이미지를 이으면 그 이미지에서 시작합니다.")
+            )
+            self.hint(tr("멈추거나 실패해도 다시 실행하면 다 만든 장면은 건너뛰고 이어서 만듭니다."))
+
+            stories = [
                 (tr("일반"), "normal"), (tr("연속성 강화"), "enhanced"),
-                (tr("정밀 연속성 · Vision"), "precise")]))
+                (tr("정밀 연속성 · Vision"), "precise"),
+            ]  # fmt: skip
+            self.fold("story", tr("스토리 연속성"), self.now(stories, n["story_mode"]))
+            self.field(tr("스토리 연속성"), self.select(n, "story_mode", stories), False)
             if n["story_mode"] == "normal":
                 self.hint(tr("작성한 장면을 추가 검수 없이 그대로 사용합니다."))
             else:
@@ -1564,45 +2135,38 @@ class WorkflowPage(QWidget):
                     self.hint(tr("동작을 여러 장면에 나눠 대본을 검수하고 위치·소품·카메라 상태를 다음 장면으로 넘깁니다."))
                 if n["story_mode"] == "precise":
                     self.hint(tr("매 장면의 마지막 화면을 보고 다음 동작을 보정합니다. Gemma 4 또는 Qwen4 Vision이 필요하며 모델 교체로 시간이 늘어납니다."))
-            checkpoint = getattr(self.canvas.boxes[n["id"]], "checkpoint", "")
-            from scene_guide_ui import edit_guides
-            assigned = sum(bool(s.get("path")) for s in n.get("guides", {}).get("slots", {}).values())
-            guides_button = btn(f"장면별 기준 이미지 · {assigned}장",
-                                lambda: edit_guides(self, n, count, checkpoint), "image", "soft")
-            guides_button.setEnabled(not self.running)
-            self.fields.addWidget(guides_button)
-            if n.get("guides") and n["story_mode"] == "precise" and n["consistent"]:
-                self.hint("Vision이 기준 이미지와 각 장면 끝의 외형·의상·화풍·배경을 비교합니다. 장면 이미지가 우선입니다.")
-            self.field(tr("그림체·인물 유지"), self.select(n, "consistent", toggles))
+
+            self.fold("look", tr("그림체·인물 유지"), self.now(toggles, n["consistent"]))
+            self.field(tr("그림체·인물 유지"), self.select(n, "consistent", toggles), False)
             if n["consistent"]:
                 self.hint(tr("글쓰기 단계에서 외형을 한 번 분석해 모든 장면에 적용합니다. 기준 이미지는 글쓰기와 장편 영상 양쪽에 연결하세요."))
                 self.field(tr("연결부 변화가 클 때"), self.select(n, "retries", [
                     (tr("검사만"), 0), (tr("최대 1회 재시도"), 1), (tr("최대 2회 재시도"), 2)]))
                 self.field(tr("연결부 색감 보정"), self.select(n, "color_match", toggles))
+
+            again = tr("{0}번 장면", n["redo"]) if n["redo"] and n["consistent"] else tr("안 함")
+            self.fold("redo", tr("일부 장면 다시 만들기"), again)
+            if n["consistent"]:
                 choices = [(tr("이전 결과 사용 · 중단 시 이어서"), 0)]
                 limit = max(n["redo"], min(count or SCENES_MAX, SCENES_MAX))
                 choices.extend((tr("{0}번 장면", i), i) for i in range(1, limit + 1))
                 selector = self.select(n, "redo", choices)
-                self.field(tr("재생성 범위"), self.select(n, "only_scene", [
-                    ("선택한 장면부터 끝까지", False), ("선택한 장면만 교체", True)]))
                 self.field(tr("재생성 시작점"), selector)
+                self.field(tr("재생성 범위"), self.select(n, "only_scene", [
+                    (tr("선택한 장면부터 끝까지"), False), (tr("선택한 장면만 교체"), True)]))
                 if checkpoint:
                     self.continuity_review(Path(checkpoint), selector)
                 self.hint(tr("같은 입력과 설정의 중간 파일을 디스크에 보관합니다. 한 장면만 교체하면 다음 장면과의 연결을 확인하세요."))
-            if checkpoint:
-                self.scene_prompts(Path(checkpoint))
-            self.field(
-                tr("모든 장면에 넣을 말 (선택)"),
-                self.words(n, tr("예: 수채화 애니메이션, 부드러운 피아노 음악")),
-            )
+            else:
+                self.hint(tr("'그림체·인물 유지'를 켜면 다 만든 영상에서 원하는 장면만 다시 만들 수 있습니다."))
+
+            self.fold("detail", tr("세부 설정"), tr("스텝 수 · 시드"))
+            edit_number(self, n, "steps", tr("생성 스텝 수"), 0, 200)
             edit_number(self, n, "seed", tr("시드"), -1, 2147483647)
-            self.hint(tr("멈추거나 실패해도 다시 실행하면 다 만든 장면은 건너뛰고 이어서 만듭니다."))
-            if not is_wan(n["model"]):
-                self.hint(
-                    tr(
-                        "이어진 글의 한 줄이 한 장면입니다. 각 장면은 앞 장면의 마지막 22프레임에서 이어지고, 끝나면 하나의 영상으로 합칩니다. 이미지를 이으면 그 이미지에서 시작합니다."
-                    )
-                )
+            if checkpoint:
+                self.fold("sent", tr("실제로 보낸 프롬프트"))
+                self.scene_prompts(Path(checkpoint))
+            self.unfold()
         elif kind in ("video", "hires_video"):
             self.field(tr("영상 모델"), self.select(n, "model", self.video_models(n)))
             self.size_field(n, "size", [(orientation(a, b), f"{a}x{b}") for a, b in SIZES], VIDEO_SIDES)
@@ -1626,9 +2190,18 @@ class WorkflowPage(QWidget):
                 tr("움직임과 카메라 (선택)"),
                 self.words(n, tr("예: 천천히 다가가는 카메라, 바람 소리")),
             )
-            video_fields(self, n)
-            if kind == "video":
+            if is_wan(n["model"]):
+                self.hint(tr("Wan 2.2 I2V · 시작 이미지 필수 · 무음 · 24 FPS"))
+            elif kind == "video":
                 self.hint(tr("이미지를 이으면 그 이미지에서 시작합니다."))
+            else:
+                from video import engine_size
+
+                a, b = engine_size(tuple(map(int, n["size"].split("x"))))
+                self.hint(tr("2단계 생성 후 {0} × {1} · 소리 포함", a * 2, b * 2))
+            self.fold("detail", tr("세부 설정"), tr("프레임 · 시드"))
+            video_fields(self, n)
+            self.unfold()
         else:
             names = entries if kind == "make" else self.editors()
             self.field(
@@ -1689,8 +2262,14 @@ class WorkflowPage(QWidget):
                     )
                 elif len(inputs(self.flow, n, "image")) > 1:
                     self.hint(tr("이미지 여러 장을 참조하려면 Krea 2 계열 모델을 고르세요."))
+        self.joints(n)
         self.fields.addStretch()
-        self.fields.addWidget(btn(tr("상자 지우기"), self.take_out, "trash", "danger"))
+        ends = QWidget()
+        row = QHBoxLayout(ends)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(btn(tr("상자 복제"), self.duplicate, "copy", "soft"), 1)
+        row.addWidget(btn(tr("상자 지우기"), self.take_out, "trash", "danger"), 1)
+        self.fields.addWidget(ends)
         for b in self.panel.findChildren(QPushButton):
             b.setAutoDefault(False)
 
@@ -1729,17 +2308,56 @@ class WorkflowPage(QWidget):
         if key == "pair":
             QTimer.singleShot(0, self.canvas, lambda: self.canvas.fit(0.4))
 
+    def free_name(self, first):
+        """This name, with a number if a saved workflow has it."""
+        taken, name, n = {x["name"] for x in self.store.items}, first, 2
+        while name in taken:
+            name, n = f"{first[:56]} {n}", n + 1
+        return name
+
+    def copy_flow(self):
+        """The workflow shown now, as a new one that is not saved yet."""
+        source = copy.deepcopy(self.flow)
+        if not self.leave():
+            return
+        nodes, links = self.copies(source["nodes"], source["links"])
+        source.update(id=uuid.uuid4().hex, name=self.free_name(source["name"].strip()), nodes=nodes, links=links)
+        self.load(source, False)
+        self.untouched = None  # Leaving it asks first: it holds the user's own work.
+        self.list_saved()
+        self.name.setFocus()
+        self.name.selectAll()
+        self.refresh(tr("복제했습니다. 이름을 정하고 저장하세요."))
+
+    def saved_menu(self, at):
+        item = self.savedList.itemAt(at)
+        if not item:
+            return
+        wanted = self.store.items[self.savedList.row(item)]["id"]
+
+        def on(action):
+            def act():
+                self.choose(self.pick.findData(wanted))
+                if self.flow["id"] == wanted:  # Not if the user chose to stay.
+                    action()
+
+            return act
+
+        menu = QMenu(self)
+        menu.addAction(tr("열기"), on(lambda: None))
+        menu.addAction(tr("이름 바꾸기"), on(lambda: (self.name.setFocus(), self.name.selectAll())))
+        menu.addAction(tr("복제"), on(self.copy_flow))
+        menu.addSeparator()
+        menu.addAction(tr("삭제"), on(self.delete))
+        menu.exec(self.savedList.viewport().mapToGlobal(at))
+
     def new_flow(self):
         ask = node("ask", 0, 0)
         make = self.make_node("make", WIDTH + GAP, 0)
         big = node("enlarge", 2 * (WIDTH + GAP), 0)
-        taken, n = {x["name"] for x in self.store.items}, 2
-        name = first = tr("새 워크플로")
-        while name in taken:
-            name, n = f"{first} {n}", n + 1
         return dict(
             id=uuid.uuid4().hex,
-            name=name,
+            name=self.free_name(tr("새 워크플로")),
             nodes=[ask, make, big],
             links=[link(ask, make, "text"), link(make, big, "image")],
         )
@@ -1830,7 +2448,7 @@ class WorkflowPage(QWidget):
         if self.output.exists():
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output)))
         else:
-            self.refresh("결과가 이동되었거나 삭제되었습니다.")
+            self.refresh(tr("결과가 이동되었거나 삭제되었습니다."))
             self.view_output.hide()
 
     def load(self, flow, saved):
@@ -1841,13 +2459,17 @@ class WorkflowPage(QWidget):
         self.flow = copy.deepcopy(flow)
         self.kept = copy.deepcopy(flow) if saved else None
         self.untouched = None if saved else copy.deepcopy(flow)
-        self.past = []
+        self.past, self.future = [], []
         self.name.setText(flow["name"])
         self.canvas.show_flow(self.flow)
         self.canvas.fit()
         QTimer.singleShot(0, self.canvas, self.canvas.fit)  # Once it has its size.
+        if self.running == self.flow["id"]:  # Back to the one at work: show how far it is.
+            for k, shown in self.live.items():
+                if k in self.canvas.boxes:
+                    self.canvas.boxes[k].show_result(*shown)
         self.show_fields()
-        self.refresh()
+        self.refresh(self.liveNote if self.running == self.flow["id"] else "")
 
     def list_saved(self):
         self.pick.clear()
@@ -1867,6 +2489,8 @@ class WorkflowPage(QWidget):
         self.note.setText(text)
         self.saveButton.setEnabled(self.dirty())
         self.undoButton.setEnabled(bool(self.past))
+        self.redoButton.setEnabled(bool(self.future))
+        self.meter.setVisible(bool(self.running) and self.running == self.flow["id"])
         self.go.setText(tr("저장하고 실행") if self.dirty() else tr("실행"))
         self.go.setVisible(not self.running)
         self.halt.setVisible(bool(self.running))
@@ -2014,10 +2638,18 @@ class WorkflowPage(QWidget):
             box = self.canvas.boxes.get(wrong[1])
             if box:
                 box.show_result("wrong")
+                if asks(self.flow) and not text and wrong[0] in (tr("무엇을 그릴지 적으세요."), tr("무엇을 쓸지 적으세요.")):
+                    self.prompt.setFocus()  # The answer goes in the box below.
                 if box.n["type"] in ("clip", "export", "video", "hires_video", "long_video", "open"):
                     self.canvas.scene().clearSelection()
                     box.setSelected(True)
                 self.canvas.ensureVisible(box, 30, 30)
+            return
+        if any(
+            job and (job.get("flow") or {}).get("id") == self.flow["id"] and job.get("prompt") == text
+            for job in (w.running, *w.waiting)
+        ):  # A second click before the first one started.
+            self.refresh(tr("이 워크플로는 이미 대기 중입니다."))
             return
         if w.videos.process is not None:
             self.refresh(tr("영상 생성이 끝난 뒤 다시 시도하세요."))
@@ -2045,6 +2677,10 @@ class WorkflowPage(QWidget):
         """News from the work thread about a running workflow."""
         state, boxes = data["state"], self.canvas.boxes
         self.running = "" if state in ("end", "failed") else data["flow"]
+        if state == "start":
+            self.live = {}
+        elif data["node"]:
+            self.live[data["node"]] = (state, data["path"], data["text"])
         if not self.flow:
             return
         if data["flow"] != self.flow["id"]:
@@ -2074,9 +2710,20 @@ class WorkflowPage(QWidget):
                     self.keep_preview(data["node"], data["path"])
                 if state == "done" and data["node"] in self.chosen():
                     self.show_fields()
-            running = state == "running" and data["text"]
-            self.refresh(tr("실행 중 · {0}", data["text"]) if running else tr("실행 중입니다."))
+            self.liveNote = self.how_far(data)
+            self.refresh(self.liveNote)
 
+    def how_far(self, data):
+        """Which step of how many, for the line below and the bar."""
+        todo = draws(self.flow)
+        done = sum(self.live.get(n["id"], ("",))[0] == "done" for n in todo)
+        self.meter.setRange(0, max(1, len(todo)))
+        self.meter.setValue(done)
+        n = by_id(self.flow).get(data["node"])
+        if data["state"] != "running" or not n:
+            return tr("실행 중입니다.")
+        text = tr("실행 중 · {0}/{1}단계 · {2}", min(done + 1, len(todo)), len(todo), titles()[n["type"]])
+        return text + (f" · {data['text']}" if data["text"] else "")
 
 
 WorkflowDialog = WorkflowPage  # The old name.
